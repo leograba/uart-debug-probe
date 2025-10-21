@@ -6,6 +6,7 @@ project(uart_debug_probe)
 target_sources(app PRIVATE
   src/main.c
   src/hello_message.c
+  src/loopback_cmd_parser.c
 )
 
 target_include_directories(app PRIVATE include)
