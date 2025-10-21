@@ -37,8 +37,9 @@ except ImportError as exc:
     sys.exit(0)
 
 try:
-    with serial.Serial(port, 1200) as ser:
+    with serial.Serial(port, 1200, timeout=1, write_timeout=1) as ser:
         ser.dtr = False
+        ser.flush()
     time.sleep(0.25)
     print("1200 baud touch complete.")
 except Exception as exc:
