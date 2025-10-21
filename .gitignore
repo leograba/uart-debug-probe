@@ -1,0 +1,16 @@
+# Python virtual environment
+.venv/
+
+# West and Zephyr workspace artifacts
+.west/
+build/
+build-*/
+modules/
+zephyr/
+bootloader/
+tools/
+twister-out*/
+
+# Misc
+*.pyc
+__pycache__/
