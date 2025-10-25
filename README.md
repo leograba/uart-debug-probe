@@ -67,11 +67,10 @@ Unit tests use Zephyr’s ztest framework. Run them from the workspace root:
 source uart-debug-probe/.venv/bin/activate
 export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
 export ZEPHYR_SDK_INSTALL_DIR=$HOME/.local/opt/zephyr-sdk-0.17.4
-west twister -p native_sim/native/64 -T uart-debug-probe/app/tests/unit/hello_message
-west twister -p native_sim/native/64 -T uart-debug-probe/app/tests/unit/loopback_parser
+west twister -T uart-debug-probe/app/tests/unit --inline-logs
 ```
 
-This builds and executes each suite on the 64-bit native simulator target. Both commands should finish with a 1/1 pass summary.
+This command builds and executes every unit suite on the 64-bit native simulator target and writes reports under `twister-out/`.
 
 ## Building for Raspberry Pi Pico W
 
@@ -95,6 +94,30 @@ The UF2 image appears at `build/zephyr/zephyr.uf2`.
 
 If the device does not enumerate, power-cycle while holding BOOTSEL and re-copy the UF2.
 
+## USB Composite Interfaces
+
+After flashing the composite firmware the host should expose three CDC ACM devices:
+
+- `/dev/ttyACM0` – console and command channel (Zephyr shell / loopback commands)
+- `/dev/ttyACM1` – transparent bridge to UART0 (GPIO0/1)
+- `/dev/ttyACM2` – transparent bridge to UART1 (GPIO8/9)
+
+Quick checks:
+
+```
+ls /dev/ttyACM*
+python3 -m serial.tools.list_ports
+```
+
+Automated validation (requires UART0/1 TX↔RX jumpers):
+
+```
+python3 scripts/test_console.py --wait-timeout 10 --timeout 6
+python3 scripts/test_uart_bridges.py --wait-timeout 10 --timeout 6
+```
+
+The first script exercises the console endpoint; the second verifies both transparent bridges and loopback diagnostics.
+
 ## Project Layout Highlights
 
 - `app/src/hello_message.c` – testable string provider for the hello banner
@@ -106,9 +129,11 @@ If the device does not enumerate, power-cycle while holding BOOTSEL and re-copy 
 
 ## Helper Scripts
 
-- `scripts/flash.sh` – helper that copies the UF2 after an optional 1200‑baud BOOTSEL trigger
+- `scripts/flash.sh` – helper that copies the UF2 after an optional 1200‑baud BOOTSEL trigger.
 - `scripts/build.sh` – convenience wrapper around `west build -b rpi_pico_w app`. Pass `-c` or `--clean` to force a pristine build (equivalent to `-p always`). This script automatically sources `scripts/env.sh`, so ensure that file is configured correctly.
-- `scripts/test_loopback.py` – automated regression check for the UART loopback feature. After flashing new firmware, run `python3 scripts/test_loopback.py` (optionally supply `--port`, `--cycles`, or `--timeout`). The script enables loopback mode, waits for UART0/UART1 reports, then disables the mode and exits with status 0 on success.
+- `scripts/test_console.py` – drives the console CDC endpoint (`/dev/ttyACM0`), toggles loopback on/off, and ensures the expected acknowledgements and diagnostics are printed.
+- `scripts/test_loopback.py` – legacy regression check that interacts with the console to enable loopback and wait for UART diagnostics (useful for quick spot checks).
+- `scripts/test_uart_bridges.py` – comprehensive UART bridge validator: confirms transparent echo behaviour on ACM1/ACM2, then enables loopback diagnostics and verifies the periodic status messages.
 
 ## Loopback Test Mode
 

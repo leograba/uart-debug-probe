@@ -5,6 +5,8 @@
 #include <zephyr/sys/atomic.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/usb/usb_device.h>
+#include <uart_debug_probe/uart_bridge.h>
+#include <uart_debug_probe/usb_device.h>
 
 #include <ctype.h>
 #include <errno.h>
@@ -25,7 +27,6 @@
 static const char loopback_payload[] = "UART Debug Probe Loopback\n";
 static const size_t loopback_payload_len = ARRAY_SIZE(loopback_payload) - 1U;
 
-static const struct device *console_dev;
 static const struct device *uart0_dev;
 static const struct device *uart1_dev;
 
@@ -35,39 +36,6 @@ static K_THREAD_STACK_DEFINE(command_thread_stack, COMMAND_THREAD_STACK_SIZE);
 static K_THREAD_STACK_DEFINE(loopback_thread_stack, LOOPBACK_THREAD_STACK_SIZE);
 static struct k_thread command_thread;
 static struct k_thread loopback_thread;
-static void ensure_usb_console_ready(void)
-{
-	if (!IS_ENABLED(CONFIG_USB_DEVICE_STACK)) {
-		return;
-	}
-
-	console_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
-
-	if (!device_is_ready(console_dev)) {
-		return;
-	}
-
-	int err = usb_enable(NULL);
-
-	if (err != 0 && err != -EALREADY) {
-		return;
-	}
-
-	uint32_t dtr = 0U;
-
-	while (true) {
-		err = uart_line_ctrl_get(console_dev, UART_LINE_CTRL_DTR, &dtr);
-		if (err != 0) {
-			break;
-		}
-
-		if (dtr != 0U) {
-			break;
-		}
-
-		k_sleep(K_MSEC(50));
-	}
-}
 
 static void uart_flush_rx(const struct device *uart)
 {
@@ -175,12 +143,14 @@ static void loopback_set_enabled(bool enable)
 	}
 
 	if (enable) {
+		uart_bridge_set_paused(true);
 		uart_flush_rx(uart0_dev);
 		uart_flush_rx(uart1_dev);
 		atomic_set(&loopback_enabled, 1);
 		printk("Loopback test mode enabled.\n");
 	} else {
 		atomic_set(&loopback_enabled, 0);
+		uart_bridge_set_paused(false);
 		printk("Loopback test mode disabled.\n");
 	}
 }
@@ -232,7 +202,19 @@ static void command_thread_fn(void *unused1, void *unused2, void *unused3)
 #endif
 void main(void)
 {
-	ensure_usb_console_ready();
+	int usb_rc = udp_usb_device_init();
+
+	if (usb_rc != 0) {
+		printk("USB device init failed: %d\n", usb_rc);
+		return;
+	}
+
+	int dtr_rc = udp_usb_wait_for_console(K_FOREVER);
+
+	if (dtr_rc != 0) {
+		printk("Console DTR wait failed: %d\n", dtr_rc);
+		return;
+	}
 
 	uart0_dev = DEVICE_DT_GET(DT_NODELABEL(uart0));
 	uart1_dev = DEVICE_DT_GET(DT_NODELABEL(uart1));
@@ -242,14 +224,21 @@ void main(void)
 		return;
 	}
 
+	int bridge_rc = uart_bridge_init();
+
+	if (bridge_rc != 0) {
+		printk("UART bridge init failed: %d\n", bridge_rc);
+		return;
+	}
+
 	printk("%s\n", udp_hello_message());
 	printk("Type 'loopback on' to enter loopback test mode, 'loopback off' to exit.\n");
 
-    int console_rc = console_init();
+	int console_rc = console_init();
 
-    if (console_rc != 0) {
-        printk("Console init failed: %d\n", console_rc);
-    }
+	if (console_rc != 0) {
+		printk("Console init failed: %d\n", console_rc);
+	}
 
 	k_thread_create(&loopback_thread, loopback_thread_stack,
 			K_THREAD_STACK_SIZEOF(loopback_thread_stack),

@@ -1,0 +1,69 @@
+source "$ZEPHYR_BASE/Kconfig.zephyr"
+
+menu "UART Debug Probe options"
+
+config UDP_USBD_VID
+	hex "USB vendor ID"
+	default 0x2E8A
+	help
+	  USB vendor ID reported by the composite CDC ACM device.
+
+config UDP_USBD_PID
+	hex "USB product ID"
+	default 0x0004
+	help
+	  USB product ID reported by the composite CDC ACM device.
+
+config UDP_USBD_MANUFACTURER
+	string "USB manufacturer string"
+	default "Leonardo Labs"
+	help
+	  Manufacturer string exposed over USB descriptors.
+
+config UDP_USBD_PRODUCT
+	string "USB product string"
+	default "UART Debug Probe"
+	help
+	  Product string exposed over USB descriptors.
+
+config UDP_USBD_SELF_POWERED
+	bool "Report device as self-powered"
+	default n
+	help
+	  Enable to set the self-powered attribute in the USB configuration
+	  descriptor.
+
+config UDP_USBD_REMOTE_WAKEUP
+	bool "Enable remote wakeup capability"
+	default n
+	help
+	  Enable to set the remote wakeup attribute in the USB configuration
+	  descriptor.
+
+config UDP_USBD_MAX_POWER
+	int "bMaxPower value (2 mA units)"
+	default 50
+	range 0 250
+	help
+	  Max power consumption in 2 mA units reported in the USB configuration
+	  descriptor.
+
+config UDP_USBD_20_EXTENSION_DESC
+	bool "Add USB 2.0 extension descriptor"
+	default n
+	help
+	  Set bcdUSB to 0x0201 and include a default USB 2.0 extension BOS
+	  descriptor.
+
+config UDP_USB_DEVICE_LOG_LEVEL
+	int "USB device helper log level"
+	default LOG_DEFAULT_LEVEL
+	range 0 4
+	help
+	  Compile-time log level for the USB device helper module.
+
+endmenu
+
+module = UDP_USB_DEVICE
+module-str = usb_device
+source "subsys/logging/Kconfig.template.log_config"

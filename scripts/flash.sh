@@ -35,6 +35,7 @@ if [[ ! -d "${MOUNT_DIR}" ]]; then
 fi
 
 echo "Mounted device detected. Copying UF2..."
+sleep 3
 cp "${UF2_PATH}" "${MOUNT_DIR}/"
 sync
 

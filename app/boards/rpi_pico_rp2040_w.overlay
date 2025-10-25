@@ -10,6 +10,16 @@
 		compatible = "zephyr,cdc-acm-uart";
 		label = "CDC_ACM_0";
 	};
+
+	cdc_acm_uart1: cdc_acm_uart1 {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "CDC_ACM_1";
+	};
+
+	cdc_acm_uart2: cdc_acm_uart2 {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "CDC_ACM_2";
+	};
 };
 
 &pinctrl {
@@ -22,6 +32,11 @@
 			input-enable;
 		};
 	};
+};
+
+&uart0 {
+	current-speed = <115200>;
+	status = "okay";
 };
 
 &uart1 {
