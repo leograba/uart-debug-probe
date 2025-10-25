@@ -1,7 +1,6 @@
 #include <zephyr/kernel.h>
 #include <zephyr/console/console.h>
 #include <zephyr/device.h>
-#include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/sys/atomic.h>
 #include <zephyr/sys/util.h>
@@ -18,12 +17,8 @@
 
 #define LOOPBACK_THREAD_STACK_SIZE 1024
 #define COMMAND_THREAD_STACK_SIZE 1024
-#define LED_THREAD_STACK_SIZE 768
-
 #define LOOPBACK_COMMAND_PRIORITY 7
 #define LOOPBACK_WORK_PRIORITY 7
-#define LED_THREAD_PRIORITY 8
-
 #define LOOPBACK_SEND_INTERVAL K_SECONDS(5)
 #define LOOPBACK_TIMEOUT_MS 200
 
@@ -34,19 +29,12 @@ static const struct device *console_dev;
 static const struct device *uart0_dev;
 static const struct device *uart1_dev;
 
-static struct gpio_dt_spec status_led =
-	GPIO_DT_SPEC_GET_OR(DT_ALIAS(led0), gpios, {0});
-
 static atomic_t loopback_enabled = ATOMIC_INIT(0);
 
 static K_THREAD_STACK_DEFINE(command_thread_stack, COMMAND_THREAD_STACK_SIZE);
 static K_THREAD_STACK_DEFINE(loopback_thread_stack, LOOPBACK_THREAD_STACK_SIZE);
-static K_THREAD_STACK_DEFINE(led_thread_stack, LED_THREAD_STACK_SIZE);
-
 static struct k_thread command_thread;
 static struct k_thread loopback_thread;
-static struct k_thread led_thread;
-
 static void ensure_usb_console_ready(void)
 {
 	if (!IS_ENABLED(CONFIG_USB_DEVICE_STACK)) {
@@ -176,51 +164,6 @@ static void loopback_worker(void *unused1, void *unused2, void *unused3)
 	}
 }
 
-static void blink_sequence(k_timeout_t on_time, k_timeout_t off_time)
-{
-	gpio_pin_set_dt(&status_led, 1);
-	k_sleep(on_time);
-	gpio_pin_set_dt(&status_led, 0);
-	k_sleep(off_time);
-}
-
-static void led_pattern_thread(void *unused1, void *unused2, void *unused3)
-{
-	ARG_UNUSED(unused1);
-	ARG_UNUSED(unused2);
-	ARG_UNUSED(unused3);
-
-	if (status_led.port == NULL) {
-		return;
-	}
-
-	if (!device_is_ready(status_led.port)) {
-		return;
-	}
-
-	if (gpio_pin_configure_dt(&status_led, GPIO_OUTPUT_INACTIVE) != 0) {
-		return;
-	}
-
-	while (true) {
-		if (!atomic_get(&loopback_enabled)) {
-			gpio_pin_set_dt(&status_led, 0);
-			k_sleep(K_MSEC(200));
-			continue;
-		}
-
-		for (int i = 0; i < 3; ++i) {
-			blink_sequence(K_MSEC(120), K_MSEC(120));
-		}
-
-		for (int i = 0; i < 3; ++i) {
-			blink_sequence(K_MSEC(350), K_MSEC(300));
-		}
-
-		k_sleep(K_MSEC(600));
-	}
-}
-
 static void loopback_set_enabled(bool enable)
 {
 	bool was_enabled = atomic_get(&loopback_enabled) != 0;
@@ -322,12 +265,6 @@ void main(void)
 
 	k_thread_name_set(&command_thread, "loopback_cmd");
 
-	k_thread_create(&led_thread, led_thread_stack,
-			K_THREAD_STACK_SIZEOF(led_thread_stack),
-			led_pattern_thread, NULL, NULL, NULL,
-			LED_THREAD_PRIORITY, 0, K_NO_WAIT);
-
-	k_thread_name_set(&led_thread, "loopback_led");
 }
 #ifdef __GNUC__
 #pragma GCC diagnostic pop
