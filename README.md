@@ -103,7 +103,12 @@ If the device does not enumerate, power-cycle while holding BOOTSEL and re-copy 
 - `app/tests/unit/hello_message` – ztest suite validating the banner helper
 - `app/tests/unit/loopback_parser` – parser regression tests ensuring only the intended commands toggle loopback
 - `app/boards/rpi_pico_rp2040_w.overlay` – devicetree changes that route console output over USB CDC ACM and enable UART1 on GPIO 8/9
+
+## Helper Scripts
+
 - `scripts/flash.sh` – helper that copies the UF2 after an optional 1200‑baud BOOTSEL trigger
+- `scripts/build.sh` – convenience wrapper around `west build -b rpi_pico_w app`. Pass `-c` or `--clean` to force a pristine build (equivalent to `-p always`). This script automatically sources `scripts/env.sh`, so ensure that file is configured correctly.
+- `scripts/test_loopback.py` – automated regression check for the UART loopback feature. After flashing new firmware, run `python3 scripts/test_loopback.py` (optionally supply `--port`, `--cycles`, or `--timeout`). The script enables loopback mode, waits for UART0/UART1 reports, then disables the mode and exits with status 0 on success.
 
 ## Loopback Test Mode
 
@@ -119,7 +124,6 @@ While loopback mode is active, the device ignores arbitrary text typed on the US
 
 ## Next Steps
 
-- Automate BOOTSEL entry (e.g. host utility or CDC control integration)
 - Expand unit test coverage beyond the basic message helper
 - Begin scaffolding for wireless transports once USB path is stable
 
