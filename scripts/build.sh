@@ -17,7 +17,7 @@ fi
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/env.sh"
 
-WEST_ARGS=(build -b rpi_pico_w)
+WEST_ARGS=(build -b rpi_pico)
 if [[ "${CLEAN}" == "true" ]]; then
   WEST_ARGS+=(-p always)
 fi

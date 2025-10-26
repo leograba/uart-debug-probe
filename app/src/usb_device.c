@@ -150,7 +150,7 @@ int udp_usb_device_init(void)
 			return err;
 		}
 
-		err = usbd_register_all_classes(udp_usbd_ctx, USBD_SPEED_HS, 1);
+		err = usbd_register_all_classes(udp_usbd_ctx, USBD_SPEED_HS, 1, NULL);
 		if (err != 0) {
 			LOG_ERR("Failed to register HS classes (%d)", err);
 			return err;
@@ -166,7 +166,7 @@ int udp_usb_device_init(void)
 		return err;
 	}
 
-	err = usbd_register_all_classes(udp_usbd_ctx, USBD_SPEED_FS, 1);
+	err = usbd_register_all_classes(udp_usbd_ctx, USBD_SPEED_FS, 1, NULL);
 	if (err != 0) {
 		LOG_ERR("Failed to register FS classes (%d)", err);
 		return err;

@@ -1,6 +1,6 @@
 # UART Debug Probe
 
-UART Debug Probe is a Zephyr-based firmware for turning a Raspberry Pi Pico W into a USB serial (and later wireless) debug adapter. The initial milestone is a “hello world” baseline which proves out the toolchain, board support, and host ↔ target workflow.
+UART Debug Probe is a Zephyr-based firmware for turning a Raspberry Pi Pico W into a USB serial (and later wireless) debug adapter.
 
 ## Host and Hardware Requirements
 

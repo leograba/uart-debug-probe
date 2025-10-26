@@ -5,8 +5,6 @@
 #include <zephyr/sys/atomic.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/usb/usb_device.h>
-#include <uart_debug_probe/uart_bridge.h>
-#include <uart_debug_probe/usb_device.h>
 
 #include <ctype.h>
 #include <errno.h>
@@ -16,6 +14,8 @@
 
 #include <uart_debug_probe/hello_message.h>
 #include <uart_debug_probe/loopback_cmd_parser.h>
+#include <uart_debug_probe/uart_bridge.h>
+#include <uart_debug_probe/usb_device.h>
 
 #define LOOPBACK_THREAD_STACK_SIZE 1024
 #define COMMAND_THREAD_STACK_SIZE 1024
