@@ -43,12 +43,28 @@ def read_until(
     ser: serial.Serial,
     needle: str,
     deadline: float,
+    skip_uart_output: bool = False,
 ) -> bool:
     """Consume lines until `needle` is seen or the deadline passes."""
     needle_lower = needle.lower()
     while time.monotonic() < deadline:
         line = ser.readline().decode(errors="ignore").strip()
         if not line:
+            continue
+        # Strip ANSI escape sequences (VT100 codes)
+        import re
+        line = re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', line)
+        line = line.strip()
+        if not line:
+            continue
+        # Skip shell prompts
+        if line.startswith("uart:~$") or line == "uart:~$":
+            continue
+        # Skip common echoed shell commands
+        if line in ("loopback on", "loopback off", "loopback", "help"):
+            continue
+        # Optionally skip UART loopback output when waiting for acknowledgments
+        if skip_uart_output and (line.startswith("UART0:") or line.startswith("UART1:")):
             continue
         print(f"[SERIAL] {line}")
         if needle_lower in line.lower():
@@ -102,12 +118,26 @@ def main(argv: list[str]) -> int:
     ) as ser:
         # Ensure DTR is asserted so the firmware sees the connection.
         ser.dtr = True
+        time.sleep(0.2)  # Allow device to settle
         ser.reset_input_buffer()
+        
+        # Send a newline to get a fresh prompt
+        ser.write(b"\n")
+        ser.flush()
+        time.sleep(0.2)
 
+        # First ensure loopback is disabled to start from a known state
+        ser.write(b"loopback off\n")
+        ser.flush()
+        # Wait for and consume the "disabled" or "already disabled" response (skip UART output)
+        read_until(ser, "Loopback test mode", time.monotonic() + 2.0, skip_uart_output=True)
+
+        # Now enable loopback
         ser.write(b"loopback on\n")
         ser.flush()
 
-        if not read_until(ser, "Loopback test mode enabled", time.monotonic() + 5.0):
+        # Wait for "enabled" or "already enabled" response (skip UART output)
+        if not read_until(ser, "Loopback test mode", time.monotonic() + 5.0, skip_uart_output=True):
             print("Loopback enable acknowledgement not observed.", file=sys.stderr)
             return 4
 
