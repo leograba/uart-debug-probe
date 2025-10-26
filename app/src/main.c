@@ -154,17 +154,13 @@ static void loopback_set_enabled(bool enable)
 /* Shell command handlers */
 static int cmd_loopback(const struct shell *sh, size_t argc, char **argv)
 {
-	if (argc != 2) {
-		shell_error(sh, "Usage: loopback <on|off>");
-		return -EINVAL;
-	}
-
-	if (strcmp(argv[1], "on") == 0) {
+	/* When called as a subcommand, argv[0] is the subcommand name ("on" or "off") */
+	if (strcmp(argv[0], "on") == 0) {
 		loopback_set_enabled(true);
-	} else if (strcmp(argv[1], "off") == 0) {
+	} else if (strcmp(argv[0], "off") == 0) {
 		loopback_set_enabled(false);
 	} else {
-		shell_error(sh, "Invalid argument. Use 'on' or 'off'");
+		shell_error(sh, "Invalid subcommand. Use 'loopback on' or 'loopback off'");
 		return -EINVAL;
 	}
 
@@ -217,12 +213,6 @@ void main(void)
 
 	printk("%s\n", udp_hello_message());
 	printk("Type 'loopback on' to enter loopback test mode, 'loopback off' to exit.\n");
-
-	int console_rc = console_init();
-
-	if (console_rc != 0) {
-		printk("Console init failed: %d\n", console_rc);
-	}
 
 	k_thread_create(&loopback_thread, loopback_thread_stack,
 			K_THREAD_STACK_SIZEOF(loopback_thread_stack),
