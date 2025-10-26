@@ -98,7 +98,7 @@ If the device does not enumerate, power-cycle while holding BOOTSEL and re-copy 
 
 After flashing the composite firmware the host should expose three CDC ACM devices:
 
-- `/dev/ttyACM0` – console and command channel (Zephyr shell / loopback commands)
+- `/dev/ttyACM0` – console and command channel (Zephyr shell interface)
 - `/dev/ttyACM1` – transparent bridge to UART0 (GPIO0/1)
 - `/dev/ttyACM2` – transparent bridge to UART1 (GPIO8/9)
 
@@ -118,13 +118,51 @@ python3 scripts/test_uart_bridges.py --wait-timeout 10 --timeout 6
 
 The first script exercises the console endpoint; the second verifies both transparent bridges and loopback diagnostics.
 
+## Shell Interface
+
+The console interface (`/dev/ttyACM0`) provides a Zephyr shell with character echo and command completion. When you connect to the console, you'll see a prompt:
+
+```
+uart:~$ 
+```
+
+### Available Commands
+
+Use the `help` command to list all available shell commands:
+
+```
+uart:~$ help
+Please press the <Tab> button to see all available commands.
+You can also use the <Tab> button to prompt or auto-complete all commands or its subcommands.
+You can try to call commands with <-h> or <--help> parameter for more information.
+
+Shell commands:
+  clear    :Clear screen.
+  device   :Device commands
+  help     :Prints the help message.
+  history  :Command history.
+  loopback :UART loopback test commands
+  resize   :Console gets terminal screen size or assumes default in case the readout fails. It must be executed after each terminal width change to ensure correct text display.
+  shell    :Useful, not Unix-like shell commands.
+```
+
+### Loopback Commands
+
+The `loopback` command group controls the UART loopback test mode:
+
+```
+uart:~$ loopback
+loopback - UART loopback test commands
+Subcommands:
+  on   :Enable loopback test mode
+  off  :Disable loopback test mode
+```
+
 ## Project Layout Highlights
 
 - `app/src/hello_message.c` – testable string provider for the hello banner
-- `app/src/loopback_cmd_parser.c` – streaming command parser for toggling loopback mode
-- `app/src/main.c` – Zephyr entry point that manages USB CDC, loopback mode, and UART shuttling
+- `app/src/main.c` – Zephyr entry point that manages USB CDC, loopback mode, UART shuttling, and shell command registration
 - `app/tests/unit/hello_message` – ztest suite validating the banner helper
-- `app/tests/unit/loopback_parser` – parser regression tests ensuring only the intended commands toggle loopback
 - `app/boards/rpi_pico_rp2040_w.overlay` – devicetree changes that route console output over USB CDC ACM and enable UART1 on GPIO 8/9
 
 ## Helper Scripts
@@ -141,11 +179,13 @@ The Pico exposes both hardware UARTs on their default pins (UART0 → GPIO0/1, U
 
 1. Wire UART0 TX ↔ RX (GPIO0 ↔ GPIO1) and UART1 TX ↔ RX (GPIO8 ↔ GPIO9). Leave the USB cable attached for power and CDC access.
 2. Flash the firmware and open the USB CDC port (for example `picocom -b 115200 /dev/ttyACM0`).
-3. Type `loopback on` followed by Enter to enable the test mode. The firmware prints an acknowledgment and immediately starts exercising both UARTs.
-4. Every 5 seconds you should see lines such as `UART0: UART Debug Probe Loopback` and `UART1: UART Debug Probe Loopback` on the host terminal, confirming that each UART successfully received the injected payload.
-5. Type `loopback off` to return to normal operation; the periodic loopback messages stop once the command is processed.
+3. You'll see the shell prompt `uart:~$` with character echo enabled - you can now see what you type.
+4. Type `loopback on` and press Enter to enable the test mode. The firmware prints `Loopback mode enabled` and immediately starts exercising both UARTs.
+5. Every 5 seconds you should see lines such as `UART0: UART Debug Probe Loopback` and `UART1: UART Debug Probe Loopback` on the host terminal, confirming that each UART successfully received the injected payload.
+6. Type `loopback off` and press Enter to return to normal operation; the firmware prints `Loopback mode disabled` and the periodic loopback messages stop.
+7. Use the `help` command at any time to see all available commands and options.
 
-While loopback mode is active, the device ignores arbitrary text typed on the USB CDC console (only the `loopback on/off` commands are acted upon), preventing accidental chatter on the UART pins.
+The shell interface provides command history (use arrow keys), tab completion, and help text for all commands.
 
 ## Next Steps
 

@@ -1,4 +1,0 @@
-tests:
-  uart_debug_probe.loopback_parser:
-    platform_allow:
-      - native_sim/native/64
