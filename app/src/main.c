@@ -5,6 +5,7 @@
 #include <zephyr/sys/atomic.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/usb/usb_device.h>
+#include <zephyr/shell/shell.h>
 
 #include <ctype.h>
 #include <errno.h>
@@ -13,13 +14,10 @@
 #include <string.h>
 
 #include <uart_debug_probe/hello_message.h>
-#include <uart_debug_probe/loopback_cmd_parser.h>
 #include <uart_debug_probe/uart_bridge.h>
 #include <uart_debug_probe/usb_device.h>
 
 #define LOOPBACK_THREAD_STACK_SIZE 1024
-#define COMMAND_THREAD_STACK_SIZE 1024
-#define LOOPBACK_COMMAND_PRIORITY 7
 #define LOOPBACK_WORK_PRIORITY 7
 #define LOOPBACK_SEND_INTERVAL K_SECONDS(5)
 #define LOOPBACK_TIMEOUT_MS 200
@@ -32,9 +30,7 @@ static const struct device *uart1_dev;
 
 static atomic_t loopback_enabled = ATOMIC_INIT(0);
 
-static K_THREAD_STACK_DEFINE(command_thread_stack, COMMAND_THREAD_STACK_SIZE);
 static K_THREAD_STACK_DEFINE(loopback_thread_stack, LOOPBACK_THREAD_STACK_SIZE);
-static struct k_thread command_thread;
 static struct k_thread loopback_thread;
 
 static void uart_flush_rx(const struct device *uart)
@@ -155,46 +151,34 @@ static void loopback_set_enabled(bool enable)
 	}
 }
 
-static void process_command(enum loopback_cmd cmd)
+/* Shell command handlers */
+static int cmd_loopback(const struct shell *sh, size_t argc, char **argv)
 {
-	switch (cmd) {
-	case LOOPBACK_CMD_ENABLE:
+	if (argc != 2) {
+		shell_error(sh, "Usage: loopback <on|off>");
+		return -EINVAL;
+	}
+
+	if (strcmp(argv[1], "on") == 0) {
 		loopback_set_enabled(true);
-		break;
-	case LOOPBACK_CMD_DISABLE:
+	} else if (strcmp(argv[1], "off") == 0) {
 		loopback_set_enabled(false);
-		break;
-	case LOOPBACK_CMD_NONE:
-	default:
-		break;
+	} else {
+		shell_error(sh, "Invalid argument. Use 'on' or 'off'");
+		return -EINVAL;
 	}
+
+	return 0;
 }
 
-static void command_thread_fn(void *unused1, void *unused2, void *unused3)
-{
-	ARG_UNUSED(unused1);
-	ARG_UNUSED(unused2);
-	ARG_UNUSED(unused3);
+/* Register shell commands */
+SHELL_STATIC_SUBCMD_SET_CREATE(loopback_cmds,
+	SHELL_CMD_ARG(on, NULL, "Enable loopback test mode", cmd_loopback, 1, 0),
+	SHELL_CMD_ARG(off, NULL, "Disable loopback test mode", cmd_loopback, 1, 0),
+	SHELL_SUBCMD_SET_END
+);
 
-	struct loopback_cmd_parser parser;
-
-	loopback_cmd_parser_init(&parser);
-
-	while (true) {
-		int ch = console_getchar();
-
-		if (ch < 0) {
-			continue;
-		}
-
-		enum loopback_cmd cmd =
-			loopback_cmd_parser_feed(&parser, (char)ch);
-
-		if (cmd != LOOPBACK_CMD_NONE) {
-			process_command(cmd);
-		}
-	}
-}
+SHELL_CMD_REGISTER(loopback, &loopback_cmds, "UART loopback test commands", NULL);
 
 #ifdef __GNUC__
 #pragma GCC diagnostic push
@@ -246,13 +230,6 @@ void main(void)
 			LOOPBACK_WORK_PRIORITY, 0, K_NO_WAIT);
 
 	k_thread_name_set(&loopback_thread, "loopback");
-
-	k_thread_create(&command_thread, command_thread_stack,
-			K_THREAD_STACK_SIZEOF(command_thread_stack),
-			command_thread_fn, NULL, NULL, NULL,
-			LOOPBACK_COMMAND_PRIORITY, 0, K_NO_WAIT);
-
-	k_thread_name_set(&command_thread, "loopback_cmd");
 
 }
 #ifdef __GNUC__
