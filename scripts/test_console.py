@@ -76,8 +76,11 @@ def read_until_contains(
         line = line.strip()
         if not line:
             continue
-        # Skip shell prompts
-        if line.startswith("uart:~$") or line == "uart:~$":
+        # Strip shell prompt prefix if present
+        if line.startswith("uart:~$ "):
+            line = line[8:]  # Remove "uart:~$ " (8 characters)
+        # Skip empty prompts
+        if line == "uart:~$":
             continue
         # Skip common echoed shell commands
         if line in ("help", "clear", "loopback on", "loopback off"):

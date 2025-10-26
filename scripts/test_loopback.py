@@ -57,8 +57,11 @@ def read_until(
         line = line.strip()
         if not line:
             continue
-        # Skip shell prompts
-        if line.startswith("uart:~$") or line == "uart:~$":
+        # Strip shell prompt prefix if present
+        if line.startswith("uart:~$ "):
+            line = line[8:]  # Remove "uart:~$ " (8 characters)
+        # Skip empty prompts
+        if line == "uart:~$":
             continue
         # Skip common echoed shell commands
         if line in ("loopback on", "loopback off", "loopback", "help"):
@@ -130,7 +133,7 @@ def main(argv: list[str]) -> int:
         ser.write(b"loopback off\n")
         ser.flush()
         # Wait for and consume the "disabled" or "already disabled" response (skip UART output)
-        read_until(ser, "Loopback test mode", time.monotonic() + 2.0, skip_uart_output=True)
+        read_until(ser, "Loopback test mode", time.monotonic() + 3.0, skip_uart_output=True)
 
         # Now enable loopback
         ser.write(b"loopback on\n")
