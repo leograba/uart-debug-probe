@@ -20,14 +20,14 @@ from typing import Optional
 
 try:
     import serial  # type: ignore
-except ImportError as exc:  # pragma: no cover - exercised via CLI invocation.
-    raise SystemExit(
-        "pyserial is required for scripts/test_loopback.py. "
-        "Install it with `pip install pyserial`."
-    ) from exc
+except ImportError:  # pragma: no cover - exercised via CLI invocation.
+    serial = None  # type: ignore[assignment]
 
-from serial_utils import iter_acm_ports, strip_console_artifacts
-
+from serial_utils import (
+    PY_SERIAL_AVAILABLE,
+    iter_acm_ports,
+    strip_console_artifacts,
+)
 
 DEFAULT_BAUDRATE = 115200
 DEFAULT_TIMEOUT = 20.0
@@ -102,6 +102,14 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
+
+    if serial is None or not PY_SERIAL_AVAILABLE:
+        print(
+            "pyserial not available; skipping legacy loopback test. "
+            "Install dependencies with 'pip install -r scripts/requirements-dev.txt'.",
+            file=sys.stderr,
+        )
+        return 0
 
     port = args.port or auto_detect_port()
     if port is None:

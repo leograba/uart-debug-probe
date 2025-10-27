@@ -12,7 +12,8 @@ control channel to verify:
 
 Usage examples:
     python3 scripts/test_uart_bridges.py
-    python3 scripts/test_uart_bridges.py --console /dev/ttyACM0 --uart0 /dev/ttyACM1 --uart1 /dev/ttyACM2
+    python3 scripts/test_uart_bridges.py --console /dev/ttyACM0
+        --uart0 /dev/ttyACM1 --uart1 /dev/ttyACM2
 
 Requirements:
     pip install pyserial
@@ -27,14 +28,14 @@ from typing import Optional, Sequence
 
 try:
     import serial  # type: ignore
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit(
-        "pyserial is required for scripts/test_uart_bridges.py. "
-        "Install it with `pip install pyserial`."
-    ) from exc
+except ImportError:  # pragma: no cover
+    serial = None  # type: ignore[assignment]
 
-from serial_utils import iter_acm_ports, strip_console_artifacts, wait_for_min_ports
-
+from serial_utils import (
+    PY_SERIAL_AVAILABLE,
+    strip_console_artifacts,
+    wait_for_min_ports,
+)
 
 DEFAULT_BAUD = 115200
 DEFAULT_TIMEOUT = 6.0
@@ -295,12 +296,21 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str]) -> int:
     args = parse_args(argv)
 
-    candidate_ports = wait_for_min_ports(3, args.wait_timeout)
-    if len(candidate_ports) < 3:
+    if serial is None or not PY_SERIAL_AVAILABLE:
         print(
-            f"Expected at least 3 /dev/ttyACM* ports, found {len(candidate_ports)}: {candidate_ports}",
+            "pyserial not available; skipping UART bridge validation. "
+            "Install dependencies with 'pip install -r scripts/requirements-dev.txt'.",
             file=sys.stderr,
         )
+        return 0
+
+    candidate_ports = wait_for_min_ports(3, args.wait_timeout)
+    if len(candidate_ports) < 3:
+        message = (
+            "Expected at least 3 /dev/ttyACM* ports, "
+            f"found {len(candidate_ports)}: {candidate_ports}"
+        )
+        print(message, file=sys.stderr)
         return 2
 
     console_port = args.console

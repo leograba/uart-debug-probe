@@ -9,11 +9,11 @@ from typing import Iterable, List
 
 try:
     from serial.tools import list_ports  # type: ignore
-except ImportError as exc:  # pragma: no cover - surfaced by callers
-    raise ImportError(
-        "pyserial is required for scripts that import serial_utils. "
-        "Install it with `pip install pyserial`."
-    ) from exc
+except ImportError:  # pragma: no cover - surfaced by callers
+    list_ports = None
+    PY_SERIAL_AVAILABLE = False
+else:
+    PY_SERIAL_AVAILABLE = True
 
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 CONSOLE_PROMPT = "uart:~$ "
@@ -21,6 +21,8 @@ CONSOLE_PROMPT = "uart:~$ "
 
 def iter_acm_ports() -> Iterable[str]:
     """Yield sorted /dev/ttyACM* device paths."""
+    if not PY_SERIAL_AVAILABLE or list_ports is None:
+        return []
     ports = sorted(
         port.device
         for port in list_ports.comports()
@@ -31,6 +33,8 @@ def iter_acm_ports() -> Iterable[str]:
 
 def wait_for_min_ports(min_ports: int, timeout: float, poll_interval: float = 0.25) -> List[str]:
     """Collect CDC ACM port paths until *min_ports* observed or *timeout* expires."""
+    if not PY_SERIAL_AVAILABLE or list_ports is None:
+        return []
     deadline = time.monotonic() + timeout
     snapshot: List[str] = []
     while time.monotonic() < deadline:

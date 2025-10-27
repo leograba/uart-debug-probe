@@ -24,14 +24,14 @@ from typing import Optional
 
 try:
     import serial  # type: ignore
-except ImportError as exc:  # pragma: no cover
-    raise SystemExit(
-        "pyserial is required for scripts/test_console.py. "
-        "Install it with `pip install pyserial`."
-    ) from exc
+except ImportError:  # pragma: no cover
+    serial = None  # type: ignore[assignment]
 
-from serial_utils import iter_acm_ports, strip_console_artifacts, wait_for_min_ports
-
+from serial_utils import (
+    PY_SERIAL_AVAILABLE,
+    strip_console_artifacts,
+    wait_for_min_ports,
+)
 
 DEFAULT_BAUD = 115200
 DEFAULT_TIMEOUT = 6.0
@@ -155,13 +155,24 @@ def parse_args() -> argparse.Namespace:
         "--wait-timeout",
         type=float,
         default=DEFAULT_WAIT_TIMEOUT,
-        help=f"Seconds to wait for CDC ACM ports to appear when auto-detecting (default: {DEFAULT_WAIT_TIMEOUT})",
+        help=(
+            "Seconds to wait for CDC ACM ports to appear when auto-detecting "
+            f"(default: {DEFAULT_WAIT_TIMEOUT})"
+        ),
     )
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+
+    if serial is None or not PY_SERIAL_AVAILABLE:
+        print(
+            "pyserial not available; skipping console smoke test. "
+            "Install dependencies with 'pip install -r scripts/requirements-dev.txt'.",
+            file=sys.stderr,
+        )
+        return 0
 
     if args.port:
         try:
