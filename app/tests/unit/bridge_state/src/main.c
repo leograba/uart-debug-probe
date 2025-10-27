@@ -71,4 +71,26 @@ ZTEST(bridge_state, test_duplicate_updates_no_transition)
 		     "Bridge should stay active after duplicate assertion");
 }
 
+ZTEST(bridge_state, test_pause_without_dtr_keeps_inactive)
+{
+	struct bridge_state state;
+
+	bridge_state_init(&state);
+
+	zassert_false(bridge_state_set_paused(&state, true),
+		      "Pausing an already inactive bridge should not trigger a transition");
+	zassert_false(bridge_state_is_active(&state),
+		      "Bridge must remain inactive when paused before DTR assertion");
+}
+
+ZTEST(bridge_state, test_null_pointer_calls_are_noops)
+{
+	zassert_false(bridge_state_set_dtr(NULL, true),
+		      "NULL state pointer must not report a transition");
+	zassert_false(bridge_state_set_paused(NULL, true),
+		      "NULL state pointer must not report a transition");
+	zassert_false(bridge_state_is_active(NULL),
+		      "NULL state pointer must appear inactive");
+}
+
 ZTEST_SUITE(bridge_state, NULL, NULL, NULL, NULL, NULL);
