@@ -1,48 +1,34 @@
 # UART Debug Probe
 
-UART Debug Probe is a Zephyr-based firmware for turning a Raspberry Pi Pico W into a USB serial (and later wireless) debug adapter.
+UART Debug Probe is Zephyr firmware that turns a Raspberry Pi Pico W into a composite USB-CDC debug adapter with two UART bridges and an interactive Zephyr shell.
 
-## Host and Hardware Requirements
+## Quick Start
 
-- Ubuntu 24.04 (tested)
-- Raspberry Pi Pico W connected in USB BOOTSEL mode for flashing
+### Requirements
+
+- Ubuntu 24.04 (tested), Python >= 3.11
 - Zephyr SDK 0.17.4 (arm-zephyr-eabi toolchain + host tools)
-- Python ≥ 3.11 (Zephyr 4.0 requires pattern matching in the build tools)
+- Raspberry Pi Pico W with two UART loopback jumpers for full validation
 
-## Workspace Layout
+### Workspace Bootstrap
 
-Zephyr recommends working out of a west workspace that contains both the Zephyr sources and your application manifest. The commands below assume:
-
-```
-~/uart-debug-probe-ws/.west
-~/uart-debug-probe-ws/zephyr
-~/uart-debug-probe-ws/modules/...
-~/uart-debug-probe-ws/uart-debug-probe    ← this repository
-```
-
-## First-Time Setup
+Zephyr works best from a west workspace that keeps the manifest (this repo) next to Zephyr itself:
 
 ```
 mkdir -p ~/uart-debug-probe-ws
 cd ~/uart-debug-probe-ws
 git clone <repo-url> uart-debug-probe
 
-# Create a Python 3.11 virtual environment
 python3.11 -m venv uart-debug-probe/.venv
 source uart-debug-probe/.venv/bin/activate
 pip install --upgrade pip setuptools wheel
 pip install west ninja
 
-# Fetch Zephyr and modules via the manifest in this repo
 west init -l uart-debug-probe
 west update
 west zephyr-export
-
-# Install Zephyr build/test requirements
 pip install -r zephyr/scripts/requirements.txt
 ```
-
-### Toolchain
 
 Download and install the Zephyr SDK, then point the build system at it:
 
@@ -51,72 +37,50 @@ mkdir -p ~/.local/opt
 cd ~/.local/opt
 wget https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v0.17.4/zephyr-sdk-0.17.4_linux-x86_64.tar.xz
 tar -xf zephyr-sdk-0.17.4_linux-x86_64.tar.xz
-~/.../zephyr-sdk-0.17.4/setup.sh -t arm-zephyr-eabi
+~/.local/opt/zephyr-sdk-0.17.4/setup.sh -t arm-zephyr-eabi
 
 export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
 export ZEPHYR_SDK_INSTALL_DIR=$HOME/.local/opt/zephyr-sdk-0.17.4
 ```
 
-Persist the two `export` lines in your shell profile or source them before every build (for convenience you can drop them in `scripts/env.sh` and `source scripts/env.sh`).
+Persist these exports in your shell profile or run `source scripts/env.sh` before building.
 
-## Running Tests
-
-Unit tests use Zephyr’s ztest framework. Run them from the workspace root:
+### Build, Flash, Verify
 
 ```
-source uart-debug-probe/.venv/bin/activate
-export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
-export ZEPHYR_SDK_INSTALL_DIR=$HOME/.local/opt/zephyr-sdk-0.17.4
-west twister -T uart-debug-probe/app/tests/unit --inline-logs
+source scripts/env.sh
+./scripts/build.sh            # builds app/ for rpi_pico_w (add -c for pristine)
+./scripts/flash.sh            # copies zephyr.uf2 to the BOOTSEL drive
 ```
 
-This command builds and executes every unit suite on the 64-bit native simulator target and writes reports under `twister-out/`.
+After the Pico reboots you should see three CDC ACM devices:
 
-## Building for Raspberry Pi Pico W
+- `/dev/ttyACM0` – console + Zephyr shell
+- `/dev/ttyACM1` – UART0 bridge (GPIO0/1)
+- `/dev/ttyACM2` – UART1 bridge (GPIO8/9)
 
-```
-source uart-debug-probe/.venv/bin/activate
-export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
-export ZEPHYR_SDK_INSTALL_DIR=$HOME/.local/opt/zephyr-sdk-0.17.4
-west build -b rpi_pico_w -p always uart-debug-probe/app
-```
-
-The UF2 image appears at `build/zephyr/zephyr.uf2`.
-
-## Flashing and Verifying
-
-1. Hold BOOTSEL on the Pico and plug it in. If you just added yourself to the `dialout` group, start a new shell (or wrap the commands in `newgrp dialout <<'EOF' ... EOF'`) before running the helper script so the new permissions take effect.
-2. Confirm the mass-storage device: `ls /media/$USER/RPI-RP2`.
-3. Copy the UF2: `cp build/zephyr/zephyr.uf2 /media/$USER/RPI-RP2/` (or simply run `source scripts/env.sh && ./scripts/flash.sh`).
-4. The board reboots automatically and enumerates as a USB CDC device (`/dev/ttyACM*`).
-5. Open the port (e.g. `minicom -b 115200 -D /dev/ttyACM0`). The firmware waits for DTR before printing, so opening the terminal is sufficient to trigger output.
-6. Expected line: `UART Debug Probe: hello world`.
-
-If the device does not enumerate, power-cycle while holding BOOTSEL and re-copy the UF2.
-
-## USB Composite Interfaces
-
-After flashing the composite firmware the host should expose three CDC ACM devices:
-
-- `/dev/ttyACM0` – console and command channel (Zephyr shell interface)
-- `/dev/ttyACM1` – transparent bridge to UART0 (GPIO0/1)
-- `/dev/ttyACM2` – transparent bridge to UART1 (GPIO8/9)
-
-Quick checks:
+Confirm enumeration:
 
 ```
 ls /dev/ttyACM*
 python3 -m serial.tools.list_ports
 ```
 
-Automated validation (requires UART0/1 TX↔RX jumpers):
+Automated smoke tests (requires both UARTs jumpered TX↔RX):
 
 ```
 python3 scripts/test_console.py --wait-timeout 10 --timeout 6
 python3 scripts/test_uart_bridges.py --wait-timeout 10 --timeout 6
 ```
 
-The first script exercises the console endpoint; the second verifies both transparent bridges and loopback diagnostics.
+### Zephyr Unit Tests
+
+```
+source scripts/env.sh
+west twister -T app/tests/unit --inline-logs
+```
+
+Reports appear under `twister-out/`. Coverage is limited today to lightweight helpers.
 
 ## Shell Interface
 
