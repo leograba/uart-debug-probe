@@ -16,7 +16,6 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from pathlib import Path
 from typing import Optional
 
 try:
@@ -27,16 +26,25 @@ except ImportError as exc:  # pragma: no cover - exercised via CLI invocation.
         "Install it with `pip install pyserial`."
     ) from exc
 
+from serial_utils import iter_acm_ports, strip_console_artifacts
+
 
 DEFAULT_BAUDRATE = 115200
 DEFAULT_TIMEOUT = 20.0
 DEFAULT_CYCLES = 1
+SKIP_ECHOES = {
+    "loopback on",
+    "loopback off",
+    "loopback",
+    "help",
+}
 
 
 def auto_detect_port() -> Optional[str]:
     """Return the first /dev/ttyACM* path if available."""
-    candidates = sorted(Path("/dev").glob("ttyACM*"))
-    return str(candidates[0]) if candidates else None
+    for port in iter_acm_ports():
+        return port
+    return None
 
 
 def read_until(
@@ -48,23 +56,11 @@ def read_until(
     """Consume lines until `needle` is seen or the deadline passes."""
     needle_lower = needle.lower()
     while time.monotonic() < deadline:
-        line = ser.readline().decode(errors="ignore").strip()
+        raw = ser.readline().decode(errors="ignore")
+        line = strip_console_artifacts(raw)
         if not line:
             continue
-        # Strip ANSI escape sequences (VT100 codes)
-        import re
-        line = re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', line)
-        line = line.strip()
-        if not line:
-            continue
-        # Strip shell prompt prefix if present
-        if line.startswith("uart:~$ "):
-            line = line[8:]  # Remove "uart:~$ " (8 characters)
-        # Skip empty prompts
-        if line == "uart:~$":
-            continue
-        # Skip common echoed shell commands
-        if line in ("loopback on", "loopback off", "loopback", "help"):
+        if line in SKIP_ECHOES:
             continue
         # Optionally skip UART loopback output when waiting for acknowledgments
         if skip_uart_output and (line.startswith("UART0:") or line.startswith("UART1:")):

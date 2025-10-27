@@ -20,45 +20,30 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from pathlib import Path
-from typing import Iterable, Optional
+from typing import Optional
 
 try:
     import serial  # type: ignore
-    from serial.tools import list_ports  # type: ignore
 except ImportError as exc:  # pragma: no cover
     raise SystemExit(
         "pyserial is required for scripts/test_console.py. "
         "Install it with `pip install pyserial`."
     ) from exc
 
+from serial_utils import iter_acm_ports, strip_console_artifacts, wait_for_min_ports
+
 
 DEFAULT_BAUD = 115200
 DEFAULT_TIMEOUT = 6.0
 DEFAULT_WAIT_TIMEOUT = 15.0
 SERIAL_READ_TIMEOUT = 0.5
-
-
-def iter_acm_ports() -> Iterable[str]:
-    """Yield candidate /dev/ttyACM* device paths in sorted order."""
-    ports = sorted(
-        port.device
-        for port in list_ports.comports()
-        if port.device and Path(port.device).name.startswith("ttyACM")
-    )
-    yield from ports
-
-
-def wait_for_min_ports(min_ports: int, timeout: float) -> list[str]:
-    """Block until at least min_ports CDC ACM ports appear or timeout expires."""
-    deadline = time.monotonic() + timeout
-    snapshot: list[str] = []
-    while time.monotonic() < deadline:
-        snapshot = list(iter_acm_ports())
-        if len(snapshot) >= min_ports:
-            return snapshot
-        time.sleep(0.25)
-    return snapshot
+SKIP_ECHOES = {
+    "help",
+    "clear",
+    "loopback on",
+    "loopback off",
+    "loopback",
+}
 
 
 def read_until_contains(
@@ -67,23 +52,11 @@ def read_until_contains(
     """Read lines until *needle* (case-insensitive) is observed or deadline passes."""
     needle_lower = needle.lower()
     while time.monotonic() < deadline:
-        line = ser.readline().decode(errors="ignore").strip()
+        raw = ser.readline().decode(errors="ignore")
+        line = strip_console_artifacts(raw)
         if not line:
             continue
-        # Strip ANSI escape sequences (VT100 codes)
-        import re
-        line = re.sub(r'\x1b\[[0-9;]*[a-zA-Z]', '', line)
-        line = line.strip()
-        if not line:
-            continue
-        # Strip shell prompt prefix if present
-        if line.startswith("uart:~$ "):
-            line = line[8:]  # Remove "uart:~$ " (8 characters)
-        # Skip empty prompts
-        if line == "uart:~$":
-            continue
-        # Skip common echoed shell commands
-        if line in ("help", "clear", "loopback on", "loopback off"):
+        if line in SKIP_ECHOES:
             continue
         print(f"[SERIAL] {line}")
         if needle_lower in line.lower():

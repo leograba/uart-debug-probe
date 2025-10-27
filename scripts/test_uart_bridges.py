@@ -23,23 +23,29 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from pathlib import Path
-from typing import Iterable, Optional, Sequence
+from typing import Optional, Sequence
 
 try:
     import serial  # type: ignore
-    from serial.tools import list_ports  # type: ignore
 except ImportError as exc:  # pragma: no cover
     raise SystemExit(
         "pyserial is required for scripts/test_uart_bridges.py. "
         "Install it with `pip install pyserial`."
     ) from exc
 
+from serial_utils import iter_acm_ports, strip_console_artifacts, wait_for_min_ports
+
 
 DEFAULT_BAUD = 115200
 DEFAULT_TIMEOUT = 6.0
 DEFAULT_WAIT_TIMEOUT = 15.0
 SERIAL_READ_TIMEOUT = 0.5
+SKIP_ECHOES = {
+    "loopback on",
+    "loopback off",
+    "loopback",
+    "help",
+}
 
 REGULAR_MESSAGES = {
     "uart0": "UART0 regular bridge verification\n",
@@ -53,28 +59,6 @@ LOOPBACK_NEEDLES = [
 ]
 
 
-def iter_acm_ports() -> Iterable[str]:
-    """Yield candidate /dev/ttyACM* device paths in sorted order."""
-    ports = sorted(
-        port.device
-        for port in list_ports.comports()
-        if port.device and Path(port.device).name.startswith("ttyACM")
-    )
-    yield from ports
-
-
-def wait_for_min_ports(min_ports: int, timeout: float) -> list[str]:
-    """Block until at least *min_ports* ACM ports appear or timeout expires."""
-    deadline = time.monotonic() + timeout
-    snapshot: list[str] = []
-    while time.monotonic() < deadline:
-        snapshot = list(iter_acm_ports())
-        if len(snapshot) >= min_ports:
-            return snapshot
-        time.sleep(0.25)
-    return snapshot
-
-
 def read_until_contains(
     ser: serial.Serial,
     needle: str,
@@ -84,8 +68,11 @@ def read_until_contains(
     """Read lines until *needle* is observed or deadline passes."""
     needle_lower = needle.lower()
     while time.monotonic() < deadline:
-        line = ser.readline().decode(errors="ignore").strip()
+        raw = ser.readline().decode(errors="ignore")
+        line = strip_console_artifacts(raw)
         if not line:
+            continue
+        if line in SKIP_ECHOES:
             continue
         print(f"[{label}] {line}")
         if needle_lower in line.lower():
@@ -120,8 +107,11 @@ def exercise_console_command(
     deadline = time.monotonic() + timeout
     expect_lower = [needle.lower() for needle in expect_any_of]
     while time.monotonic() < deadline:
-        line = ser.readline().decode(errors="ignore").strip()
+        raw = ser.readline().decode(errors="ignore")
+        line = strip_console_artifacts(raw)
         if not line:
+            continue
+        if line in SKIP_ECHOES:
             continue
         print(f"[{label}] {line}")
         lower_line = line.lower()
@@ -153,8 +143,11 @@ def detect_console_port(
                 ser.flush()
                 deadline = time.monotonic() + timeout
                 while time.monotonic() < deadline:
-                    line = ser.readline().decode(errors="ignore").strip()
+                    raw = ser.readline().decode(errors="ignore")
+                    line = strip_console_artifacts(raw)
                     if not line:
+                        continue
+                    if line in SKIP_ECHOES:
                         continue
                     if "loopback test mode" in line.lower():
                         print(f"[INFO] Detected console at {port}")
