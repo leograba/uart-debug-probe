@@ -30,7 +30,7 @@ west zephyr-export
 pip install -r zephyr/scripts/requirements.txt
 ```
 
-Download and install the Zephyr SDK, then point the build system at it:
+Install the Zephyr SDK and point the environment at it:
 
 ```
 mkdir -p ~/.local/opt
@@ -82,78 +82,49 @@ west twister -T app/tests/unit --inline-logs
 
 Reports appear under `twister-out/`. Coverage is limited today to lightweight helpers.
 
+### Python & Linting Helpers
+
+```
+pip install -r scripts/requirements-dev.txt
+./scripts/lint.sh
+```
+
+The lint script runs Ruff on helper scripts and compiles them with `compileall` to catch syntax regressions.
+
 ## Shell Interface
 
-The console interface (`/dev/ttyACM0`) provides a Zephyr shell with character echo and command completion. When you connect to the console, you'll see a prompt:
+The console endpoint (`/dev/ttyACM0`) exposes Zephyr’s shell with prompt `uart:~$`. Tab completion, history, and context-aware help are enabled. The custom `loopback` command toggles UART loopback diagnostics:
 
 ```
-uart:~$ 
+uart:~$ loopback on   # start periodic UART loopback shuttling
+uart:~$ loopback off  # return to transparent bridge mode
 ```
 
-### Available Commands
-
-Use the `help` command to list all available shell commands:
-
-```
-uart:~$ help
-Please press the <Tab> button to see all available commands.
-You can also use the <Tab> button to prompt or auto-complete all commands or its subcommands.
-You can try to call commands with <-h> or <--help> parameter for more information.
-
-Shell commands:
-  clear    :Clear screen.
-  device   :Device commands
-  help     :Prints the help message.
-  history  :Command history.
-  loopback :UART loopback test commands
-  resize   :Console gets terminal screen size or assumes default in case the readout fails. It must be executed after each terminal width change to ensure correct text display.
-  shell    :Useful, not Unix-like shell commands.
-```
-
-### Loopback Commands
-
-The `loopback` command group controls the UART loopback test mode:
-
-```
-uart:~$ loopback
-loopback - UART loopback test commands
-Subcommands:
-  on   :Enable loopback test mode
-  off  :Disable loopback test mode
-```
-
-## Project Layout Highlights
-
-- `app/src/hello_message.c` – testable string provider for the hello banner
-- `app/src/main.c` – Zephyr entry point that manages USB CDC, loopback mode, UART shuttling, and shell command registration
-- `app/tests/unit/hello_message` – ztest suite validating the banner helper
-- `app/boards/rpi_pico_rp2040_w.overlay` – devicetree changes that route console output over USB CDC ACM and enable UART1 on GPIO 8/9
-
-## Helper Scripts
-
-- `scripts/flash.sh` – helper that copies the UF2 after an optional 1200‑baud BOOTSEL trigger.
-- `scripts/build.sh` – convenience wrapper around `west build -b rpi_pico_w app`. Pass `-c` or `--clean` to force a pristine build (equivalent to `-p always`). This script automatically sources `scripts/env.sh`, so ensure that file is configured correctly.
-- `scripts/test_console.py` – drives the console CDC endpoint (`/dev/ttyACM0`), toggles loopback on/off, and ensures the expected acknowledgements and diagnostics are printed.
-- `scripts/test_loopback.py` – legacy regression check that interacts with the console to enable loopback and wait for UART diagnostics (useful for quick spot checks).
-- `scripts/test_uart_bridges.py` – comprehensive UART bridge validator: confirms transparent echo behaviour on ACM1/ACM2, then enables loopback diagnostics and verifies the periodic status messages.
+When loopback is active the firmware prints `UART0:` and `UART1:` payload confirmations every five seconds.
 
 ## Loopback Test Mode
 
-The Pico exposes both hardware UARTs on their default pins (UART0 → GPIO0/1, UART1 → GPIO8/9). To exercise the loopback diagnostics:
+1. Wire UART0 TX↔RX (GPIO0↔GPIO1) and UART1 TX↔RX (GPIO8↔GPIO9).
+2. Open the console (e.g. `picocom -b 115200 /dev/ttyACM0`).
+3. Run `loopback on` to enable diagnostics; expect alternating `UART0` and `UART1` messages.
+4. Run `loopback off` when finished to resume transparent bridging.
 
-1. Wire UART0 TX ↔ RX (GPIO0 ↔ GPIO1) and UART1 TX ↔ RX (GPIO8 ↔ GPIO9). Leave the USB cable attached for power and CDC access.
-2. Flash the firmware and open the USB CDC port (for example `picocom -b 115200 /dev/ttyACM0`).
-3. You'll see the shell prompt `uart:~$` with character echo enabled - you can now see what you type.
-4. Type `loopback on` and press Enter to enable the test mode. The firmware prints `Loopback mode enabled` and immediately starts exercising both UARTs.
-5. Every 5 seconds you should see lines such as `UART0: UART Debug Probe Loopback` and `UART1: UART Debug Probe Loopback` on the host terminal, confirming that each UART successfully received the injected payload.
-6. Type `loopback off` and press Enter to return to normal operation; the firmware prints `Loopback mode disabled` and the periodic loopback messages stop.
-7. Use the `help` command at any time to see all available commands and options.
+Loopback temporarily pauses the bridges so the shell remains responsive while diagnostics run.
 
-The shell interface provides command history (use arrow keys), tab completion, and help text for all commands.
+## Project Layout
+
+- `app/src/main.c` – entry point, loopback thread, shell command wiring
+- `app/src/uart_bridge.c` – dual CDC↔UART bridge implementation
+- `app/src/usb_device.c` – Zephyr USBD descriptor plumbing and DTR gate
+- `app/include/uart_debug_probe/*.h` – public headers used by tests and modules
+- `app/boards/rpi_pico.overlay` – overlay for the non-W Pico
+- `app/boards/rpi_pico_w.overlay` – overlay used when building for Raspberry Pi Pico W
+- `app/tests/unit/*` – ztest suites that exercise standalone helpers
+- `scripts/` – build/flash helpers plus end-to-end validation utilities
 
 ## Next Steps
 
-- Expand unit test coverage beyond the basic message helper
-- Begin scaffolding for wireless transports once USB path is stable
+- Grow unit-test coverage around bridge state transitions and USB helpers
+- Integrate CI to run `west twister`, `ruff`, and the serial smoke tests (in loopback mode)
 
-Please open an issue if you hit setup problems—especially around Python versioning or missing host libraries—so the docs can evolve with real-world experience.
+If you hit setup issues—especially around Python packages or Zephyr toolchains—please open an issue so we can keep documentation current.
