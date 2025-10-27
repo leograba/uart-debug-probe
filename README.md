@@ -79,11 +79,10 @@ python3 e2e-tests/test_uart_bridges.py --wait-timeout 10 --timeout 6
 ### Zephyr Unit Tests
 
 ```
-source scripts/env.sh
-west twister -T app/tests/unit --inline-logs
+./scripts/test-unit.sh
 ```
 
-Reports appear under `twister-out/`. Coverage is limited today to lightweight helpers.
+Set `KEEP_TWISTER_OUT=1` if you need to inspect Twister's output directories after the run. Coverage is limited today to lightweight helpers.
 
 ### Python & Linting Helpers
 

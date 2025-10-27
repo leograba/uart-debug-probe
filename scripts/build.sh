@@ -8,6 +8,32 @@ BOARD="rpi_pico_w"
 CLEAN=false
 WEST_EXTRA=()
 
+cleanup_twister_out() {
+  local exit_code="${1:-0}"
+  if [[ -n "${KEEP_TWISTER_OUT:-}" ]]; then
+    return
+  fi
+  if [[ "${exit_code}" -ne 0 ]]; then
+    # Preserve artifacts for debugging on failure.
+    return
+  fi
+  shopt -s nullglob
+  local dirs=("${REPO_ROOT}"/twister-out*)
+  shopt -u nullglob
+  if [[ ${#dirs[@]} -eq 0 ]]; then
+    return
+  fi
+  echo "Cleaning residual Twister output directories:"
+  for dir in "${dirs[@]}"; do
+    if [[ -d "${dir}" ]]; then
+      rm -rf "${dir}"
+      echo "  removed ${dir}"
+    fi
+  done
+}
+
+trap 'cleanup_twister_out $?' EXIT
+
 board_exists() {
   local name="$1"
   local board_list board
@@ -93,7 +119,11 @@ WEST_ARGS+=(app)
 WEST_ARGS+=("${WEST_EXTRA[@]}")
 
 echo "west ${WEST_ARGS[*]}"
-west "${WEST_ARGS[@]}"
-
-UF2_PATH="${REPO_ROOT}/build/zephyr/zephyr.uf2"
-echo "Build finished. UF2 available at: ${UF2_PATH}"
+if west "${WEST_ARGS[@]}"; then
+  UF2_PATH="${REPO_ROOT}/build/zephyr/zephyr.uf2"
+  echo "Build finished. UF2 available at: ${UF2_PATH}"
+else
+  status=$?
+  echo "west build failed (exit code ${status})." >&2
+  exit "${status}"
+fi
