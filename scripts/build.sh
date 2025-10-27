@@ -8,6 +8,18 @@ BOARD="rpi_pico_w"
 CLEAN=false
 WEST_EXTRA=()
 
+board_exists() {
+  local name="$1"
+  local board_list board
+  board_list="$(west boards --format='{name}' 2>/dev/null || true)"
+  while IFS= read -r board; do
+    if [[ "${board}" == "${name}" ]]; then
+      return 0
+    fi
+  done <<< "${board_list}"
+  return 1
+}
+
 usage() {
   cat <<EOF
 Usage: ${0##*/} [--board <name>] [--clean] [-- <extra west build args>]
@@ -57,6 +69,21 @@ fi
 
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/env.sh"
+
+if ! board_exists "${BOARD}"; then
+  echo "warning: board '${BOARD}' not found in current Zephyr installation." >&2
+  if board_exists "rpi_pico"; then
+    BOARD="rpi_pico"
+    echo "         falling back to '${BOARD}'." >&2
+    if [[ -f "${REPO_ROOT}/app/boards/rpi_pico_w.overlay" ]]; then
+      WEST_EXTRA+=("-DDTC_OVERLAY_FILE=${REPO_ROOT}/app/boards/rpi_pico_w.overlay")
+      echo "         applying overlay ${REPO_ROOT}/app/boards/rpi_pico_w.overlay" >&2
+    fi
+  else
+    echo "error: neither '${BOARD}' nor fallback board 'rpi_pico' is available." >&2
+    exit 1
+  fi
+fi
 
 WEST_ARGS=(build -b "${BOARD}")
 if [[ "${CLEAN}" == "true" ]]; then

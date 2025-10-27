@@ -10,7 +10,7 @@ MOUNT_DIR="${MOUNT_DIR:-/media/${USER}/RPI-RP2}"
 
 if [[ ! -f "${UF2_PATH}" ]]; then
   echo "UF2 image not found at ${UF2_PATH}" >&2
-  echo "Build it first: west build -b rpi_pico_w -p always app" >&2
+  echo "Build it first: ./scripts/build.sh [--clean]" >&2
   exit 1
 fi
 
