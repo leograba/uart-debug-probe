@@ -7,7 +7,6 @@
 #include <zephyr/usb/usb_device.h>
 #include <zephyr/shell/shell.h>
 
-#include <ctype.h>
 #include <errno.h>
 #include <stddef.h>
 #include <stdint.h>
