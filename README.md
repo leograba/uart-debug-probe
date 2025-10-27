@@ -69,8 +69,11 @@ python3 -m serial.tools.list_ports
 Automated smoke tests (requires both UARTs jumpered TX↔RX):
 
 ```
-python3 scripts/test_console.py --wait-timeout 10 --timeout 6
-python3 scripts/test_uart_bridges.py --wait-timeout 10 --timeout 6
+./scripts/test-e2e.sh
+
+# For fine-grained control over arguments:
+python3 e2e-tests/test_console.py --wait-timeout 10 --timeout 6
+python3 e2e-tests/test_uart_bridges.py --wait-timeout 10 --timeout 6
 ```
 
 ### Zephyr Unit Tests
@@ -120,7 +123,8 @@ Loopback temporarily pauses the bridges so the shell remains responsive while di
 - `app/boards/rpi_pico.overlay` – overlay for the non-W Pico
 - `app/boards/rpi_pico_w.overlay` – overlay used when building for Raspberry Pi Pico W
 - `app/tests/unit/*` – ztest suites that exercise standalone helpers
-- `scripts/` – build/flash helpers plus end-to-end validation utilities
+- `e2e-tests/` – Python end-to-end validation utilities and smoke tests
+- `scripts/` – build/flash helpers, lint entry points, and developer task wrappers
 
 ## Next Steps
 
