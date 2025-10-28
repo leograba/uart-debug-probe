@@ -16,7 +16,7 @@ if command -v ruff >/dev/null 2>&1; then
   fi
 else
   echo "warning: ruff not found in PATH; skipping Ruff checks" >&2
-  echo "         install with 'pip install -r scripts/requirements-dev.txt' when network access is available." >&2
+  echo "         install with 'pip install -r requirements.txt' when network access is available." >&2
   LINT_STATUS=0
 fi
 

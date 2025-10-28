@@ -19,10 +19,10 @@ mkdir -p ~/uart-debug-probe-ws
 cd ~/uart-debug-probe-ws
 git clone <repo-url> uart-debug-probe
 
-python3.11 -m venv uart-debug-probe/.venv
+python3 -m venv uart-debug-probe/.venv
 source uart-debug-probe/.venv/bin/activate
-pip install --upgrade pip setuptools wheel
-pip install west ninja
+pip install --upgrade pip
+pip install -r uart-debug-probe/requirements.txt
 
 west init -l uart-debug-probe
 west update
@@ -76,6 +76,8 @@ python3 e2e-tests/test_console.py --wait-timeout 10 --timeout 6
 python3 e2e-tests/test_uart_bridges.py --wait-timeout 10 --timeout 6
 ```
 
+The root `requirements.txt` pulls in `e2e-tests/requirements.txt`, so the `pyserial` dependency required by these scripts is installed automatically.
+
 ### Zephyr Unit Tests
 
 ```
@@ -87,11 +89,10 @@ Set `KEEP_TWISTER_OUT=1` if you need to inspect Twister's output directories aft
 ### Python & Linting Helpers
 
 ```
-pip install -r scripts/requirements-dev.txt
 ./scripts/lint.sh
 ```
 
-The lint script runs Ruff on helper scripts and compiles them with `compileall` to catch syntax regressions.
+All Python tooling (lint, build helpers, Zephyr scripts) is installed via the root `requirements.txt`. The lint script runs Ruff on helper scripts and compiles them with `compileall` to catch syntax regressions.
 
 ## Shell Interface
 

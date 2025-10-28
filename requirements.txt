@@ -1,0 +1,12 @@
+# Core tooling for UART Debug Probe development.
+west
+ninja
+
+# Project-specific developer helpers.
+-r scripts/requirements-dev.txt
+
+# Python packages used by end-to-end tests.
+-r e2e-tests/requirements.txt
+
+# Zephyr tooling is provided by the upstream repository; install
+# it after `west update` via `pip install -r ../zephyr/scripts/requirements.txt`.
