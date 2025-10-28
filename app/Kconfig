@@ -16,7 +16,7 @@ config UDP_USBD_PID
 
 config UDP_USBD_MANUFACTURER
 	string "USB manufacturer string"
-	default "Leonardo Labs"
+	default "Graboski Tecnologia"
 	help
 	  Manufacturer string exposed over USB descriptors.
 
