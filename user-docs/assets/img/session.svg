@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 314" width="960" height="314"><style>
+:root{--bg:#fff;--panel:#f3f5f8;--line:#cfd6e0;--ink:#1b2330;--muted:#5d6877;
+--pcb:#1f7a4d;--pcb2:#17603c;--pad:#d8a23a;--hole:#5b4a1e;--chip:#22272e;
+--metal:#b9c0c9;--metal2:#8d96a1;--tgt:#34487a;--tgt2:#263760;
+--tx:#e8590c;--rx:#1971c2;--gnd:#495057;--usb:#2b3340;--accent:#0c8f6b;
+--ok:#2b8a3e;--bad:#d6336c;--jump:#7048e8;--term:#11161d;--termink:#d7dee8}
+@media (prefers-color-scheme:dark){:root{--bg:#161b22;--panel:#1e2530;
+--line:#394352;--ink:#e6eaf0;--muted:#9aa5b4;--pcb:#23875a;--pcb2:#1b6c47;
+--chip:#0d1014;--metal:#aab2bd;--metal2:#7c8591;--tgt:#3d5490;--tgt2:#2c3f70;
+--tx:#ff922b;--rx:#4dabf7;--gnd:#adb5bd;--usb:#8793a3;--accent:#38d9a9;
+--ok:#51cf66;--bad:#f783ac;--jump:#9775fa;--term:#0b0e13}}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f1f3f5;stroke:#868e96}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+</style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="314" rx="14" class="bg"/><text x="40.0" y="86.0" class="mono b" text-anchor="start">DTR</text><text x="40.0" y="180.0" class="mono b" text-anchor="start">Bridge</text><path d="M250 40V214" class="thin s-muted dash" /><path d="M480 40V214" class="thin s-muted dash" /><path d="M710 40V214" class="thin s-muted dash" /><path d="M110 100H250V56H710V100H920" class="thin s-accent" style="stroke-width:3"/><rect x="110.0" y="156.0" width="140.0" height="36.0" rx="8" class="panel" /><text x="180.0" y="179.0" class="muted s" text-anchor="middle">idle</text><rect x="250.0" y="156.0" width="460.0" height="36.0" rx="8" class="f-accent" /><text x="480.0" y="179.0" class="onpill b s" text-anchor="middle">forwarding both directions</text><rect x="710.0" y="156.0" width="210.0" height="36.0" rx="8" class="panel" /><text x="815.0" y="179.0" class="muted s" text-anchor="middle">idle</text><circle cx="250" cy="236" r="15" class="f-accent"/><text x="250.0" y="241.5" class="onpill b l" text-anchor="middle">1</text><text x="250.0" y="274.0" class="b" text-anchor="middle">Open the port</text><text x="250.0" y="294.0" class="muted s" text-anchor="middle">DTR rises, the session starts</text><circle cx="480" cy="236" r="15" class="f-accent"/><text x="480.0" y="241.5" class="onpill b l" text-anchor="middle">2</text><text x="480.0" y="274.0" class="b" text-anchor="middle">Change baud or format</text><text x="480.0" y="294.0" class="muted s" text-anchor="middle">Only this UART reconfigures</text><circle cx="710" cy="236" r="15" class="f-accent"/><text x="710.0" y="241.5" class="onpill b l" text-anchor="middle">3</text><text x="710.0" y="274.0" class="b" text-anchor="middle">Close the port</text><text x="710.0" y="294.0" class="muted s" text-anchor="middle">Pending bytes are discarded</text></svg>

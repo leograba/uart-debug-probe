@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Using the bridges · UART Debug Probe</title>
+  <meta name="description" content="Find the ports, open a terminal and exchange data.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li><a href="usage.html" aria-current="page">Using the bridges</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Step 3</p>
+<h1>Using the bridges</h1>
+<p class="lede">Open a bridge port in any serial terminal, pick the target's baud rate and start typing. This page covers finding the right port and what the probe does with your bytes.</p>
+
+<h2 id="find">Find the ports</h2>
+<p>From the project folder, list the probe and its three ports. Nothing is opened or transmitted.</p>
+<pre data-copy><code><span class="p">$ </span>./probe devices
+<span class="o">3-3.4.1 Probe (console, UART0, UART1): /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2</span></code></pre>
+<p>Device numbers can change on every reconnect, so read them again after replugging. Most Linux systems also provide stable names that end in the USB interface number:</p>
+<pre data-copy><code><span class="p">$ </span>ls /dev/serial/by-id/ | grep UART_Debug_Probe</code></pre>
+<div class="table"><table>
+  <thead><tr><th>Port</th><th>USB interface</th><th>Name ends in</th><th>Pins</th></tr></thead>
+  <tbody>
+    <tr><td>Probe console</td><td>00</td><td><code>-if00</code></td><td>None</td></tr>
+    <tr><td>Probe UART0</td><td>02</td><td><code>-if02</code></td><td>GP0 transmit, GP1 receive</td></tr>
+    <tr><td>Probe UART1</td><td>04</td><td><code>-if04</code></td><td>GP8 transmit, GP9 receive</td></tr>
+  </tbody>
+</table></div>
+<div class="note"><span class="ico">i</span><div><strong>Permission denied?</strong>
+On Ubuntu, serial ports belong to the <code>dialout</code> group. Add yourself with <code>sudo usermod -aG dialout "$USER"</code>, then log out and back in.</div></div>
+
+<h2 id="open">Open a terminal</h2>
+<p>Any terminal program works as long as it raises DTR when it opens the port, which most do by default, and has hardware flow control off. The examples use UART0 at 115200 baud, 8 data bits, no parity, 1 stop bit.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>picocom</span></div>
+<pre data-copy><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM1
+<span class="c"># leave with Ctrl-A then Ctrl-X</span></code></pre></div>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>tio</span></div>
+<pre data-copy><code><span class="p">$ </span>tio -b 115200 /dev/ttyACM1
+<span class="c"># leave with Ctrl-T then Q</span></code></pre></div>
+<p>To watch two targets, open UART0 and UART1 in two terminal windows. Each keeps its own settings.</p>
+
+<h2 id="settings">Supported settings</h2>
+<div class="table"><table>
+  <thead><tr><th>Setting</th><th>Accepted values</th></tr></thead>
+  <tbody>
+    <tr><td>Baud rate</td><td>300 to 3,000,000. The default is 115200.</td></tr>
+    <tr><td>Data bits</td><td>5, 6, 7 or 8</td></tr>
+    <tr><td>Parity</td><td>None, odd or even</td></tr>
+    <tr><td>Stop bits</td><td>1 or 2</td></tr>
+    <tr><td>Flow control</td><td>None. There are no RTS or CTS wires.</td></tr>
+  </tbody>
+</table></div>
+<p>These are the limits the firmware accepts. Project testing so far has transferred data at 9600, 38400, 115200 and 230400 baud. If you ask for a setting outside the limits, that bridge stops forwarding until you choose a valid one, and the <code>rejected</code> counter on the <a href="console.html#stats">console</a> goes up.</p>
+
+<h2 id="sessions">Sessions follow DTR</h2>
+<p>A bridge forwards only while a program holds its port open with DTR raised. That period is a session.</p>
+
+<figure><div class="frame"><img src="assets/img/session.svg" width="960" height="314" alt="A timeline. DTR is low, rises when the port is opened and falls when it is closed. The bridge forwards in both directions only while DTR is high. Changing baud or format mid-session reconfigures only that UART. Closing the port discards pending bytes."></div><figcaption><b>Life of a session.</b> Closing the port, or changing its settings, drops bytes that were still waiting inside the probe.</figcaption></figure>
+
+<div class="note warn"><span class="ico">!</span><div><strong>Keep the port open until the data has left</strong>
+If a script writes and closes immediately, the tail of the data can be discarded before it reaches the wire. Wait for the transfer time at your baud rate before closing. At 9600 baud, 1,000 bytes take about one second. The <code>discarded</code> counter shows how much was dropped.</div></div>
+
+<h2 id="flow">How bytes travel</h2>
+<p>Each direction has a 2 KiB queue inside the probe. The two directions behave differently when a queue fills.</p>
+
+<figure><div class="frame"><img src="assets/img/dataflow.svg" width="960" height="340" alt="Two lanes inside the probe. Top lane: bytes go from the serial terminal over USB into a 2 KiB queue and out of the UART to the target. A full queue pauses USB reads and nothing is dropped. Bottom lane: bytes come from the target through the UART into a 2 KiB queue and over USB to the terminal. A slow reader can overflow this queue."></div><figcaption><b>Two queues per bridge.</b> Toward the target the probe applies back-pressure. Toward the computer it cannot, because the target has no way to be told to wait.</figcaption></figure>
+
+<ul>
+  <li><b>Computer to target:</b> when the queue is full, the probe stops accepting data from USB until there is room. Your program slows down and nothing is lost.</li>
+  <li><b>Target to computer:</b> if your program reads too slowly during a long burst, the queue can overflow and bytes are lost. The <code>overflow</code> counter records it.</li>
+</ul>
+<p>The probe does not capture output while no session is open. To catch a target's boot messages, open the port first and then power or reset the target.</p>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="wiring.html"><small>Previous</small>Wiring</a><a class="next" href="console.html"><small>Next</small>Console</a></nav>
+        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

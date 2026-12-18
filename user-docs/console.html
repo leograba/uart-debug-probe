@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Console · UART Debug Probe</title>
+  <meta name="description" content="Inspect and control the probe from its management shell.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="console.html" aria-current="page">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Step 4</p>
+<h1>Console</h1>
+<p class="lede">The first of the three ports is a small command shell. Use it to see what the probe is doing, read the byte counters and run diagnostics. The bridges work whether or not it is open.</p>
+
+<h2 id="open">Open the console</h2>
+<p>Open the console port like any other, then press <kbd>Enter</kbd> to get the prompt.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Probe console</span></div>
+<pre><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM0
+<span class="p">uart:~$ </span>help</code></pre></div>
+
+<h2 id="commands">Commands</h2>
+<div class="table"><table>
+  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>status</code></td><td>Shows firmware version, source revision, image type, USB state, uptime, mode and each bridge's settings.</td></tr>
+    <tr><td><code>stats</code></td><td>Shows the byte and error counters of each bridge.</td></tr>
+    <tr><td><code>stats reset</code></td><td>Shows the counters, then sets them to zero.</td></tr>
+    <tr><td><code>selftest on</code> / <code>off</code></td><td>Loops both UARTs back inside the chip. See <a href="diagnostics.html#selftest">self-test</a>.</td></tr>
+    <tr><td><code>loopback on</code> / <code>off</code></td><td>Tests both UARTs through external jumpers every five seconds. See <a href="diagnostics.html#loopback">jumper loopback</a>.</td></tr>
+    <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader, ready for new firmware.</td></tr>
+    <tr><td><code>reboot</code></td><td>Restarts the installed firmware.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="status">Reading <code>status</code></h2>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
+<pre><code><span class="p">uart:~$ </span>status
+UART Debug Probe 1.0.0 rev=110fa1b1605b image=normal
+usb=configured uptime_ms=184532 mode=live
+UART0 dtr=1 active=1 baud=115200 format=8N1
+UART1 dtr=0 active=0 baud=115200 format=8N1</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>rev</code></td><td>Source revision the firmware was built from. A <code>-dirty</code> suffix means it was built with uncommitted changes.</td></tr>
+    <tr><td><code>image</code></td><td><code>normal</code> for everyday use. <code>guarded</code> is a validation build that returns to the bootloader 60 seconds after start.</td></tr>
+    <tr><td><code>mode</code></td><td><code>live</code> forwards to the pins. <code>internal</code> and <code>external</code> are the two <a href="diagnostics.html">diagnostics</a>.</td></tr>
+    <tr><td><code>dtr</code></td><td>1 while a program holds that bridge's port open.</td></tr>
+    <tr><td><code>active</code></td><td>1 while the bridge is forwarding. If <code>dtr=1</code> but <code>active=0</code>, the requested settings were rejected.</td></tr>
+    <tr><td><code>baud</code>, <code>format</code></td><td>The settings last applied: data bits, parity (N, O or E) and stop bits.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="stats">Reading <code>stats</code></h2>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
+<pre><code><span class="p">uart:~$ </span>stats
+UART0 tx=4096 rx=4096 overflow=0 framing=0 errors=0 rejected=0 sessions=1 discarded=0
+UART1 tx=0 rx=0 overflow=0 framing=0 errors=0 rejected=0 sessions=0 discarded=0</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Counter</th><th>Counts</th><th>If it grows</th></tr></thead>
+  <tbody>
+    <tr><td><code>tx</code></td><td>Bytes sent toward the target</td><td>Normal</td></tr>
+    <tr><td><code>rx</code></td><td>Bytes delivered to the computer</td><td>Normal</td></tr>
+    <tr><td><code>overflow</code></td><td>Bytes from the target that were lost</td><td>Read faster or lower the baud rate</td></tr>
+    <tr><td><code>framing</code></td><td>Bytes received with a bad stop bit</td><td>Usually a baud rate mismatch</td></tr>
+    <tr><td><code>errors</code></td><td>Parity errors, breaks and internal transfer errors</td><td>Check parity setting and wiring</td></tr>
+    <tr><td><code>rejected</code></td><td>Unsupported settings requested</td><td>Choose a <a href="usage.html#settings">supported setting</a></td></tr>
+    <tr><td><code>sessions</code></td><td>Times the port was opened</td><td>Normal</td></tr>
+    <tr><td><code>discarded</code></td><td>Queued bytes dropped at close, settings change or USB reset</td><td>Keep the port open until the transfer ends</td></tr>
+  </tbody>
+</table></div>
+<p>Counters are 32-bit and wrap around. Use <code>stats reset</code> before a measurement to start from zero.</p>
+
+<div class="note"><span class="ico">i</span><div><strong>The console never mixes with your data</strong>
+Messages from the probe appear only on the console port. Bytes on UART0 and UART1 are exactly what the target and your program sent.</div></div>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Using the bridges</a><a class="next" href="diagnostics.html"><small>Next</small>Diagnostics</a></nav>
+        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

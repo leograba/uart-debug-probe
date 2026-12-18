@@ -47,7 +47,7 @@ For the old checkout, leave its parent workspace alone and use the same commands
 1. Hold BOOTSEL while connecting the Pico W. Wait for the RPI-RP2 drive to mount.
 2. Run `./probe devices`. Identify the physical USB path of the intended board.
 3. Substitute that path below. Flashing **overwrites existing firmware**.
-   See [backup and guarded validation](docs/hardware.md) before unattended work.
+   See [backup and guarded validation](docs-dev/hardware.md) before unattended work.
 
 ```sh
 PORT=3-3.4.1  # example only
@@ -92,5 +92,9 @@ It verifies the normal UF2 checksum. To keep the embedded vendor firmware
 out of shared artifacts, build the installable files locally. A push does
 not start a build or release.
 
-Read [AGENTS.md](AGENTS.md), [firmware contracts](docs/architecture.md),
-[hardware validation](docs/hardware.md) and the [modernization record](docs/modernization.md).
+The illustrated [user guide](user-docs/index.html) covers wiring, terminals,
+the console and troubleshooting. Preview it with
+`python3 -m http.server --directory user-docs`. Developer notes are in `docs-dev/`.
+
+Read [AGENTS.md](AGENTS.md), [firmware contracts](docs-dev/architecture.md),
+[hardware validation](docs-dev/hardware.md) and the [modernization record](docs-dev/modernization.md).

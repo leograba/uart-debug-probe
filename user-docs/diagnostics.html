@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagnostics · UART Debug Probe</title>
+  <meta name="description" content="Check the probe with the self-test and jumper loopback.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html" aria-current="page">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Step 5</p>
+<h1>Diagnostics</h1>
+<p class="lede">Two built-in checks tell you whether a problem is in the probe or in the wiring to your target. Both are started from the console.</p>
+
+<div class="note danger"><span class="ico">!</span><div><strong>Disconnect targets first</strong>
+Diagnostics transmit test data on both UARTs. Unplug every target before you start, and never attach one while a diagnostic is running.</div></div>
+
+<h2 id="modes">Three modes</h2>
+<p>The probe is always in exactly one mode. Normal bridging is <code>live</code>.</p>
+
+<figure><div class="frame"><img src="assets/img/modes.svg" width="960" height="274" alt="Three boxes: internal, live and external. The selftest on and selftest off commands move between live and internal. The loopback on and loopback off commands move between live and external. There is no direct switch between internal and external."></div><figcaption><b>Mode changes.</b> The current mode is shown by <code>status</code>.</figcaption></figure>
+
+<h2 id="selftest">Self-test: internal loopback</h2>
+<p>The self-test joins each UART's transmitter to its own receiver inside the RP2040. Whatever you send on a bridge port comes straight back, through the same USB path and queues used in normal operation. No wires are needed.</p>
+<ol class="steps">
+  <li><h3>Turn it on from the console</h3>
+<pre><code><span class="p">uart:~$ </span>selftest on
+selftest enabled</code></pre></li>
+  <li><h3>Type into a bridge port</h3>
+    <p>Open UART0 or UART1 in another terminal. Every character you type should be echoed back.</p></li>
+  <li><h3>Turn it off</h3>
+<pre><code><span class="p">uart:~$ </span>selftest off
+selftest disabled</code></pre></li>
+</ol>
+<p>If the echo works, USB, the firmware and the UART hardware inside the chip are fine. The pins and your wiring are not tested by this mode.</p>
+
+<h2 id="loopback">Jumper loopback: the pins</h2>
+<p>This check sends a short message out of each transmit pin and expects it back on the matching receive pin, so it covers the pins and solder joints as well.</p>
+
+<figure><div class="frame"><img src="assets/img/jumpers.svg" width="960" height="430" alt="A Pico W with one jumper wire joining pins 1 and 2, GP0 and GP1, and another joining pins 11 and 12, GP8 and GP9. A console shows the loopback on command followed by a success line for UART0 and UART1. Notes say no target may be attached and jumpers must be fitted with USB unplugged."></div><figcaption><b>Loopback jumpers.</b> Each jumper joins a UART's transmit pin to its own receive pin.</figcaption></figure>
+
+<ol class="steps">
+  <li><h3>Fit the jumpers with USB unplugged</h3>
+    <p>Join GP0 to GP1 (pins 1 and 2) and GP8 to GP9 (pins 11 and 12).</p></li>
+  <li><h3>Reconnect and start the test</h3>
+<pre><code><span class="p">uart:~$ </span>loopback on
+loopback enabled
+UART0: UART Debug Probe Loopback
+UART1: UART Debug Probe Loopback</code></pre>
+    <p>The two result lines repeat every five seconds.</p></li>
+  <li><h3>Stop and remove the jumpers</h3>
+<pre><code><span class="p">uart:~$ </span>loopback off
+loopback disabled</code></pre></li>
+</ol>
+<div class="table"><table>
+  <thead><tr><th>Result line</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>UART0: UART Debug Probe Loopback</code></td><td>The message came back intact. That UART's pins work.</td></tr>
+    <tr><td><code>UART0: ERROR (ret=-116)</code></td><td>Nothing came back within 200 ms. The jumper is missing or loose.</td></tr>
+    <tr><td><code>Mode change failed (-16)</code></td><td>The other diagnostic is still on. Turn it off first.</td></tr>
+  </tbody>
+</table></div>
+<p>While this test runs, the bridges pause and both UARTs are set to 115200 8N1. Turning it off restores the settings of any open port. Closing the console also ends a diagnostic and returns to <code>live</code>.</p>
+
+<h2 id="suite">Automated hardware test</h2>
+<p>The project includes a test suite that drives a running probe from your computer. It changes port settings, transfers data through the self-test and checks the counters. Close all serial terminals and disconnect targets first.</p>
+<pre data-copy><code><span class="p">$ </span>./probe test-hardware --port "$PORT"            <span class="c"># nothing connected to the pins</span>
+<span class="p">$ </span>./probe test-hardware --wired --port "$PORT"    <span class="c"># both loopback jumpers fitted</span></code></pre>
+<p>Without <code>--wired</code>, the suite expects the jumper test to time out, which confirms that the probe reports a missing connection. With <code>--wired</code>, it requires both jumper tests to pass and checks a live echo through each bridge.</p>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="console.html"><small>Previous</small>Console</a><a class="next" href="troubleshooting.html"><small>Next</small>Troubleshooting</a></nav>
+        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

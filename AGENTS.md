@@ -1,7 +1,7 @@
 # Working on UART Debug Probe
 
 This is a single-board Zephyr application for the RP2040 Pico W. Read the
-[quick start](README.md) and [firmware contracts](docs/architecture.md)
+[quick start](README.md) and [firmware contracts](docs-dev/architecture.md)
 before changing the data path. Keep ordinary edits small. For cross-cutting
 changes, record a short checklist with the intended behavior, risks, and tests.
 Update it as evidence comes in.
@@ -18,6 +18,9 @@ Update it as evidence comes in.
 - Keep the console independent of the two bridges. Never mix diagnostics into
   forwarded bytes. Preserve byte order on partial writes and quiesce callbacks
   before changing UART ownership. Guard every hardware wait with a deadline.
+- Keep developer notes in `docs-dev/` and the user guide in `user-docs/`.
+  Update the guide when user-visible behavior changes. See its
+  [editing notes](user-docs/README.md).
 - Describe behavior changes, evidence, and outstanding risks. Distinguish a
   successful build, native tests, internal UART loopback, and wired tests.
   Use focused commits. Only push when requested.
@@ -27,7 +30,7 @@ Update it as evidence comes in.
 - Flash only with authorization and a positively identified RP2040 target.
   Recheck the USB topology on each re-enumeration. Never guess a tty index,
   probe arbitrary serial ports, or copy to an unverified mount directory.
-- Read [hardware validation](docs/hardware.md) first. Check wiring before
+- Read [hardware validation](docs-dev/hardware.md) first. Check wiring before
   transmitting. Firmware changes can strand an unattended board. Test the
   guarded image and ROM return before installing the normal image.
 - `./probe check` and CI must never open serial devices, flash, or reboot.

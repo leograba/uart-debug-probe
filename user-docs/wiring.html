@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wiring · UART Debug Probe</title>
+  <meta name="description" content="Connect the probe to one or two target boards.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="wiring.html" aria-current="page">Wiring</a></li>
+          <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Step 2</p>
+<h1>Wiring</h1>
+<p class="lede">Each target needs three wires: transmit, receive and ground. Wire with the probe unplugged from USB, check twice, then power up.</p>
+
+<h2 id="pinout">Probe pinout</h2>
+<p>Hold the Pico W with the USB connector at the top and the components facing you. Pin 1 is at the top left. Both UARTs are on the left edge.</p>
+
+<figure><div class="frame"><img src="assets/img/pinout.svg" width="960" height="580" alt="Top view of the Pico W with all 40 pins named. On the left edge, pins 1, 2 and 3 are GP0 transmit, GP1 receive and ground for UART0. Pins 11, 12 and 13 are GP8 transmit, GP9 receive and ground for UART1."></div><figcaption><b>Pins used by the probe.</b> <span class='tx'>Orange</span> is transmit, <span class='rx'>blue</span> is receive, gray is ground. All other pins are unused.</figcaption></figure>
+
+<div class="table"><table>
+  <thead><tr><th>Bridge</th><th>Probe transmits on</th><th>Probe receives on</th><th>Nearest ground</th></tr></thead>
+  <tbody>
+    <tr><td>UART0</td><td>GP0, pin 1</td><td>GP1, pin 2</td><td>Pin 3</td></tr>
+    <tr><td>UART1</td><td>GP8, pin 11</td><td>GP9, pin 12</td><td>Pin 13</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="crossover">Cross transmit and receive</h2>
+<p>A UART line has one talker and one listener. The probe's transmit pin goes to the target's receive pin, and the target's transmit pin comes back to the probe's receive pin. Ground connects straight across.</p>
+
+<figure><div class="frame"><img src="assets/img/crossover.svg" width="960" height="290" alt="Two boxes, Probe and Target, each with TX, RX and GND. An arrow runs from probe TX to target RX, another from target TX to probe RX, and a straight line joins the two grounds."></div><figcaption><b>TX goes to RX.</b> If you see nothing at all, swapped data wires are the first thing to check.</figcaption></figure>
+
+<h2 id="one">One target</h2>
+<p>Use UART0 at the top-left corner of the board.</p>
+
+<figure><div class="frame"><img src="assets/img/wiring-single.svg" width="960" height="270" alt="Target A wired to the top-left pins of the Pico W. Target TX goes to GP1, target RX goes to GP0 and target ground goes to pin 3. The two data wires cross."></div><figcaption><b>Single target on UART0.</b> The data wires cross between the boards.</figcaption></figure>
+
+<h2 id="two">Two targets</h2>
+<p>Add the second target on UART1, ten pins further down. The two bridges are independent, so the targets can use different baud rates.</p>
+
+<figure><div class="frame"><img src="assets/img/wiring-dual.svg" width="960" height="530" alt="Target A wired to pins 1 to 3 of the Pico W as UART0 and Target B wired to pins 11 to 13 as UART1. In both cases target TX goes to probe RX, target RX goes to probe TX and grounds are joined."></div><figcaption><b>Two targets.</b> Give each target its own ground wire.</figcaption></figure>
+
+<h2 id="voltage">Voltage levels</h2>
+<p>The Pico W pins work at 3.3 V and are not protected against higher voltages.</p>
+
+<figure><div class="frame"><img src="assets/img/voltage.svg" width="960" height="280" alt="Three cards. A 3.3 volt logic UART can be connected directly. 5 volt or 1.8 volt logic needs a level shifter. An RS-232 port needs an RS-232 transceiver."></div><figcaption><b>Check the target's signal level first.</b> Only 3.3 V logic connects directly.</figcaption></figure>
+
+<div class="note danger"><span class="ico">!</span><div><strong>Keep 5 V and RS-232 off the pins</strong>
+A 5 V signal or an RS-232 port, such as a PC serial connector, can permanently damage the Pico W. Use a level shifter or an RS-232 transceiver in between.</div></div>
+
+<h2 id="checklist">Before you plug in</h2>
+<ul>
+  <li>Probe TX goes to target RX, and probe RX goes to target TX.</li>
+  <li>A ground wire joins the probe and every target.</li>
+  <li>The target's UART is 3.3 V logic.</li>
+  <li>No loopback jumpers are left on GP0/GP1 or GP8/GP9 from <a href="diagnostics.html#loopback">diagnostics</a>.</li>
+</ul>
+<div class="note warn"><span class="ico">!</span><div><strong>There are no flow-control wires</strong>
+The probe has no RTS or CTS lines. Turn hardware flow control off in your terminal and on the target.</div></div>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="get-started.html"><small>Previous</small>Get started</a><a class="next" href="usage.html"><small>Next</small>Using the bridges</a></nav>
+        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>
