@@ -110,3 +110,36 @@ def test_console_fragments():
     assert "uart:~$" in hw.receive(stream, ["uart:~$"])
     with pytest.raises(RuntimeError, match="Expected"):
         hw.receive(stream, ["missing"], timeout=0)
+
+
+def test_devices_does_not_open_ports(usb, monkeypatch, capsys):
+    serial_open = Mock(side_effect=AssertionError)
+    monkeypatch.setattr(hw.serial, "Serial", serial_open)
+    hw.devices()
+    out = capsys.readouterr().out
+    assert usb.name in out and "ttyACM0" not in out
+    serial_open.assert_not_called()
+
+
+def test_bootsel_holds_dtr_until_rom_mount(usb, monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    connected = False
+
+    @contextmanager
+    def connection(_):
+        nonlocal connected
+        connected = True
+        yield Mock()
+        connected = False
+
+    def wait(*_):
+        assert connected
+        return "ROM"
+
+    monkeypatch.setattr(hw, "connect", connection)
+    monkeypatch.setattr(hw, "identify", Mock())
+    monkeypatch.setattr(hw, "wait_for", wait)
+    hw.dispatch(SimpleNamespace(cmd="bootsel", port=usb.name), None)
+    assert not connected

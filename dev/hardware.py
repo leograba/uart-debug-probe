@@ -46,6 +46,24 @@ def ports(port):
     return tuple(found[r] for r in ROLES)
 
 
+def devices():
+    """List only candidate bootloaders or fully matched runtime interfaces."""
+    for root in sorted(USB.iterdir()):
+        try:
+            if (
+                not (root / "idVendor").exists()
+                or (root / "idVendor").read_text().strip() != "2e8a"
+            ):
+                continue
+            pid = (root / "idProduct").read_text().strip()
+            if pid == "0003":
+                print(root.name, "RP2040 BOOTSEL")
+            if pid == "0004":
+                print(root.name, "Probe (console, UART0, UART1):", *ports(root.name))
+        except (FileNotFoundError, RuntimeError):
+            continue
+
+
 def mountpoint(port):
     root = device(port, "0003")
     matches = []
@@ -135,7 +153,8 @@ def flash(out, port, guarded):
             os.fsync(stream.fileno())
     finally:
         os.close(directory)
-    print("Enumerated:", *wait_for(ports, port), flush=True)
+    paths = wait_for(ports, port)
+    print("Enumerated:", *paths, flush=True)
 
 
 def connect(path, baud=115200):
@@ -148,7 +167,8 @@ def receive(stream, expected, timeout=3):
     while time.monotonic() < deadline:
         data.extend(stream.read(min(4096, stream.in_waiting or 1)))
         clean = re.sub(rb"\x1b\[[0-9;?]*[a-zA-Z]", b"", data)
-        if all(needle.encode() in clean for needle in expected):
+        complete = "uart:~$" not in expected or clean.rstrip().endswith(b"uart:~$")
+        if complete and all(needle.encode() in clean for needle in expected):
             return clean.decode(errors="replace")
         require(len(data) < 65536, "Unbounded console output")
     raise RuntimeError(f"Expected {expected}, received {bytes(data[-600:])!r}")
@@ -157,7 +177,7 @@ def receive(stream, expected, timeout=3):
 def command(console, text, *expected):
     console.reset_input_buffer()
     console.write((text + "\r").encode())
-    return receive(console, expected)
+    return receive(console, (*expected, "uart:~$"))
 
 
 def identify(console):
@@ -183,6 +203,23 @@ def exchange(path, index, baud, count):
 
 
 def exercise(paths, wired):
+    # Start with both links open so a console dependency is visible after reset.
+    with connect(paths[1]) as first, connect(paths[2], 57600) as second:
+        time.sleep(0.1)
+        first.write(b"x" * 43)
+        second.write(b"y" * 57)
+        time.sleep(0.15)
+        with connect(paths[0]) as console:
+            status = identify(console)
+            require(status.count("dtr=1 active=1") == 2, "Bridge failed to start")
+            stats = command(console, "stats", "UART0 tx=", "UART1 tx=")
+            for i, n in enumerate((43, 57)):
+                sent = re.search(rf"UART{i} tx=(\d+)", stats)
+                require(sent and int(sent[1]) >= n, "Pre-console TX missing")
+            first.bytesize = 7
+            first.parity = serial.PARITY_EVEN
+            first.stopbits = serial.STOPBITS_TWO
+            command(console, "status", "UART0 dtr=1 active=1 baud=115200 format=7E2")
     with connect(paths[0]) as console:
         identify(console)
         command(console, "loopback invalid", "Expected on or off")
@@ -211,7 +248,7 @@ def exercise(paths, wired):
                 )
                 uarts[0].dtr = True
                 command(console, "status", "UART0 dtr=1 active=1")
-            stats = command(console, "stats", "UART0 tx=", "UART1 tx=", "uart:~$")
+            stats = command(console, "stats", "UART0 tx=12800 rx=12800", "UART1 tx=12800 rx=12800")
             print(stats.strip(), flush=True)
             require(
                 stats.count("overflow=0 framing=0 errors=0 rejected=0") == 2,
@@ -232,6 +269,9 @@ def exercise(paths, wired):
 
 
 def dispatch(args, out):
+    if args.cmd == "devices":
+        devices()
+        return
     if args.cmd == "flash":
         flash(out, args.port, args.guarded)
         return
@@ -240,6 +280,6 @@ def dispatch(args, out):
         with connect(paths[0]) as console:
             identify(console)
             console.write(b"bootsel\r")
-        print("ROM mounted:", wait_for(mountpoint, args.port))
+            print("ROM mounted:", wait_for(mountpoint, args.port))
     else:
         exercise(paths, args.wired)
