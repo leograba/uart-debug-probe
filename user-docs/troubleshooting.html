@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting · UART Debug Probe</title>
+  <meta name="description" content="Symptoms, causes and recovery steps.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Step 6</p>
+<h1>Troubleshooting</h1>
+<p class="lede">Start from what you see. Two console commands answer most questions: <code>status</code> shows whether a bridge is open and active, and <code>stats</code> shows where bytes went.</p>
+
+<h2 id="symptoms">Symptoms and fixes</h2>
+<div class="table"><table>
+  <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>No serial ports appear</td><td>Charge-only cable, or the board is in bootloader mode</td><td>Try a known data cable. Run <code>./probe devices</code>. If it says <code>RP2040 BOOTSEL</code>, <a href="get-started.html#flash">install the firmware</a>.</td></tr>
+    <tr><td>Permission denied opening a port</td><td>Your user is not in the serial group</td><td>Add yourself to <code>dialout</code>, then log out and in. See <a href="usage.html#find">finding the ports</a>.</td></tr>
+    <tr><td>Nothing received from the target</td><td>TX and RX swapped, missing ground, or the wrong port</td><td>Recheck the <a href="wiring.html#crossover">crossover</a>. Confirm <code>dtr=1 active=1</code> for that UART in <code>status</code>.</td></tr>
+    <tr><td>Garbled characters</td><td>Baud rate or format mismatch</td><td>Match the target's settings. A growing <code>framing</code> counter confirms it.</td></tr>
+    <tr><td>Target ignores what you type</td><td>Probe TX not on target RX, or the target expects flow control</td><td>Check <code>tx</code> grows in <code>stats</code>. Turn off hardware flow control on the target.</td></tr>
+    <tr><td>Bytes missing in long bursts</td><td>The computer read too slowly</td><td>Check <code>overflow</code>. Use a faster reader or a lower baud rate.</td></tr>
+    <tr><td>End of a sent file is missing</td><td>The port was closed before the data left</td><td>Check <code>discarded</code>. <a href="usage.html#sessions">Keep the port open</a> until the transfer time has passed.</td></tr>
+    <tr><td>Port opens but nothing flows, <code>active=0</code></td><td>Unsupported baud rate or format</td><td>Pick a <a href="usage.html#settings">supported setting</a>. <code>rejected</code> counts the attempts.</td></tr>
+    <tr><td>The wrong device answers</td><td><code>ttyACM</code> numbers changed after replugging</td><td>Run <code>./probe devices</code> again or use the stable names.</td></tr>
+    <tr><td>Bridges forward nothing and <code>status</code> shows <code>mode=internal</code> or <code>external</code></td><td>A diagnostic is still on</td><td>Run <code>selftest off</code> or <code>loopback off</code>.</td></tr>
+    <tr><td>An <code>RPI-RP2</code> drive appears instead of serial ports</td><td>A guarded image returned to the bootloader after 60 seconds, or the firmware stopped on a fatal error</td><td>Flash the normal image again. If it keeps happening, report it with the steps that led to it.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="isolate">Probe or wiring?</h2>
+<p>When a target stays silent, split the problem in three checks. Disconnect the target for the first two.</p>
+<ol class="steps">
+  <li><h3>Run the self-test</h3><p><code>selftest on</code>, then type into the bridge port. An echo proves USB and the firmware. <a href="diagnostics.html#selftest">Details</a>.</p></li>
+  <li><h3>Run the jumper loopback</h3><p>Fit the jumpers and run <code>loopback on</code>. A pass proves the pins. <a href="diagnostics.html#loopback">Details</a>.</p></li>
+  <li><h3>Suspect the link to the target</h3><p>If both pass, the probe is working. Recheck the crossover, the ground wire, the <a href="wiring.html#voltage">voltage level</a> and the target's baud rate.</p></li>
+</ol>
+
+<h2 id="recover">Recover an unresponsive probe</h2>
+<p>If the console answers, <code>bootsel</code> restarts the board into its bootloader. If it does not, use the button. The bootloader is in ROM and is always available.</p>
+
+<figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels: hold the BOOTSEL button, plug in the USB cable while still holding, and release once the RPI-RP2 drive appears."></div><figcaption><b>Manual recovery.</b> Unplug the board, then follow the three steps and flash again.</figcaption></figure>
+
+<pre data-copy><code><span class="p">$ </span>./probe devices
+<span class="o">3-3.4.1 RP2040 BOOTSEL</span>
+<span class="p">$ </span>./probe flash --port 3-3.4.1   <span class="c"># use your own path</span></code></pre>
+
+<h2 id="limits">Known limits</h2>
+<ul>
+  <li>No hardware flow control. There are no RTS or CTS wires.</li>
+  <li>Nothing is captured while a port is closed, so there is no replay of earlier output.</li>
+  <li>Only the original Pico W is supported.</li>
+  <li>The firmware uses a prototype USB identity (<code>2e8a:0004</code>) that is not exclusively assigned to this project. Another device could use the same numbers.</li>
+  <li>Building, flashing and the test tools are Linux-only.</li>
+</ul>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="diagnostics.html"><small>Previous</small>Diagnostics</a></nav>
+        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

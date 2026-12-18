@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 290" width="960" height="290"><style>
+:root{--bg:#fff;--panel:#f3f5f8;--line:#cfd6e0;--ink:#1b2330;--muted:#5d6877;
+--pcb:#1f7a4d;--pcb2:#17603c;--pad:#d8a23a;--hole:#5b4a1e;--chip:#22272e;
+--metal:#b9c0c9;--metal2:#8d96a1;--tgt:#34487a;--tgt2:#263760;
+--tx:#e8590c;--rx:#1971c2;--gnd:#495057;--usb:#2b3340;--accent:#0c8f6b;
+--ok:#2b8a3e;--bad:#d6336c;--jump:#7048e8;--term:#11161d;--termink:#d7dee8}
+@media (prefers-color-scheme:dark){:root{--bg:#161b22;--panel:#1e2530;
+--line:#394352;--ink:#e6eaf0;--muted:#9aa5b4;--pcb:#23875a;--pcb2:#1b6c47;
+--chip:#0d1014;--metal:#aab2bd;--metal2:#7c8591;--tgt:#3d5490;--tgt2:#2c3f70;
+--tx:#ff922b;--rx:#4dabf7;--gnd:#adb5bd;--usb:#8793a3;--accent:#38d9a9;
+--ok:#51cf66;--bad:#f783ac;--jump:#9775fa;--term:#0b0e13}}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f1f3f5;stroke:#868e96}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+</style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="290" rx="14" class="bg"/><text x="480.0" y="40.0" class="muted" text-anchor="middle">Transmit always meets receive</text><rect x="110.0" y="62.0" width="240.0" height="200.0" rx="12" class="panel" /><text x="230.0" y="90.0" class="b l" text-anchor="middle">Probe</text><rect x="610.0" y="62.0" width="240.0" height="200.0" rx="12" class="panel" /><text x="730.0" y="90.0" class="b l" text-anchor="middle">Target</text><rect x="305.6" y="107.0" width="32.4" height="22.0" rx="11" class="f-tx" /><text x="321.8" y="122.3" class="onpill b s" text-anchor="middle">TX</text><rect x="622.0" y="107.0" width="32.4" height="22.0" rx="11" class="f-tx" /><text x="638.2" y="122.3" class="onpill b s" text-anchor="middle">TX</text><rect x="305.6" y="167.0" width="32.4" height="22.0" rx="11" class="f-rx" /><text x="321.8" y="182.3" class="onpill b s" text-anchor="middle">RX</text><rect x="622.0" y="167.0" width="32.4" height="22.0" rx="11" class="f-rx" /><text x="638.2" y="182.3" class="onpill b s" text-anchor="middle">RX</text><rect x="298.4" y="227.0" width="39.6" height="22.0" rx="11" class="f-gnd" /><text x="318.2" y="242.3" class="onpill b s" text-anchor="middle">GND</text><rect x="622.0" y="227.0" width="39.6" height="22.0" rx="11" class="f-gnd" /><text x="641.8" y="242.3" class="onpill b s" text-anchor="middle">GND</text><text x="130.0" y="122.0" class="mono muted s" text-anchor="start">GP0 or GP8</text><text x="130.0" y="182.0" class="mono muted s" text-anchor="start">GP1 or GP9</text><text x="130.0" y="242.0" class="mono muted s" text-anchor="start">any GND pin</text><path d="M356 118C470 118 490 178 592 178" class="casing" /><path d="M356 118C470 118 490 178 592 178" class="wire s-tx" marker-end="url(#a-tx)"/><path d="M604 118C490 118 470 178 368 178" class="casing" /><path d="M604 118C490 118 470 178 368 178" class="wire s-rx" marker-end="url(#a-rx)"/><path d="M356 238H604" class="casing" /><path d="M356 238H604" class="wire s-gnd" /></svg>

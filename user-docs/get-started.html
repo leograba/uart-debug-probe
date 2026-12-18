@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Get started · UART Debug Probe</title>
+  <meta name="description" content="Build the firmware and install it on a Pico W.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="get-started.html" aria-current="page">Get started</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Step 1</p>
+<h1>Get started</h1>
+<p class="lede">Build the firmware on your computer, put the Pico W in bootloader mode and install the image.</p>
+
+<div class="note"><span class="ico">i</span><div><strong>Before you begin</strong>
+You need Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 5 GiB of free disk space. Everything is installed inside the project folder under <code>.probe/</code>. Nothing is added to your system Python or to any other Zephyr workspace.</div></div>
+
+<h2 id="build">Build the firmware</h2>
+<ol class="steps">
+  <li><h3>Install the host packages</h3>
+<pre data-copy><code><span class="p">$ </span>sudo apt-get update
+<span class="p">$ </span>sudo apt-get install -y build-essential git curl ca-certificates xz-utils python3-venv</code></pre></li>
+  <li><h3>Clone the project</h3>
+<pre data-copy><code><span class="p">$ </span>git clone https://github.com/leograba/uart-debug-probe.git
+<span class="p">$ </span>cd uart-debug-probe</code></pre></li>
+  <li><h3>Check, set up and build</h3>
+    <p><code>doctor</code> inspects your machine, <code>setup</code> downloads the pinned toolchain and <code>check</code> runs the tests and builds the firmware.</p>
+<pre data-copy><code><span class="p">$ </span>./probe doctor
+<span class="p">$ </span>./probe setup
+<span class="p">$ </span>./probe check</code></pre>
+    <p>When it finishes, the installable image is at <code>out/normal/zephyr/zephyr.uf2</code>.</p></li>
+</ol>
+
+<h2 id="bootsel">Put the Pico W in bootloader mode</h2>
+<p>The RP2040 has a bootloader in ROM that cannot be erased. Holding the BOOTSEL button while power is applied starts it.</p>
+
+<figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels. First: the top of a Pico W with the BOOTSEL button circled and labeled hold. Second: a USB cable being plugged in while the button is still held. Third: a USB drive named RPI-RP2."></div><figcaption><b>Entering the bootloader.</b> Keep the button down until the cable is in, then let go.</figcaption></figure>
+
+<p>Your desktop should mount a drive named <code>RPI-RP2</code>. Leave it mounted.</p>
+
+<h2 id="flash">Install the firmware</h2>
+<div class="note danger"><span class="ico">!</span><div><strong>Flashing replaces whatever is on the board</strong>
+The installer does not keep a backup. If the current contents matter, save them first as described in <code>docs-dev/hardware.md</code>.</div></div>
+
+<ol class="steps">
+  <li><h3>Find the board's USB path</h3>
+    <p>The installer addresses a physical USB socket, never a guessed device name.</p>
+<pre data-copy><code><span class="p">$ </span>./probe devices
+<span class="o">3-3.4.1 RP2040 BOOTSEL</span></code></pre>
+    <p>Here the path is <code>3-3.4.1</code>. Yours will differ. If several boards are listed, unplug the others so there is no doubt which one you are about to overwrite.</p></li>
+  <li><h3>Flash</h3>
+<pre data-copy><code><span class="p">$ </span>PORT=3-3.4.1   <span class="c"># use the path you saw above</span>
+<span class="p">$ </span>./probe flash --port "$PORT"</code></pre>
+    <p>The tool verifies the image, copies it, waits for the board to restart and confirms that the running firmware matches the build.</p></li>
+  <li><h3>Confirm the three ports</h3>
+<pre data-copy><code><span class="p">$ </span>./probe devices
+<span class="o">3-3.4.1 Probe (console, UART0, UART1): /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2</span></code></pre>
+    <p>The ports are always listed in the order console, UART0, UART1. The <code>ttyACM</code> numbers can change each time you reconnect.</p></li>
+</ol>
+
+<figure><div class="frame"><img src="assets/img/interfaces.svg" width="960" height="330" alt="One box labeled UART Debug Probe, one USB device, fans out into three serial ports: Probe console on interface 00, Probe UART0 on interface 02 bridging GP0 and GP1, and Probe UART1 on interface 04 bridging GP8 and GP9."></div><figcaption><b>One device, three ports.</b> The interface labels stay the same even when the device numbers change.</figcaption></figure>
+
+<div class="note"><span class="ico">i</span><div><strong>Updating later</strong>
+A running probe can return to the bootloader by itself, with no button press: <code>./probe bootsel --port "$PORT"</code>, then flash again. Close every serial terminal first.</div></div>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="index.html"><small>Previous</small>Overview</a><a class="next" href="wiring.html"><small>Next</small>Wiring</a></nav>
+        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

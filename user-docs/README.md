@@ -1,0 +1,31 @@
+# User guide website
+
+A static site for people who use the probe. Developer notes are in
+[`docs-dev/`](../docs-dev/). There is no build step and no dependency. The
+pages work from the file system, from any static host and offline.
+
+```sh
+python3 -m http.server --directory user-docs 8000   # then open http://localhost:8000
+```
+
+| Path | Contents |
+| --- | --- |
+| `index.html` and the other pages | Hand-edited HTML. Each page repeats the same sidebar. |
+| `assets/site.css`, `assets/site.js` | Styles and the optional copy button. Pages read fine without JavaScript. |
+| `assets/img/*.svg` | Generated illustrations. Do not edit them by hand. |
+| `tools/illustrations.py` | Draws every illustration with one palette and one Pico W outline. |
+
+## Editing
+
+- Describe the firmware on this branch. Take command output, counters and
+  limits from `app/src/` and `dev/`, and state what has been tested.
+- When adding or renaming a page, update the sidebar in every page and the
+  pager links. `./probe test` fails on broken links, missing anchors,
+  missing images and sidebars that differ.
+- To change a figure, edit `tools/illustrations.py` and regenerate. Check
+  the result in light and dark mode. Colors follow `prefers-color-scheme`,
+  and `assets/site.css` uses the same palette.
+
+```sh
+python3 user-docs/tools/illustrations.py
+```
