@@ -251,7 +251,8 @@ def check_off(console):
     while time.monotonic() < deadline:
         level, pulses = led_state(command(console, "status", "mode=live"))
         if level == "off":
-            time.sleep(0.4)
+            # Outlast the 900 ms gap between patterns.
+            time.sleep(1.2)
             require(
                 led_state(command(console, "status", "mode=live")) == ("off", pulses),
                 "LED restarted in live mode",
@@ -325,6 +326,10 @@ def exercise(paths, wired):
             )
         finally:
             command(console, "selftest off", "selftest disabled")
+        require(
+            led_state(command(console, "status", "mode=live")) == ("off", start),
+            "LED pulsed during selftest",
+        )
         try:
             outcome = "UART Debug Probe Loopback" if wired else "ERROR (ret=-116)"
             command(console, "loopback on", f"UART0: {outcome}", f"UART1: {outcome}")
@@ -334,7 +339,7 @@ def exercise(paths, wired):
         check_off(console)
         # Drop console DTR during another run to exercise automatic cancellation.
         command(console, "loopback on", f"UART0: {outcome}", f"UART1: {outcome}")
-        command(console, "status", "mode=external")
+        command(console, "status", "mode=external", "led=")
     time.sleep(0.15)
     with connect(paths[0]) as console:
         identify(console)

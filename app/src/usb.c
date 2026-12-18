@@ -24,6 +24,14 @@ static void notify(struct usbd_context *ctx, const struct usbd_msg *msg)
 	case USBD_MSG_VBUS_READY:
 		(void)usbd_enable(ctx);
 		break;
+	case USBD_MSG_SUSPEND:
+		/* A separately powered Pico W can see suspend instead of VBUS loss.
+		 * Stop jumper transmissions but preserve USB configuration for resume.
+		 */
+		if (bridge_snapshot(0, false).mode == EXTERNAL) {
+			(void)bridge_mode(LIVE);
+		}
+		break;
 	case USBD_MSG_VBUS_REMOVED:
 		(void)usbd_disable(ctx);
 		__fallthrough;

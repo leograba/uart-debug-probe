@@ -2,6 +2,8 @@
 #include "indicator.h"
 
 static atomic_t fail_next;
+static atomic_t fail_init;
+static atomic_t off_writes;
 static struct {
 	bool on;
 	int64_t time;
@@ -10,6 +12,10 @@ static size_t count;
 
 int indicator_init_off(void)
 {
+	if (atomic_clear(&fail_init)) {
+		return -ENODEV;
+	}
+	atomic_inc(&off_writes);
 	return 0;
 }
 
@@ -69,8 +75,10 @@ ZTEST(indicator, test_cancel_and_restart_during_long_pulse)
 	indicator_enable(true);
 	k_sleep(K_MSEC(800));
 	expect(true, pulses + 4);
+	atomic_val_t before = atomic_get(&off_writes);
 	indicator_enable(false);
 	k_sleep(K_MSEC(10));
+	zassert_equal(atomic_get(&off_writes), before + 1);
 	expect(false, pulses + 4);
 	k_sleep(K_SECONDS(4));
 	expect(false, pulses + 4);
@@ -89,6 +97,22 @@ ZTEST(indicator, test_coalesced_restart_during_pause)
 	indicator_enable(true);
 	k_sleep(K_MSEC(10));
 	expect(true, pulses + 7);
+}
+
+ZTEST(indicator, test_retry_after_init_failure)
+{
+	struct indicator_status before = indicator_snapshot();
+	indicator_enable(true);
+	k_sleep(K_MSEC(10));
+	expect(true, before.pulses + 1);
+	atomic_set(&fail_init, 1);
+	indicator_enable(false);
+	k_sleep(K_MSEC(10));
+	struct indicator_status failed = indicator_snapshot();
+	zassert_equal(failed.result, -ENODEV);
+	zassert_equal(failed.errors, before.errors + 1);
+	k_sleep(K_MSEC(1010));
+	expect(false, before.pulses + 1);
 }
 
 ZTEST(indicator, test_write_error_recovers_off)

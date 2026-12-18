@@ -4,7 +4,6 @@
 #include <pico/bootrom.h>
 #include "probe.h"
 
-#ifdef CONFIG_PROBE_GUARDED
 /* Expiry runs from the clock interrupt, independent of USB and the workqueue. */
 static void return_to_rom(struct k_timer *timer)
 {
@@ -20,7 +19,6 @@ static int arm_recovery(void)
 	return 0;
 }
 SYS_INIT(arm_recovery, POST_KERNEL, 0);
-#endif
 
 /* A fatal fault may have already masked the timer interrupt. */
 void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf *esf)
@@ -40,6 +38,10 @@ int main(void)
 	if (err) {
 		/* Avoid an inaccessible device or a persistent initialization loop. */
 		reset_usb_boot(0, 0);
+	}
+	/* Normal firmware needs the deadline only during startup. */
+	if (!IS_ENABLED(CONFIG_PROBE_GUARDED)) {
+		k_timer_stop(&recovery);
 	}
 	return 0;
 }
