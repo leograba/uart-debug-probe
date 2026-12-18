@@ -225,6 +225,42 @@ def exchange(path, index, baud, count, read_delay=0):
     print(f"UART{index} {baud} baud: {count} bytes matched", flush=True)
 
 
+def led_state(status):
+    match = re.search(r"led=(on|off) pulses=(\d+) errors=0 rc=0\b", status)
+    require(match, f"Missing or failed CYW43 LED status: {status}")
+    return match[1], int(match[2])
+
+
+def check_blink(console, start):
+    # The GPIO driver caches its output. Check successful transactions and
+    # mode transitions here. Timing is checked separately in native_sim.
+    deadline = time.monotonic() + 4.5
+    seen = set()
+    while time.monotonic() < deadline:
+        level, pulses = led_state(command(console, "status", "mode=external"))
+        seen.add(level)
+        if pulses - start >= 7 and seen == {"on", "off"} and level == "on":
+            print(f"CYW43 accepted {pulses - start} pulses including pattern restart")
+            return
+        time.sleep(0.04)
+    raise RuntimeError("LED failed to repeat the loopback pattern")
+
+
+def check_off(console):
+    deadline = time.monotonic() + 1
+    while time.monotonic() < deadline:
+        level, pulses = led_state(command(console, "status", "mode=live"))
+        if level == "off":
+            time.sleep(0.4)
+            require(
+                led_state(command(console, "status", "mode=live")) == ("off", pulses),
+                "LED restarted in live mode",
+            )
+            return
+        time.sleep(0.02)
+    raise RuntimeError("LED failed to stop")
+
+
 def exercise(paths, wired):
     # Start with both links open so a console dependency is visible after reset.
     with connect(paths[1]) as first, connect(paths[2], 57600) as second:
@@ -234,6 +270,8 @@ def exercise(paths, wired):
         time.sleep(0.15)
         with connect(paths[0]) as console:
             status = identify(console)
+            level, start = led_state(status)
+            require(level == "off", "LED active in live mode")
             require(status.count("dtr=1 active=1") == 2, "Bridge failed to start")
             stats = command(console, "stats", "UART0 tx=", "UART1 tx=")
             for i, n in enumerate((43, 57)):
@@ -250,6 +288,10 @@ def exercise(paths, wired):
         command(console, "selftest on", "selftest enabled")
         try:
             command(console, "loopback on", "Mode change failed")
+            require(
+                led_state(command(console, "status", "mode=internal")) == ("off", start),
+                "LED active during selftest",
+            )
             with ThreadPoolExecutor(max_workers=2) as pool:
                 total = 0
                 for rates, count, delay in [
@@ -286,9 +328,17 @@ def exercise(paths, wired):
         try:
             outcome = "UART Debug Probe Loopback" if wired else "ERROR (ret=-116)"
             command(console, "loopback on", f"UART0: {outcome}", f"UART1: {outcome}")
+            check_blink(console, start)
         finally:
             command(console, "loopback off", "loopback disabled")
-        command(console, "status", "mode=live")
+        check_off(console)
+        # Drop console DTR during another run to exercise automatic cancellation.
+        command(console, "loopback on", f"UART0: {outcome}", f"UART1: {outcome}")
+        command(console, "status", "mode=external")
+    time.sleep(0.15)
+    with connect(paths[0]) as console:
+        identify(console)
+        check_off(console)
         if wired:
             for i, path in enumerate(paths[1:]):
                 exchange(path, i, 115200, 4096)
