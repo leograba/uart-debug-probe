@@ -84,6 +84,17 @@ def setup():
     (WS / ".west/config").write_text("[manifest]\npath = manifest\n")
     shutil.copyfile("west.yml", WS / "manifest/west.yml")
     run("west", "update", "--narrow", "-o=--depth=1", cwd=WS)
+    # The Pico W uses the CYW43439 firmware and Murata 1YN regulatory data.
+    run(
+        "west",
+        "blobs",
+        "fetch",
+        "hal_infineon",
+        "--allow-regex",
+        r"img/whd/resources/(firmware/COMPONENT_43439/43439A0\.bin|"
+        r"clm/COMPONENT_43439/COMPONENT_MURATA-1YN/43439A0\.clm_blob)$",
+        cwd=WS,
+    )
     if (
         not (SDK / ".installed").exists()
         or not (SDK / "gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc").exists()

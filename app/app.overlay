@@ -1,4 +1,16 @@
 / {
+	aliases {
+		led0 = &loopback_led;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		loopback_led: led-0 {
+			gpios = <&cyw43_gpio 0 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
 	chosen {
 		zephyr,console = &cdc_acm_uart0;
 		zephyr,shell-uart = &cdc_acm_uart0;

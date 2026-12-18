@@ -14,7 +14,9 @@ See the [Pico W pinout](https://www.raspberrypi.com/documentation/microcontrolle
 Connect each TX to the other device's RX and share ground. Use 3.3 V UART
 logic. Keep 5 V and RS-232 voltage levels off the GPIOs. This firmware targets
 the original [Pico W](https://docs.zephyrproject.org/latest/boards/raspberrypi/rpi_pico/doc/index.html)
-only. Wi-Fi and Bluetooth stay off.
+only. Its onboard LED is wired to the CYW43439. The probe initializes the
+AIROC Wi-Fi driver for GPIO access. It does not scan for networks, join a
+network or enable Bluetooth.
 
 ## Build from a fresh clone
 
@@ -32,7 +34,11 @@ cd uart-debug-probe
 
 Setup uses the host Python 3.12+ to provision Python 3.15.3, locked tools,
 Zephyr 4.5.1 and the ARM toolchain from Zephyr SDK 1.0.1 under `.probe/`.
-Allow about 5 GiB for setup and build output. No global Zephyr export,
+Setup also fetches the CYW43439 firmware and regulatory data using the
+hashes in Zephyr's pinned Infineon HAL. Review the
+[Infineon terms](https://github.com/zephyrproject-rtos/hal_infineon/blob/eae914ed1ad0b54af28191d13da9b8e98fb5cb2b/zephyr/blobs/license.txt)
+before setup. Both UF2 files embed vendor binaries.
+Allow about 7 GiB for setup and build output. No global Zephyr export,
 virtual environment activation or parent west workspace is required.
 For the old checkout, leave its parent workspace alone and use the same commands.
 
@@ -82,8 +88,9 @@ Disconnect targets before diagnostics. Close other terminals before using
 
 The former `scripts/*.sh` and standalone serial tests have been replaced by
 `./probe`. GitHub Actions runs only through **Actions → Verify Pico W → Run workflow**.
-It publishes the normal UF2 and checksum as run artifacts. A push does not
-start a build or release.
+It verifies the normal UF2 checksum. To keep the embedded vendor firmware
+out of shared artifacts, build the installable files locally. A push does
+not start a build or release.
 
 Read [AGENTS.md](AGENTS.md), [firmware contracts](docs/architecture.md),
 [hardware validation](docs/hardware.md) and the [modernization record](docs/modernization.md).
