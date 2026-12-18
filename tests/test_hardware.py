@@ -143,3 +143,37 @@ def test_bootsel_holds_dtr_until_rom_mount(usb, monkeypatch):
     monkeypatch.setattr(hw, "wait_for", wait)
     hw.dispatch(SimpleNamespace(cmd="bootsel", port=usb.name), None)
     assert not connected
+
+
+def test_boot_volume_must_belong_to_selected_usb_device(usb, monkeypatch, tmp_path):
+    (usb / "idProduct").write_text("0003")
+    mounted = tmp_path / "RPI-RP2"
+    mounted.mkdir()
+    marker = mounted / "INFO_UF2.TXT"
+    marker.write_text("Board-ID: RPI-RP2\n")
+    links = tmp_path / "blocks"
+    links.mkdir()
+    other = tmp_path / "other"
+    other.mkdir()
+    monkeypatch.setattr(hw, "BLOCK", links)
+    partition = links / "8:1"
+    partition.symlink_to(other / "partition")
+    mount = f"1 2 8:1 / {mounted} rw - vfat /dev/mock rw"
+    original = Path.read_text
+
+    def read(path):
+        return mount if path == Path("/proc/self/mountinfo") else original(path)
+
+    monkeypatch.setattr(Path, "read_text", read)
+    with pytest.raises(RuntimeError, match="BOOTSEL"):
+        hw.mountpoint(usb.name)
+    partition.unlink()
+    partition.symlink_to(usb / "storage/partition")
+    assert hw.mountpoint(usb.name) == mounted
+    marker.write_text("Board-ID: RP2350\n")
+    with pytest.raises(RuntimeError, match="BOOTSEL"):
+        hw.mountpoint(usb.name)
+    marker.write_text("Board-ID: RPI-RP2\n")
+    mount = mount.replace(" rw -", " ro -")
+    with pytest.raises(RuntimeError, match="BOOTSEL"):
+        hw.mountpoint(usb.name)
