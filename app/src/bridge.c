@@ -1,5 +1,6 @@
 #include <zephyr/kernel.h>
 #include <hardware/structs/uart.h>
+#include "indicator.h"
 #include "probe.h"
 #include "transport.h"
 
@@ -251,6 +252,9 @@ void bridge_line_changed(const struct device *cdc, bool control)
 void bridge_disconnect(void)
 {
 	unsigned int key = irq_lock();
+	if (current == EXTERNAL) {
+		indicator_enable(false);
+	}
 	current = LIVE;
 	for (size_t i = 0; i < LINK_COUNT; i++) {
 		(void)transport_dtr(&links[i].io, false);
@@ -278,6 +282,7 @@ int bridge_mode(enum probe_mode mode)
 	unsigned int key = irq_lock();
 	int err = 0;
 	if (mode != current) {
+		bool was_external = current == EXTERNAL;
 		current = mode;
 		for (size_t i = 0; i < LINK_COUNT; i++) {
 			int rc = apply(&links[i], true);
@@ -286,6 +291,9 @@ int bridge_mode(enum probe_mode mode)
 			if (rc && !(mode == LIVE && rc == -EINVAL)) {
 				err = rc;
 			}
+		}
+		if (was_external != (mode == EXTERNAL)) {
+			indicator_enable(mode == EXTERNAL && !err);
 		}
 	}
 	irq_unlock(key);

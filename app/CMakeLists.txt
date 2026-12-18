@@ -10,5 +10,6 @@ endif()
 set(PROBE_REVISION "local" CACHE STRING "Firmware source revision")
 target_compile_definitions(app PRIVATE PROBE_REVISION="${PROBE_REVISION}")
 target_compile_options(app PRIVATE -Wall -Werror -fanalyzer)
-target_sources(app PRIVATE src/main.c src/usb.c src/bridge.c src/transport.c src/console.c)
+target_sources(app PRIVATE src/main.c src/usb.c src/bridge.c src/transport.c src/console.c
+                           src/indicator.c src/indicator_gpio.c)
 target_include_directories(app PRIVATE src)
