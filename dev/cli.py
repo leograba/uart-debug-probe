@@ -12,7 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".probe"
 WS = CACHE / "ws"
-BIN = CACHE / "venv/bin"
+BIN = CACHE / "runtime/bin"
+PYTHON = "3.15.3"
 SDK = CACHE / "zephyr-sdk-1.0.1"
 OUT = ROOT / "out"
 BOARD = "rpi_pico/rp2040/w"
@@ -43,14 +44,14 @@ def doctor():
     if free < 10:
         print("Warning: less than 10 GiB free", file=sys.stderr)
     if (
-        sys.version_info[:2] != (3, 12)
+        sys.version_info[:2] < (3, 12)
         or platform.system() != "Linux"
         or platform.machine() != "x86_64"
     ):
-        raise SystemExit("Use Linux x86_64 and Python 3.12 (tested on Ubuntu 24.04).")
+        raise SystemExit("Use Linux x86_64 and Python 3.12+ (tested on Ubuntu 24.04).")
     missing = [
         tool
-        for tool in ("git", "curl", "tar", "xz", "make", "gcc", "g++", "shellcheck")
+        for tool in ("git", "curl", "tar", "xz", "make", "gcc", "g++")
         if not shutil.which(tool)
     ]
     if missing:
@@ -65,18 +66,29 @@ def doctor():
 
 def setup():
     doctor()
-    if not (BIN / "uv").exists():
-        if not (BIN / "python").exists():
-            run(sys.executable, "-m", "venv", CACHE / "venv")
-        run(BIN / "python", "-m", "pip", "install", "uv==0.14.0")
-    run(BIN / "uv", "pip", "sync", "--python", BIN / "python", "requirements.lock")
+    uv = CACHE / "bootstrap/bin/uv"
+    if not uv.exists():
+        run(sys.executable, "-m", "venv", CACHE / "bootstrap")
+        pin = next(
+            line
+            for line in Path("requirements.lock").read_text().splitlines()
+            if line.startswith("uv==")
+        )
+        run(uv.parent / "python", "-m", "pip", "install", pin)
+    if not (BIN / "python").exists():
+        run(uv, "python", "install", "--no-bin", PYTHON)
+        run(uv, "venv", "--python", PYTHON, BIN.parent)
+    run(uv, "pip", "sync", "--python", BIN / "python", "requirements.lock")
     # A nested workspace prevents west from modifying a parent checkout.
     (WS / ".west").mkdir(parents=True, exist_ok=True)
     (WS / "manifest").mkdir(exist_ok=True)
     (WS / ".west/config").write_text("[manifest]\npath = manifest\n")
     shutil.copyfile("west.yml", WS / "manifest/west.yml")
     run("west", "update", "--narrow", "-o=--depth=1", cwd=WS)
-    if not (SDK / ".installed").exists():
+    if (
+        not (SDK / ".installed").exists()
+        or not (SDK / "gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc").exists()
+    ):
         for name, expected in ARCHIVES.items():
             path = CACHE / name
             if not path.exists() or digest(path) != expected:
@@ -100,8 +112,13 @@ def setup():
 
 
 def build(guarded=False):
+    from hardware import validate_uf2
+
     variant = "guarded" if guarded else "normal"
     dest = OUT / variant
+    uf2 = dest / "zephyr/zephyr.uf2"
+    checksum = uf2.with_suffix(".uf2.sha256")
+    checksum.unlink(missing_ok=True)
     revision = subprocess.check_output(
         ["git", "describe", "--always", "--dirty", "--abbrev=12"], text=True
     ).strip()
@@ -120,8 +137,8 @@ def build(guarded=False):
         f"-DWEST_TOPDIR={WS}",
         cwd=WS,
     )
-    uf2 = dest / "zephyr/zephyr.uf2"
-    uf2.with_suffix(".uf2.sha256").write_text(f"{digest(uf2)}  {uf2.name}\n")
+    validate_uf2(uf2.read_bytes())
+    checksum.write_text(f"{digest(uf2)}  {uf2.name}\n")
     print(uf2)
 
 
@@ -130,6 +147,8 @@ def test():
     run(
         "west",
         "twister",
+        "-j",
+        "2",
         "-T",
         ROOT / "app/tests",
         "-p",
@@ -162,6 +181,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
     for name, help_text in {
+        "devices": "List RP2040 bootloaders and probes without opening ports",
         "doctor": "Inspect prerequisites and disk space",
         "setup": "Install project-local dependencies",
         "lock": "Refresh Python versions after setup",
@@ -193,6 +213,7 @@ def main():
         ZEPHYR_TOOLCHAIN_VARIANT="zephyr",
         CCACHE_DIR=str(CACHE / "ccache"),
         UV_CACHE_DIR=str(CACHE / "uv-cache"),
+        UV_PYTHON_INSTALL_DIR=str(CACHE / "python"),
     )
     if args.cmd == "doctor":
         doctor()

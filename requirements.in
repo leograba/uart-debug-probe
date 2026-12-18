@@ -1,9 +1,10 @@
-# Resolve with ./probe lock on Ubuntu 24.04 (Python 3.12).
+# Resolve with ./probe lock on Ubuntu 24.04 (Python 3.15.3).
 -r .probe/ws/zephyr/scripts/requirements-base.txt
 -r .probe/ws/zephyr/scripts/requirements-build-test.txt
 natsort
 ruff
 clang-format
+shellcheck-py
 cmake
 ninja
 pyserial

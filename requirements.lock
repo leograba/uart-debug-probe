@@ -53,6 +53,7 @@ rpds-py==2026.9.1
 ruamel-yaml==0.19.1
 ruff==0.17.8
 semver==3.2.2
+shellcheck-py==0.12.0.1
 spdx-python-model==0.0.6
 tabulate==0.10.0
 tomlkit==0.15.3
