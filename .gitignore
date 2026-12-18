@@ -8,7 +8,7 @@ build-*/
 modules/
 zephyr/
 bootloader/
-tools/
+/tools/
 twister-out*/
 
 # Misc

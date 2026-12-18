@@ -18,8 +18,10 @@ in the application Kconfig and the host discovery checks together.
 ## Forwarding and ownership
 
 1. The main thread initializes the links and their callbacks before enabling
-   USB. The shell does not gate startup. The guarded image first arms a one-shot
-   kernel timer to call the RP2040 ROM loader from the clock interrupt.
+   USB. The shell does not gate startup. Both images arm a one-shot
+   timer at POST_KERNEL priority 0, before AIROC device initialization.
+   The clock interrupt calls the RP2040 ROM loader after 60 seconds.
+   Normal firmware cancels this timer after successful USB startup.
    Initialization errors and faults reaching Zephyr's fatal handler
    enter ROM in either image to avoid reboot loops.
 2. USB control messages run synchronously on the USB stack thread. DTR opens
@@ -65,6 +67,36 @@ Stop the active diagnostic before switching to another. Disabling it
 reapplies each open link's requested settings. Console DTR loss and USB
 reset also return to live mode. Never attach an external target while
 running diagnostics.
+
+## External loopback indicator
+
+The `led0` alias maps to active-high WL_GPIO0 on the CYW43439. GP25 is
+the SPI chip select. Zephyr's [Pico W LED sample](https://docs.zephyrproject.org/latest/samples/boards/raspberrypi/pico_w_wifi_led/README.html)
+shows the upstream GPIO path. The board selects CYW43439, a 4 KiB main
+stack and extra heap for the AIROC driver. Zephyr networking and IPv4/UDP
+are compiled in for the driver. The application opens no sockets and
+requests no scans or connections. The network shell is disabled.
+
+USB suspend ends external diagnostics while preserving configuration for
+resume. The bridge notifies the indicator thread on external mode transitions.
+A binary semaphore interrupts any pulse or pause. The latest requested
+state wins, including a quick off/on, which restarts the sequence.
+Only the indicator thread makes blocking GPIO calls. A write already in
+progress can finish after cancellation. The worker then sets the output
+inactive. After an error it tries to restore the off state and backs off
+for a second before retrying.
+
+Each short pulse lasts 120 ms with 120 ms off. Each long pulse lasts
+350 ms with 300 ms off. After the third long pulse, add 600 ms off.
+One nominal cycle takes 3.27 s plus GPIO latency and scheduler rounding.
+It runs independently of the five-second UART diagnostic interval.
+
+In `status`, `led` is the last successful output or `unknown` while
+initializing or after a failure. `rc` is the most recent GPIO result.
+`pulses` counts successful on writes and `errors` counts failed operations
+since boot. Both are unsigned 32-bit counters independent of `stats reset`.
+The [upstream driver](https://github.com/zephyrproject-rtos/zephyr/blob/v4.5.1/drivers/gpio/gpio_cyw43.c)
+caches its output, so reading that value cannot confirm light emission.
 
 ## Upgrade procedure
 

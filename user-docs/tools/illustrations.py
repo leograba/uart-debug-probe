@@ -1,0 +1,612 @@
+#!/usr/bin/env python3
+"""Generate the user-docs illustrations. Standard library only.
+
+    python3 user-docs/tools/illustrations.py
+
+Every figure shares one palette and one Pico W drawing, so edit them here and
+regenerate instead of touching the SVG files. Colors follow the reader's
+light or dark preference through the embedded stylesheet.
+"""
+
+from html import escape
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parents[1] / "assets/img"
+
+STYLE = """
+:root{--bg:#fff;--panel:#f3f5f8;--line:#cfd6e0;--ink:#1b2330;--muted:#5d6877;
+--pcb:#1f7a4d;--pcb2:#17603c;--pad:#d8a23a;--hole:#5b4a1e;--chip:#22272e;
+--metal:#b9c0c9;--metal2:#8d96a1;--tgt:#34487a;--tgt2:#263760;
+--tx:#e8590c;--rx:#1971c2;--gnd:#495057;--usb:#2b3340;--accent:#0c8f6b;
+--ok:#2b8a3e;--bad:#d6336c;--jump:#7048e8;--led:#5c940d;--glow:#d8f5a2;--term:#11161d;--termink:#d7dee8}
+@media (prefers-color-scheme:dark){:root{--bg:#161b22;--panel:#1e2530;
+--line:#394352;--ink:#e6eaf0;--muted:#9aa5b4;--pcb:#23875a;--pcb2:#1b6c47;
+--chip:#0d1014;--metal:#aab2bd;--metal2:#7c8591;--tgt:#3d5490;--tgt2:#2c3f70;
+--tx:#ff922b;--rx:#4dabf7;--gnd:#adb5bd;--usb:#8793a3;--accent:#38d9a9;
+--ok:#51cf66;--bad:#f783ac;--jump:#9775fa;--led:#a9e34b;--term:#0b0e13}}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f1f3f5;stroke:#868e96}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}.s-led{stroke:var(--led)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-led{fill:var(--led)}.glow{fill:var(--glow)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+"""
+
+DEFS = "".join(
+    f'<marker id="a-{c}" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" '
+    f'markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-{c}"/>'
+    "</marker>"
+    for c in ("tx", "rx", "ink", "muted", "accent", "bad")
+)
+
+# Pico W outline in local units (6 px per mm), USB connector at the top.
+BW, BH, PITCH, P0 = 126, 306, 15.24, 8.2
+LEFT = "GP0 GP1 GND GP2 GP3 GP4 GP5 GND GP6 GP7 GP8 GP9 GND GP10 GP11 GP12 GP13 GND GP14 GP15"
+RIGHT = (
+    "GP16 GP17 GND GP18 GP19 GP20 GP21 GND GP22 RUN GP26 GP27 AGND GP28 ADC_VREF "
+    "3V3(OUT) 3V3_EN GND VSYS VBUS"
+)
+NAMES = dict(enumerate(LEFT.split() + RIGHT.split(), start=1))
+UART = {1: "tx", 2: "rx", 3: "gnd", 11: "tx", 12: "rx", 13: "gnd"}
+
+
+def text(x, y, value, cls="", anchor="start"):
+    return (
+        f'<text x="{x:.1f}" y="{y:.1f}" class="{cls}" text-anchor="{anchor}">{escape(value)}</text>'
+    )
+
+
+def rect(x, y, w, h, cls, rx=0, extra=""):
+    return (
+        f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" '
+        f'class="{cls}" {extra}/>'
+    )
+
+
+def path(d, cls, extra=""):
+    return f'<path d="{d}" class="{cls}" {extra}/>'
+
+
+def wire(d, color):
+    return path(d, "casing") + path(d, f"wire s-{color}")
+
+
+def pill(x, y, value, color, anchor="start", size=12):
+    """Filled label centered vertically on y. Returns (svg, far edge x)."""
+    width = len(value) * size * 0.6 + 18
+    left = {"start": x, "end": x - width, "middle": x - width / 2}[anchor]
+    svg = rect(left, y - 11, width, 22, f"f-{color}", 11) + text(
+        left + width / 2, y + size * 0.36, value, "onpill b s", "middle"
+    )
+    return svg, (left if anchor == "end" else left + width)
+
+
+def badge(x, y, value, color="accent"):
+    return f'<circle cx="{x}" cy="{y}" r="15" class="f-{color}"/>' + text(
+        x, y + 5.5, value, "onpill b l", "middle"
+    )
+
+
+def mark(x, y, good):
+    """Round check or cross badge."""
+    shape = "M-6 0 -2 5 7-5" if good else "M-5-5 5 5M5-5-5 5"
+    return (
+        f'<g transform="translate({x} {y})"><circle r="14" class="f-{"ok" if good else "bad"}"/>'
+        f'<path d="{shape}" fill="none" stroke="var(--bg)" stroke-width="3" '
+        'stroke-linecap="round" stroke-linejoin="round"/></g>'
+    )
+
+
+def pin(n, x=0, y=0, s=1):
+    """Pad center of physical pin n for a board placed at x, y with scale s."""
+    local = (7, P0 + PITCH * (n - 1)) if n <= 20 else (BW - 7, P0 + PITCH * (40 - n))
+    return x + s * local[0], y + s * local[1]
+
+
+def board(x, y, s=1, highlight=UART, bootsel=False, clip=None, led=False):
+    """Top view of the Pico W. clip limits the visible local height. led lights the LED."""
+    parts = [f'<g transform="translate({x} {y}) scale({s})">']
+    if clip:
+        name = f"clip{int(x)}{int(y)}"
+        parts.append(
+            f'<clipPath id="{name}"><rect x="-30" y="-30" width="{BW + 60}" '
+            f'height="{clip + 30}"/></clipPath><g clip-path="url(#{name})">'
+        )
+    parts.append(rect(0, 0, BW, BH, "pcb", 8))
+    for cx, cy in ((29, 12), (97, 12), (29, 294), (97, 294)):
+        parts.append(f'<circle cx="{cx}" cy="{cy}" r="6" class="pcb2"/>')
+        parts.append(f'<circle cx="{cx}" cy="{cy}" r="3.6" class="bg"/>')
+    for n in range(1, 41):
+        cx, cy = pin(n)
+        cls = f"f-{highlight[n]}" if n in highlight else "pad"
+        parts.append(rect(cx - 7, cy - 5, 14, 10, cls, 2))
+        parts.append(f'<circle cx="{cx}" cy="{cy}" r="2.4" class="hole"/>')
+    # USB connector, LED, BOOTSEL, flash, RP2040 and the wireless module.
+    parts.append(rect(39, -8, 48, 38, "metal", 3) + rect(45, -8, 36, 6, "metal2", 2))
+    if led:
+        parts.append('<circle cx="24" cy="30" r="15" class="glow" opacity=".35"/>')
+        parts.append('<circle cx="24" cy="30" r="9" class="glow" opacity=".6"/>')
+    parts.append(rect(19, 27, 10, 6, "glow" if led else "pad", 1))
+    parts.append(rect(22, 56, 28, 22, "btn", 3) + '<circle cx="36" cy="67" r="6" class="metal2"/>')
+    parts.append(rect(62, 54, 30, 22, "chip", 2))
+    parts.append(rect(42, 112, 44, 44, "chip", 3))
+    parts.append(
+        text(64, 137, "RP2040", "dim", "middle").replace("<text", '<text style="font-size:8px"')
+    )
+    parts.append(rect(34, 196, 58, 66, "metal", 3) + rect(38, 200, 50, 58, "metal2", 2))
+    parts.append(path("M40 284h10v-9h10v9h10v-9h10v9h8", "thin", 'stroke="var(--pad)"'))
+    if bootsel:
+        parts.append(
+            '<circle cx="36" cy="67" r="20" class="thin s-accent" style="stroke-width:3"/>'
+        )
+    if clip:
+        parts.append("</g>")
+        parts.append(path(f"M-6 {clip}H{BW + 6}", "thin s-muted dash"))
+    parts.append("</g>")
+    return "".join(parts)
+
+
+def target(x, y, title, order, pitch, first):
+    """Target board with a three-pin header on its right edge.
+
+    order names the header pins top to bottom. Returns svg and pin positions.
+    """
+    w, h = 220, first - y + 2 * pitch + 34
+    parts = [rect(x, y, w, h, "tgt", 10)]
+    parts.append(rect(x + 22, y + h - 62, 44, 44, "tgt2", 4))
+    parts.append(rect(x + 80, y + h - 40, 26, 14, "tgt2", 2))
+    parts.append(text(x + 20, y + 30, title, "white b"))
+    parts.append(text(x + 20, y + 49, "3.3 V UART", "dim s"))
+    pins = {}
+    for i, name in enumerate(order):
+        cy = first + i * pitch
+        parts.append(rect(x + w - 16, cy - 6, 16, 12, "pad", 2))
+        parts.append(f'<circle cx="{x + w - 8}" cy="{cy}" r="2.6" class="hole"/>')
+        parts.append(text(x + w - 24, cy + 4.5, name, "white b s", "end"))
+        pins[name] = (x + w, cy)
+    return "".join(parts), pins
+
+
+def laptop(x, y):
+    parts = [rect(x, y, 260, 168, "f-usb", 10), rect(x + 10, y + 10, 240, 148, "term", 4)]
+    parts.append(path(f"M{x - 22} {y + 168}h304l-14 18h-276z", "f-muted"))
+    rows = (("console", "muted"), ("UART0", "accent"), ("UART1", "accent"))
+    parts.append(text(x + 24, y + 38, "$ ./probe devices", "termink mono s"))
+    for i, (name, color) in enumerate(rows):
+        cy = y + 68 + i * 28
+        parts.append(f'<circle cx="{x + 30}" cy="{cy - 4}" r="5" class="f-{color}"/>')
+        parts.append(text(x + 44, cy, f"/dev/ttyACM{i}", "termink mono s"))
+        parts.append(text(x + 152, cy, name, "termink mono s b"))
+    return "".join(parts)
+
+
+def legend(x, y, rows):
+    parts = []
+    for i, (color, label) in enumerate(rows):
+        cy = y + i * 26
+        parts.append(path(f"M{x} {cy}h34", f"wire s-{color}"))
+        parts.append(text(x + 46, cy + 5, label))
+    return "".join(parts)
+
+
+WIRES = (
+    ("tx", "Probe TX → target RX"),
+    ("rx", "Probe RX ← target TX"),
+    ("gnd", "Ground ↔ ground (always connect)"),
+)
+
+
+def overview():
+    bx, by = 417, 96
+    parts = [text(480, 34, "One USB cable, three serial ports", "muted", "middle")]
+    for n, (title, top) in enumerate((("Target A", 70), ("Target B", 222))):
+        first = pin(1 + 10 * n, bx, by)[1]
+        svg, pins = target(60, top, title, ("RX", "TX", "GND"), PITCH, first)
+        parts.append(svg)
+        for name, color, number in (("RX", "tx", 1), ("TX", "rx", 2), ("GND", "gnd", 3)):
+            px, py = pin(number + 10 * n, bx, by)
+            parts.append(wire(f"M{pins[name][0] + 4} {py}H{px - 8}", color))
+        parts.append(pill(348, first - 20, f"UART{n}", "ink", "middle")[0])
+    parts.append(wire("M480 62V56Q480 44 492 44H588Q600 44 600 56V262Q600 276 614 276H640", "usb"))
+    parts.append(rect(467, 58, 26, 32, "f-usb", 4))
+    parts.append(board(bx, by))
+    parts.append(laptop(650, 104))
+    parts.append(text(780, 318, "Your computer", "b", "middle"))
+    parts.append(text(480, 430, "UART Debug Probe (Pico W)", "b", "middle"))
+    parts.append(legend(60, 372, WIRES))
+    return 960, 450, parts
+
+
+def pinout():
+    s, bx, by = 1.6, 379, 62
+    parts = [text(480, 34, "Top view, USB connector up", "muted", "middle")]
+    parts.append(board(bx, by, s))
+    roles = {
+        1: "TX · to target RX",
+        2: "RX · from target TX",
+        3: "GND · to target GND",
+        11: "TX · to target RX",
+        12: "RX · from target TX",
+        13: "GND · to target GND",
+    }
+    for n in range(1, 41):
+        px, py = pin(n, bx, by, s)
+        left = n <= 20
+        strong = n in UART
+        cls = "mono b" if strong else "mono muted s"
+        edge = bx - 10 if left else bx + BW * s + 10
+        step = -1 if left else 1
+        anchor = "end" if left else "start"
+        parts.append(text(edge, py + 4, str(n), "muted xs", anchor))
+        parts.append(text(edge + step * 24, py + 4.5, NAMES[n], cls, anchor))
+        if strong:
+            svg, far = pill(edge - 74, py, roles[n], UART[n], "end")
+            parts.append(svg)
+    for label, first in (("UART0", 1), ("UART1", 11)):
+        top, bottom = pin(first, bx, by, s)[1], pin(first + 2, bx, by, s)[1]
+        parts.append(path(f"M122 {top - 10}h-8V{bottom + 10}h8", "thin s-muted"))
+        parts.append(text(104, (top + bottom) / 2 + 6, label, "b l", "end"))
+    return 960, 580, parts
+
+
+def crossover():
+    parts = [text(480, 40, "Transmit always meets receive", "muted", "middle")]
+    rows = {"TX": 104, "RX": 164, "GND": 224}
+    for x, title in ((110, "Probe"), (610, "Target")):
+        parts.append(rect(x, 62, 240, 200, "panel", 12))
+        parts.append(text(x + 120, 92 - 2, title, "b l", "middle"))
+    for name, y in rows.items():
+        color = name.lower()
+        parts.append(pill(338, y + 14, name, color, "end")[0])
+        parts.append(pill(622, y + 14, name, color)[0])
+    parts.append(text(130, 122, "GP0 or GP8", "mono muted s"))
+    parts.append(text(130, 182, "GP1 or GP9", "mono muted s"))
+    parts.append(text(130, 242, "any GND pin", "mono muted s"))
+    for d, color in (
+        ("M356 118C470 118 490 178 592 178", "tx"),
+        ("M604 118C490 118 470 178 368 178", "rx"),
+    ):
+        parts.append(path(d, "casing"))
+        parts.append(path(d, f"wire s-{color}", f'marker-end="url(#a-{color})"'))
+    parts.append(wire("M356 238H604", "gnd"))
+    return 960, 290, parts
+
+
+def wiring(dual):
+    s, bx, by = 1.5, 600, 50
+    parts = []
+    names = {"tx": "TX", "rx": "RX", "gnd": "GND"}
+    for n in range(2 if dual else 1):
+        base = 1 + 10 * n
+        ys = [pin(base + i, bx, by, s)[1] for i in range(3)]
+        svg, pins = target(
+            70, ys[0] - 46, f"Target {'AB'[n]}", ("TX", "RX", "GND"), ys[1] - ys[0], ys[0]
+        )
+        parts.append(svg)
+        starts = []
+        for i, kind in enumerate(("tx", "rx", "gnd")):
+            label = (
+                f"{NAMES[base + i]} · {names[kind]}" if kind != "gnd" else f"GND · pin {base + i}"
+            )
+            svg, far = pill(bx - 6, ys[i], label, kind, "end")
+            starts.append((svg, far))
+        x0, x1 = 294, min(far for _, far in starts)
+        mid = (x0 + x1) / 2
+        parts.append(wire(f"M{bx} {ys[2]}H{x0}", "gnd"))
+        parts.append(wire(f"M{bx} {ys[1]}H{x1}C{mid} {ys[1]} {mid} {ys[0]} {x0} {ys[0]}", "rx"))
+        parts.append(wire(f"M{bx} {ys[0]}H{x1}C{mid} {ys[0]} {mid} {ys[1]} {x0} {ys[1]}", "tx"))
+        parts.extend(svg for svg, _ in starts)
+        parts.append(text(mid, ys[0] - 22, f"UART{n}", "b", "middle"))
+    parts.append(board(bx, by, s, clip=None if dual else 118))
+    if dual:
+        parts.append(legend(70, 430, WIRES))
+        return 960, 530, parts
+    parts.append(legend(70, 196, WIRES))
+    return 960, 270, parts
+
+
+def voltage():
+    cards = (
+        (
+            True,
+            "3.3 V logic UART",
+            "Connect directly",
+            "3.3 V",
+            "0 V",
+            "M0 50h30v-34h30v34h30v-34h50v34h30v-34h30",
+            "ok",
+        ),
+        (
+            False,
+            "5 V or 1.8 V logic",
+            "Add a level shifter",
+            "5 V",
+            "0 V",
+            "M0 50h30v-46h30v46h30v-46h50v46h30v-46h30",
+            "bad",
+        ),
+        (
+            False,
+            "RS-232 port",
+            "Add an RS-232 transceiver",
+            "+V",
+            "−V",
+            "M0 4h30v52h30v-52h30v52h50v-52h30v52h30",
+            "bad",
+        ),
+    )
+    parts = []
+    for i, (good, title, advice, high, low, wave, color) in enumerate(cards):
+        x = 24 + i * 310
+        parts.append(rect(x, 20, 292, 240, "panel", 14))
+        parts.append(mark(x + 34, 54, good))
+        parts.append(text(x + 60, 60, title, "b l"))
+        parts.append(path(f"M{x + 62} 108v84", "thin s-line"))
+        parts.append(
+            path(f"M{x + 62} {150 if not good and i == 2 else 180}h210", "thin s-line dash")
+        )
+        parts.append(
+            path(
+                wave,
+                f"thin s-{color}",
+                f'transform="translate({x + 66} 120)" style="stroke-width:3"',
+            )
+        )
+        parts.append(text(x + 54, 128, high, "muted xs", "end"))
+        parts.append(text(x + 54, 180, low, "muted xs", "end"))
+        parts.append(text(x + 146, 234, advice, "b" if good else "", "middle"))
+    return 960, 280, parts
+
+
+def bootsel():
+    s = 1.4
+    steps = ("Hold BOOTSEL", "Plug in USB, still holding", "RPI-RP2 appears, release")
+    parts = []
+    for i, caption in enumerate(steps):
+        cx = 165 + i * 315
+        parts.append(rect(cx - 145, 20, 290, 300, "panel", 14))
+        parts.append(badge(cx - 112, 54, str(i + 1)))
+        parts.append(text(cx, 296, caption, "b", "middle"))
+        if i == 2:
+            parts.append(rect(cx - 70, 112, 140, 96, "f-usb", 10))
+            parts.append(rect(cx - 58, 124, 116, 50, "term", 4))
+            parts.append(text(cx, 155, "RPI-RP2", "termink mono b", "middle"))
+            parts.append(f'<circle cx="{cx + 50}" cy="191" r="5" class="f-accent"/>')
+            parts.append(text(cx, 240, "USB drive", "muted s", "middle"))
+            continue
+        bx, by = cx - BW * s / 2, 110
+        if i == 1:
+            parts.append(wire(f"M{cx} 22V70", "usb"))
+            parts.append(rect(cx - 19, 60, 38, 36, "f-usb", 4))
+        parts.append(board(bx, by, s, highlight={}, bootsel=True, clip=104))
+        hy = by + 67 * s
+        svg, _ = pill(bx - 8, hy, "HOLD", "accent", "end")
+        parts.append(svg)
+    return 960, 340, parts
+
+
+def interfaces():
+    parts = [rect(50, 110, 230, 110, "pcb", 12)]
+    parts.append(text(165, 158, "UART Debug Probe", "white b", "middle"))
+    parts.append(text(165, 180, "one USB device", "dim s", "middle"))
+    rows = (
+        ("Probe console", "00", "muted", "Management shell: status, counters, diagnostics"),
+        ("Probe UART0", "02", "accent", "Bridge to GP0 (TX) and GP1 (RX)"),
+        ("Probe UART1", "04", "accent", "Bridge to GP8 (TX) and GP9 (RX)"),
+    )
+    for i, (label, number, color, detail) in enumerate(rows):
+        y = 24 + i * 98
+        parts.append(path(f"M280 165C350 165 350 {y + 43} 420 {y + 43}", f"wire s-{color}"))
+        parts.append(rect(420, y, 500, 86, "panel", 12))
+        parts.append(text(444, y + 36, label, "mono b l"))
+        parts.append(pill(896, y + 30, f"interface {number}", color, "end")[0])
+        parts.append(text(444, y + 62, detail, "muted"))
+    return 960, 330, parts
+
+
+def dataflow():
+    parts = [rect(230, 30, 500, 290, "panel", 14)]
+    parts.append(text(480, 58, "Inside the probe, per UART", "muted", "middle"))
+    parts.append(rect(30, 84, 150, 196, "f-usb", 10) + rect(40, 94, 130, 150, "term", 4))
+    parts.append(text(105, 150, "serial", "termink mono", "middle"))
+    parts.append(text(105, 172, "terminal", "termink mono", "middle"))
+    parts.append(rect(780, 84, 150, 196, "tgt", 10) + rect(800, 216, 44, 44, "tgt2", 4))
+    parts.append(text(800, 114, "Target", "white b"))
+    lanes = (
+        (128, "tx", "Full queue pauses USB reads. Nothing is dropped.", 5),
+        (232, "rx", "A slow reader can overflow this queue. Watch the overflow counter.", 2),
+    )
+    for y, color, note, filled in lanes:
+        for x, label in ((250, "USB"), (630, "UART")):
+            parts.append(rect(x, y - 20, 80, 40, "bg", 8, 'stroke="var(--line)"'))
+            parts.append(text(x + 40, y + 5, label, "b s", "middle"))
+        for cell in range(8):
+            on = cell < filled if color == "tx" else cell >= 8 - filled
+            parts.append(
+                rect(
+                    388 + cell * 23,
+                    y - 14,
+                    20,
+                    28,
+                    f"f-{color}" if on else "bg",
+                    3,
+                    'stroke="var(--line)"',
+                )
+            )
+        parts.append(text(480, y - 24, "2 KiB queue", "muted xs", "middle"))
+        parts.append(text(480, y + 38, note, "muted xs", "middle"))
+        segments = ((184, 246), (334, 384), (576, 626), (714, 776))
+        for a, b in segments:
+            d = f"M{a} {y}H{b}" if color == "tx" else f"M{b} {y}H{a}"
+            parts.append(path(d, f"wire s-{color}", f'marker-end="url(#a-{color})"'))
+    return 960, 340, parts
+
+
+def session():
+    parts = [text(40, 86, "DTR", "mono b"), text(40, 180, "Bridge", "mono b")]
+    parts.extend(path(f"M{x} 40V214", "thin s-muted dash") for x in (250, 480, 710))
+    parts.append(path("M110 100H250V56H710V100H920", "thin s-accent", 'style="stroke-width:3"'))
+    parts.append(rect(110, 156, 140, 36, "panel", 8) + text(180, 179, "idle", "muted s", "middle"))
+    parts.append(rect(250, 156, 460, 36, "f-accent", 8))
+    parts.append(text(480, 179, "forwarding both directions", "onpill b s", "middle"))
+    parts.append(rect(710, 156, 210, 36, "panel", 8) + text(815, 179, "idle", "muted s", "middle"))
+    events = (
+        (250, "1", "Open the port", "DTR rises, the session starts"),
+        (480, "2", "Change baud or format", "Only this UART reconfigures"),
+        (710, "3", "Close the port", "Pending bytes are discarded"),
+    )
+    for x, number, title, detail in events:
+        parts.append(badge(x, 236, number))
+        parts.append(text(x, 274, title, "b", "middle"))
+        parts.append(text(x, 294, detail, "muted s", "middle"))
+    return 960, 314, parts
+
+
+def jumpers():
+    s, bx, by = 1.2, 330, 40
+    parts = [board(bx, by, s, highlight={1: "jump", 2: "jump", 11: "jump", 12: "jump"}, led=True)]
+    for first, label in ((1, "GP0 ↔ GP1 · pins 1 and 2"), (11, "GP8 ↔ GP9 · pins 11 and 12")):
+        (x, y0), (_, y1) = pin(first, bx, by, s), pin(first + 1, bx, by, s)
+        r = (y1 - y0) / 2
+        parts.append(path(f"M{x - 6} {y0}H{x - 46}a{r} {r} 0 0 0 0 {2 * r}H{x - 6}", "wire s-jump"))
+        parts.append(pill(x - 70, (y0 + y1) / 2, label, "jump", "end")[0])
+    parts.append(rect(560, 60, 370, 170, "term", 12))
+    lines = (
+        "uart:~$ loopback on",
+        "loopback enabled",
+        "UART0: UART Debug Probe Loopback",
+        "UART1: UART Debug Probe Loopback",
+    )
+    for i, line in enumerate(lines):
+        parts.append(text(582, 98 + i * 30, line, "termink mono s" + (" b" if i == 0 else "")))
+    parts.append(mark(578, 290, False))
+    parts.append(text(604, 286, "No target attached", "b"))
+    parts.append(text(604, 306, "The probe transmits on both UARTs.", "muted s"))
+    parts.append(mark(578, 356, True))
+    parts.append(text(604, 352, "Fit jumpers with USB unplugged", "b"))
+    parts.append(text(604, 372, "Remove them before wiring a target.", "muted s"))
+    return 960, 430, parts
+
+
+def modes():
+    boxes = (
+        (60, "internal", "selftest on", "UARTs looped inside the RP2040"),
+        (370, "live", "default", "Bridges forward to the pins"),
+        (680, "external", "loopback on", "Jumper test every 5 s, LED blinks"),
+    )
+    parts = []
+    for x, name, how, detail in boxes:
+        live = name == "live"
+        parts.append(rect(x, 70, 220, 100, "f-accent" if live else "panel", 14))
+        tone = "onpill" if live else ""
+        parts.append(text(x + 110, 108, name, f"mono b l {tone}", "middle"))
+        parts.append(text(x + 110, 132, how, f"mono s {tone}", "middle"))
+        parts.append(text(x + 110, 152, detail, f"xs {tone or 'muted'}", "middle"))
+    for a, b, on, off in (
+        (370, 280, "selftest on", "selftest off"),
+        (590, 680, "loopback on", "loopback off"),
+    ):
+        parts.append(path(f"M{a} 104H{b}", "thin s-ink", 'marker-end="url(#a-ink)"'))
+        parts.append(path(f"M{b} 140H{a}", "thin s-ink", 'marker-end="url(#a-ink)"'))
+        mid = (a + b) / 2
+        parts.append(text(mid, 94, on, "mono xs", "middle"))
+        parts.append(text(mid, 160, off, "mono xs", "middle"))
+    parts.append(path("M170 176V214H790V176", "thin s-bad dash"))
+    parts.append(mark(480, 214, False))
+    parts.append(
+        text(480, 252, "No direct switch. Turn the active diagnostic off first.", "muted", "middle")
+    )
+    parts.append(
+        text(480, 40, "Closing the console or a USB reset also returns to live", "muted", "middle")
+    )
+    return 960, 274, parts
+
+
+def led():
+    s, bx, by = 1.6, 96, 84
+    parts = [board(bx, by, s, highlight={}, clip=92, led=True)]
+    lx, ly = bx + 24 * s, by + 30 * s
+    parts.append(path(f"M{lx - 26} {ly}H{bx - 12}", "thin s-led"))
+    parts.append(pill(bx - 12, ly, "LED", "led", "end")[0])
+    parts.append(text(197, 268, "Next to the USB connector", "muted s", "middle"))
+    # One cycle: on and off times in milliseconds, as in app/src/indicator.c.
+    pattern = [(120, 120)] * 3 + [(350, 300)] * 2 + [(350, 900)]
+    x0, scale, base, top = 400, 0.158, 196, 126
+    x, edges = x0, [f"M{x0 - 24} {base}H{x0}"]
+    for on, off in pattern:
+        w = on * scale
+        parts.append(rect(x, top, w, base - top, "f-led", 3, 'opacity=".28"'))
+        edges.append(f"V{top}h{w:.1f}V{base}h{off * scale:.1f}")
+        x += (on + off) * scale
+    parts.append(path("".join(edges) + "h20", "thin s-led", 'style="stroke-width:3"'))
+    parts.append(text(x0 - 34, top + 5, "on", "muted xs", "end"))
+    parts.append(text(x0 - 34, base + 4, "off", "muted xs", "end"))
+    short_end = x0 + 3 * 240 * scale
+    long_end = short_end + (2 * 650 + 350) * scale
+    for a, b, title, detail in (
+        (x0, short_end - 120 * scale, "3 short flashes", "120 ms each"),
+        (short_end, long_end, "3 long flashes", "350 ms each"),
+        (long_end + 12, x - 4, "pause", "0.9 s"),
+    ):
+        parts.append(path(f"M{a} {base + 16}v8H{b}v-8", "thin s-muted"))
+        parts.append(text((a + b) / 2, base + 46, title, "b s", "middle"))
+        parts.append(text((a + b) / 2, base + 64, detail, "muted xs", "middle"))
+    parts.append(
+        text(
+            (x0 + x) / 2,
+            62,
+            "Repeats about every 3.3 seconds while loopback is on",
+            "muted",
+            "middle",
+        )
+    )
+    return 960, 300, parts
+
+
+FIGURES = {
+    "overview": overview,
+    "pinout": pinout,
+    "crossover": crossover,
+    "wiring-single": lambda: wiring(False),
+    "wiring-dual": lambda: wiring(True),
+    "voltage": voltage,
+    "bootsel": bootsel,
+    "interfaces": interfaces,
+    "dataflow": dataflow,
+    "session": session,
+    "jumpers": jumpers,
+    "modes": modes,
+    "led": led,
+}
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, draw in FIGURES.items():
+        width, height, parts = draw()
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+            f'width="{width}" height="{height}"><style>{STYLE}</style><defs>{DEFS}</defs>'
+            f'<rect width="{width}" height="{height}" rx="14" class="bg"/>{"".join(parts)}</svg>\n'
+        )
+        (OUT / f"{name}.svg").write_text(svg)
+        print(OUT / f"{name}.svg")
+
+
+if __name__ == "__main__":
+    main()

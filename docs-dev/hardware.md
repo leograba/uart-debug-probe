@@ -50,7 +50,7 @@ initialization or a lockup with interrupts masked.
 ```
 
 The guarded sequence must finish within its one-minute window. The normal
-image has no automatic return timer. Verify `image=normal` and `mode=live`
+image cancels the recovery timer once USB starts. Verify `image=normal` and `mode=live`
 in the console after the final test. The helper holds console DTR until the
 ROM is detected because the shell can otherwise stall while echoing input.
 
@@ -64,7 +64,7 @@ reconnect USB, then release the button.
 
 ## Interpreting results
 
-- Native tests cover transport behavior without a board. Host tests use
+- Native tests cover transport and LED timing with simulated hardware. Host tests use
   synthetic files and mocked devices.
 - The default hardware suite opens both bridges before the console,
   checks configuration changes, transfers distinct binary data concurrently
@@ -72,9 +72,21 @@ reconnect USB, then release the button.
   Each port returns 86,528 bytes including a 64 KiB full-duplex transfer
   and a 16 KiB transfer with the reader deliberately delayed by 1.6 s.
   It then expects a timeout on each unwired external loopback and restores
-  live mode. The suite resets counters and changes port settings.
+  live mode. It checks successful CYW43 writes through a pattern restart,
+  explicit cancellation and console DTR loss. The suite resets UART
+  counters and changes port settings.
 - For the physical test, fit **GP0 ↔ GP1** and **GP8 ↔ GP9** jumpers with
   the board unplugged. Reconnect normally, confirm the USB path, then run
   `./probe test-hardware --wired --port "$PORT"`. This requires successful
   external diagnostic exchanges and transparent live bridge echoes.
   Remove jumpers before attaching targets.
+
+## Visual LED check
+
+With the target equipment disconnected, open the probe console with DTR
+asserted. Check that the LED is dark in live mode and during `selftest on`.
+Run `selftest off`, then `loopback on`. Watch for three short flashes and
+three longer flashes followed by a pause. Let it repeat at least once.
+Run `loopback off` during a long flash and check that the light goes out.
+Repeat with a console close instead of the off command. Reopen the console
+and check for `mode=live`, `led=off`, `errors=0` and `rc=0` in `status`.

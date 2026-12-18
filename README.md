@@ -25,7 +25,7 @@ On Ubuntu 24.04 x86-64, install the host prerequisites once.
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential git curl ca-certificates xz-utils python3-venv
-git clone https://github.com/leograba/uart-debug-probe.git
+git clone --branch led-blink-2026 https://github.com/leograba/uart-debug-probe.git
 cd uart-debug-probe
 ./probe doctor
 ./probe setup
@@ -72,7 +72,13 @@ the `uart:~$` prompt and run `help` or `status`.
 | `bootsel` | Enter the ROM bootloader for another flash |
 | `reboot` | Restart the installed firmware |
 
-Disconnect targets before diagnostics. Close other terminals before using
+Disconnect targets before diagnostics. With `loopback on`, the onboard LED
+repeats **three short flashes and three long flashes**. This indicates that
+the test is running, even if the jumper checks fail. Read the console for
+each UART's result. `loopback off`, closing the console, USB suspend or a USB reset stops
+the pattern. Live forwarding and `selftest` leave the LED off.
+
+Close other terminals before using
 `./probe bootsel --port "$PORT"` or `./probe test-hardware --port "$PORT"`.
 
 ## Development
@@ -97,4 +103,5 @@ the console, the loopback LED and troubleshooting. Preview it with
 `python3 -m http.server --directory user-docs`. Developer notes are in `docs-dev/`.
 
 Read [AGENTS.md](AGENTS.md), [firmware contracts](docs-dev/architecture.md),
-[hardware validation](docs-dev/hardware.md) and the [modernization record](docs-dev/modernization.md).
+[hardware validation](docs-dev/hardware.md), the [modernization record](docs-dev/modernization.md)
+and [LED validation](docs-dev/led-blink.md).
