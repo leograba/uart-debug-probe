@@ -1,0 +1,137 @@
+#include <zephyr/ztest.h>
+#include "transport.h"
+
+static struct transport a, b;
+static uint8_t payload[QUEUE_BYTES];
+static const struct uart_config standard = {
+	.baudrate = 115200,
+	.data_bits = UART_CFG_DATA_BITS_8,
+	.stop_bits = UART_CFG_STOP_BITS_1,
+};
+
+static void reset(void *fixture)
+{
+	ARG_UNUSED(fixture);
+	transport_init(&a);
+	transport_init(&b);
+	for (size_t i = 0; i < sizeof(payload); i++) {
+		payload[i] = (uint8_t)i;
+	}
+}
+
+ZTEST(transport, test_independent_sessions)
+{
+	zassert_true(transport_dtr(&a, true));
+	zassert_false(transport_dtr(&a, true));
+	zassert_false(b.dtr);
+	zassert_true(transport_dtr(&b, true));
+	ring_buf_put(&b.to_host, payload, 23);
+	transport_dtr(&a, false);
+	zassert_true(b.dtr);
+	zassert_equal(ring_buf_size_get(&b.to_host), 23);
+}
+
+ZTEST(transport, test_diagnostic_pause_and_disconnect)
+{
+	transport_dtr(&a, true);
+	a.active = true;
+	a.throttled = true;
+	ring_buf_put(&a.to_host, payload, CHUNK);
+	ring_buf_put(&a.to_uart, payload, CHUNK);
+	transport_stop(&a);
+	zassert_true(a.dtr);
+	zassert_false(a.active || a.throttled);
+	zassert_true(ring_buf_is_empty(&a.to_uart));
+	zassert_true(ring_buf_is_empty(&a.to_host));
+	transport_dtr(&a, false);
+	zassert_false(a.dtr);
+	zassert_true(transport_dtr(&a, true));
+}
+
+ZTEST(transport, test_capacity_and_backpressure)
+{
+	zassert_equal(ring_buf_put(&a.to_uart, payload, QUEUE_BYTES), QUEUE_BYTES);
+	zassert_equal(ring_buf_put(&a.to_uart, payload, 1), 0);
+	a.throttled = true;
+	ring_buf_consume(&a.to_uart, CHUNK - 1);
+	zassert_false(transport_resume(&a));
+	ring_buf_consume(&a.to_uart, 1);
+	zassert_true(transport_resume(&a));
+	zassert_false(transport_resume(&a));
+}
+
+static int answer(void *ctx, const uint8_t *bytes, int count)
+{
+	ARG_UNUSED(bytes);
+	ARG_UNUSED(count);
+	return *(int *)ctx;
+}
+
+ZTEST(transport, test_failed_writes_preserve_data)
+{
+	ring_buf_put(&a.to_uart, payload, CHUNK);
+	int responses[] = {0, -EIO, CHUNK + 1};
+	for (size_t i = 0; i < ARRAY_SIZE(responses); i++) {
+		zassert_true(transfer(&a.to_uart, answer, &responses[i]) <= 0);
+		zassert_equal(ring_buf_size_get(&a.to_uart), CHUNK);
+	}
+	uint8_t got[CHUNK];
+	ring_buf_get(&a.to_uart, got, CHUNK);
+	zassert_mem_equal(got, payload, CHUNK);
+}
+
+static int sink(void *ctx, const uint8_t *bytes, int count)
+{
+	int *offset = ctx;
+	int n = MIN(count, 7);
+	zassert_mem_equal(bytes, &payload[*offset], n);
+	*offset += n;
+	return n;
+}
+
+ZTEST(transport, test_short_writes_wrap_and_refill)
+{
+	ring_buf_put(&a.to_uart, payload, QUEUE_BYTES - 17);
+	ring_buf_consume(&a.to_uart, QUEUE_BYTES - 17);
+	int offset = 0;
+	ring_buf_put(&a.to_uart, payload, CHUNK);
+	zassert_equal(transfer(&a.to_uart, sink, &offset), 7);
+	ring_buf_put(&a.to_uart, payload + CHUNK, QUEUE_BYTES - CHUNK);
+	while (offset < QUEUE_BYTES) {
+		zassert_true(transfer(&a.to_uart, sink, &offset) > 0);
+	}
+	zassert_equal(transfer(&a.to_uart, sink, &offset), 0);
+}
+
+ZTEST(transport, test_baud_limits)
+{
+	struct uart_config cfg = standard;
+	uint32_t rates[] = {0, 299, 300, 9600, 115200, 3000000, 3000001, UINT32_MAX};
+	for (size_t i = 0; i < ARRAY_SIZE(rates); i++) {
+		cfg.baudrate = rates[i];
+		zassert_equal(valid_line(&cfg), i >= 2 && i <= 5);
+		zassert_equal(same_line(&cfg, &standard), rates[i] == 115200);
+	}
+}
+
+ZTEST(transport, test_framing)
+{
+	struct uart_config cfg = standard;
+	cfg.parity = UART_CFG_PARITY_EVEN;
+	cfg.stop_bits = UART_CFG_STOP_BITS_2;
+	cfg.data_bits = UART_CFG_DATA_BITS_7;
+	zassert_true(valid_line(&cfg));
+	zassert_false(same_line(&cfg, &standard));
+	cfg.parity = UART_CFG_PARITY_MARK;
+	zassert_false(valid_line(&cfg));
+	cfg = standard;
+	cfg.stop_bits = UART_CFG_STOP_BITS_1_5;
+	zassert_false(valid_line(&cfg));
+	cfg = standard;
+	cfg.data_bits = UART_CFG_DATA_BITS_9;
+	zassert_false(valid_line(&cfg));
+	cfg = standard;
+	cfg.flow_ctrl = UART_CFG_FLOW_CTRL_RTS_CTS;
+	zassert_false(valid_line(&cfg));
+}
+ZTEST_SUITE(transport, NULL, NULL, reset, NULL, NULL);

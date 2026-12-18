@@ -1,226 +1,25 @@
 #include <zephyr/kernel.h>
-#include <zephyr/console/console.h>
-#include <zephyr/device.h>
-#include <zephyr/drivers/uart.h>
-#include <zephyr/sys/atomic.h>
-#include <zephyr/sys/util.h>
-#include <zephyr/usb/usb_device.h>
-#include <zephyr/shell/shell.h>
+#include <pico/bootrom.h>
+#include "probe.h"
 
-#include <errno.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <string.h>
-
-#include <uart_debug_probe/hello_message.h>
-#include <uart_debug_probe/uart_bridge.h>
-#include <uart_debug_probe/usb_device.h>
-
-#define LOOPBACK_THREAD_STACK_SIZE 1024
-#define LOOPBACK_WORK_PRIORITY 7
-#define LOOPBACK_SEND_INTERVAL K_SECONDS(5)
-#define LOOPBACK_TIMEOUT_MS 200
-
-static const char loopback_payload[] = "UART Debug Probe Loopback\n";
-static const size_t loopback_payload_len = ARRAY_SIZE(loopback_payload) - 1U;
-
-static const struct device *uart0_dev;
-static const struct device *uart1_dev;
-
-static atomic_t loopback_enabled = ATOMIC_INIT(0);
-
-static K_THREAD_STACK_DEFINE(loopback_thread_stack, LOOPBACK_THREAD_STACK_SIZE);
-static struct k_thread loopback_thread;
-
-static void uart_flush_rx(const struct device *uart)
+#ifdef CONFIG_PROBE_GUARDED
+/* Expiry runs from the clock interrupt, independent of USB and the workqueue. */
+static void return_to_rom(struct k_timer *timer)
 {
-	uint8_t byte;
-
-	while (uart_poll_in(uart, &byte) == 0) {
-		continue;
-	}
+	ARG_UNUSED(timer);
+	reset_usb_boot(0, 0);
 }
-
-static int uart_loopback_exchange(const struct device *uart, char *rx_buffer,
-				  size_t rx_len)
-{
-	int ret = 0;
-	int64_t deadline = k_uptime_get() + LOOPBACK_TIMEOUT_MS;
-	size_t received = 0;
-
-	uart_flush_rx(uart);
-
-	for (size_t i = 0U; i < loopback_payload_len; ++i) {
-		uart_poll_out(uart, loopback_payload[i]);
-	}
-
-	while (received < rx_len) {
-		uint8_t byte;
-
-		if (uart_poll_in(uart, &byte) == 0) {
-			rx_buffer[received++] = (char)byte;
-			continue;
-		}
-
-		if (k_uptime_get() >= deadline) {
-			ret = -ETIMEDOUT;
-			break;
-		}
-
-		k_sleep(K_MSEC(1));
-	}
-
-	return ret;
-}
-
-static void loopback_report(const char *label, int ret, char *rx_buffer,
-			    size_t rx_len)
-{
-	if (ret != 0) {
-		printk("%s: ERROR (ret=%d)\n", label, ret);
-		return;
-	}
-
-	if (rx_len == 0U) {
-		printk("%s: (no data)\n", label);
-		return;
-	}
-
-	/* Strip trailing newline characters for readability. */
-	while (rx_len > 0U) {
-		char last = rx_buffer[rx_len - 1U];
-		if (last == '\r' || last == '\n' || last == '\0') {
-			--rx_len;
-			continue;
-		}
-		break;
-	}
-
-	rx_buffer[rx_len] = '\0';
-	printk("%s: %s\n", label, rx_buffer);
-}
-
-static void loopback_worker(void *unused1, void *unused2, void *unused3)
-{
-	ARG_UNUSED(unused1);
-	ARG_UNUSED(unused2);
-	ARG_UNUSED(unused3);
-
-	char rx_uart0[ARRAY_SIZE(loopback_payload)];
-	char rx_uart1[ARRAY_SIZE(loopback_payload)];
-
-	while (true) {
-		if (!atomic_get(&loopback_enabled)) {
-			k_sleep(K_MSEC(100));
-			continue;
-		}
-
-		int ret0 = uart_loopback_exchange(uart0_dev, rx_uart0,
-						  loopback_payload_len);
-		int ret1 = uart_loopback_exchange(uart1_dev, rx_uart1,
-						  loopback_payload_len);
-
-		loopback_report("UART0", ret0, rx_uart0, loopback_payload_len);
-		loopback_report("UART1", ret1, rx_uart1, loopback_payload_len);
-
-		k_sleep(LOOPBACK_SEND_INTERVAL);
-	}
-}
-
-static void loopback_set_enabled(bool enable)
-{
-	bool was_enabled = atomic_get(&loopback_enabled) != 0;
-
-	if (enable == was_enabled) {
-		printk("Loopback test mode is already %s.\n",
-		       enable ? "enabled" : "disabled");
-		return;
-	}
-
-	if (enable) {
-		uart_bridge_set_paused(true);
-		uart_flush_rx(uart0_dev);
-		uart_flush_rx(uart1_dev);
-		atomic_set(&loopback_enabled, 1);
-		printk("Loopback test mode enabled.\n");
-	} else {
-		atomic_set(&loopback_enabled, 0);
-		uart_bridge_set_paused(false);
-		printk("Loopback test mode disabled.\n");
-	}
-}
-
-/* Shell command handlers */
-static int cmd_loopback(const struct shell *sh, size_t argc, char **argv)
-{
-	/* When called as a subcommand, argv[0] is the subcommand name ("on" or "off") */
-	if (strcmp(argv[0], "on") == 0) {
-		loopback_set_enabled(true);
-	} else if (strcmp(argv[0], "off") == 0) {
-		loopback_set_enabled(false);
-	} else {
-		shell_error(sh, "Invalid subcommand. Use 'loopback on' or 'loopback off'");
-		return -EINVAL;
-	}
-
-	return 0;
-}
-
-/* Register shell commands */
-SHELL_STATIC_SUBCMD_SET_CREATE(loopback_cmds,
-	SHELL_CMD_ARG(on, NULL, "Enable loopback test mode", cmd_loopback, 1, 0),
-	SHELL_CMD_ARG(off, NULL, "Disable loopback test mode", cmd_loopback, 1, 0),
-	SHELL_SUBCMD_SET_END
-);
-
-SHELL_CMD_REGISTER(loopback, &loopback_cmds, "UART loopback test commands", NULL);
-
-#ifdef __GNUC__
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wmain"
+K_TIMER_DEFINE(recovery, return_to_rom, NULL);
 #endif
-void main(void)
+
+int main(void)
 {
-	int usb_rc = udp_usb_device_init();
-
-	if (usb_rc != 0) {
-		printk("USB device init failed: %d\n", usb_rc);
-		return;
-	}
-
-	int dtr_rc = udp_usb_wait_for_console(K_FOREVER);
-
-	if (dtr_rc != 0) {
-		printk("Console DTR wait failed: %d\n", dtr_rc);
-		return;
-	}
-
-	uart0_dev = DEVICE_DT_GET(DT_NODELABEL(uart0));
-	uart1_dev = DEVICE_DT_GET(DT_NODELABEL(uart1));
-
-	if (!device_is_ready(uart0_dev) || !device_is_ready(uart1_dev)) {
-		printk("UART hardware not ready.\n");
-		return;
-	}
-
-	int bridge_rc = uart_bridge_init();
-
-	if (bridge_rc != 0) {
-		printk("UART bridge init failed: %d\n", bridge_rc);
-		return;
-	}
-
-	printk("%s\n", udp_hello_message());
-	printk("Type 'loopback on' to enter loopback test mode, 'loopback off' to exit.\n");
-
-	k_thread_create(&loopback_thread, loopback_thread_stack,
-			K_THREAD_STACK_SIZEOF(loopback_thread_stack),
-			loopback_worker, NULL, NULL, NULL,
-			LOOPBACK_WORK_PRIORITY, 0, K_NO_WAIT);
-
-	k_thread_name_set(&loopback_thread, "loopback");
-
-}
-#ifdef __GNUC__
-#pragma GCC diagnostic pop
+#ifdef CONFIG_PROBE_GUARDED
+	k_timer_start(&recovery, K_SECONDS(60), K_NO_WAIT);
 #endif
+	int err = bridge_init();
+	if (!err) {
+		err = probe_usb_start();
+	}
+	return err;
+}

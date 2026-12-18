@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.20.0)
-
+set(CMAKE_POLICY_DEFAULT_CMP0225 NEW)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(uart_debug_probe)
 
-target_sources(app PRIVATE
-  src/main.c
-  src/hello_message.c
-  src/bridge_state.c
-  src/uart_bridge.c
-  src/usb_device.c
-)
+if(NOT CONFIG_BOARD_TARGET STREQUAL "rpi_pico/rp2040/w")
+  message(FATAL_ERROR "Build for rpi_pico/rp2040/w only (got ${CONFIG_BOARD_TARGET})")
+endif()
 
-target_include_directories(app PRIVATE include)
+set(PROBE_REVISION "local" CACHE STRING "Firmware source revision")
+target_compile_definitions(app PRIVATE PROBE_REVISION="${PROBE_REVISION}")
+target_compile_options(app PRIVATE -Wall -Werror -fanalyzer)
+target_sources(app PRIVATE src/main.c src/usb.c src/bridge.c src/transport.c src/console.c)
+target_include_directories(app PRIVATE src)

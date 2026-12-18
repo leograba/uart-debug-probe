@@ -1,5 +1,0 @@
-mainmenu "UART Debug Probe"
-
-source "$ZEPHYR_BASE/Kconfig.zephyr"
-
-rsource "app/Kconfig"
