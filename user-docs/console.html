@@ -23,7 +23,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 1.1.0 for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -42,11 +42,11 @@
 <div class="table"><table>
   <thead><tr><th>Command</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td><code>status</code></td><td>Shows firmware version, source revision, image type, USB state, uptime, mode and each bridge's settings.</td></tr>
+    <tr><td><code>status</code></td><td>Shows firmware version, source revision, image type, USB state, uptime, mode, LED state and each bridge's settings.</td></tr>
     <tr><td><code>stats</code></td><td>Shows the byte and error counters of each bridge.</td></tr>
     <tr><td><code>stats reset</code></td><td>Shows the counters, then sets them to zero.</td></tr>
     <tr><td><code>selftest on</code> / <code>off</code></td><td>Loops both UARTs back inside the chip. See <a href="diagnostics.html#selftest">self-test</a>.</td></tr>
-    <tr><td><code>loopback on</code> / <code>off</code></td><td>Tests both UARTs through external jumpers every five seconds. See <a href="diagnostics.html#loopback">jumper loopback</a>.</td></tr>
+    <tr><td><code>loopback on</code> / <code>off</code></td><td>Tests both UARTs through external jumpers every five seconds and blinks the LED. See <a href="diagnostics.html#loopback">jumper loopback</a>.</td></tr>
     <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader, ready for new firmware.</td></tr>
     <tr><td><code>reboot</code></td><td>Restarts the installed firmware.</td></tr>
   </tbody>
@@ -55,8 +55,9 @@
 <h2 id="status">Reading <code>status</code></h2>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
 <pre><code><span class="p">uart:~$ </span>status
-UART Debug Probe 1.0.0 rev=110fa1b1605b image=normal
+UART Debug Probe 1.1.0 rev=8c2e4b365db0 image=normal
 usb=configured uptime_ms=184532 mode=live
+led=off pulses=0 errors=0 rc=0
 UART0 dtr=1 active=1 baud=115200 format=8N1
 UART1 dtr=0 active=0 baud=115200 format=8N1</code></pre></div>
 <div class="table"><table>
@@ -65,6 +66,9 @@ UART1 dtr=0 active=0 baud=115200 format=8N1</code></pre></div>
     <tr><td><code>rev</code></td><td>Source revision the firmware was built from. A <code>-dirty</code> suffix means it was built with uncommitted changes.</td></tr>
     <tr><td><code>image</code></td><td><code>normal</code> for everyday use. <code>guarded</code> is a validation build that returns to the bootloader 60 seconds after start.</td></tr>
     <tr><td><code>mode</code></td><td><code>live</code> forwards to the pins. <code>internal</code> and <code>external</code> are the two <a href="diagnostics.html">diagnostics</a>.</td></tr>
+    <tr><td><code>led</code></td><td><code>on</code> or <code>off</code>: the last state the wireless chip accepted. <code>unknown</code> means the last LED command failed. The firmware does not measure the light itself.</td></tr>
+    <tr><td><code>pulses</code></td><td>Flashes started since power-up. It grows only while <a href="diagnostics.html#led">jumper loopback</a> is on.</td></tr>
+    <tr><td><code>errors</code>, <code>rc</code></td><td>Failed LED commands, and the result code of the latest one. Healthy values are <code>errors=0 rc=0</code>.</td></tr>
     <tr><td><code>dtr</code></td><td>1 while a program holds that bridge's port open.</td></tr>
     <tr><td><code>active</code></td><td>1 while the bridge is forwarding. If <code>dtr=1</code> but <code>active=0</code>, the requested settings were rejected.</td></tr>
     <tr><td><code>baud</code>, <code>format</code></td><td>The settings last applied: data bits, parity (N, O or E) and stop bits.</td></tr>

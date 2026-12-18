@@ -65,10 +65,10 @@ the `uart:~$` prompt and run `help` or `status`.
 
 | Console command | Behavior |
 | --- | --- |
-| `status` | Show version, Git revision, image type, uptime, USB state, active links and framing |
+| `status` | Show version, Git revision, image type, uptime, USB state, LED state, active links and framing |
 | `stats`, `stats reset` | Show per-link counters or snapshot and clear them |
 | `selftest on`, `selftest off` | Route both UARTs through the RP2040's internal loopback for host testing |
-| `loopback on`, `loopback off` | Pause forwarding and test both external jumpers every five seconds |
+| `loopback on`, `loopback off` | Pause forwarding, test both external jumpers every five seconds and blink the LED (three short, three long) |
 | `bootsel` | Enter the ROM bootloader for another flash |
 | `reboot` | Restart the installed firmware |
 
@@ -93,7 +93,7 @@ out of shared artifacts, build the installable files locally. A push does
 not start a build or release.
 
 The illustrated [user guide](user-docs/index.html) covers wiring, terminals,
-the console and troubleshooting. Preview it with
+the console, the loopback LED and troubleshooting. Preview it with
 `python3 -m http.server --directory user-docs`. Developer notes are in `docs-dev/`.
 
 Read [AGENTS.md](AGENTS.md), [firmware contracts](docs-dev/architecture.md),

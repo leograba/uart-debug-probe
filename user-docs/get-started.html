@@ -23,7 +23,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 1.1.0 for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -33,7 +33,10 @@
 <p class="lede">Build the firmware on your computer, put the Pico W in bootloader mode and install the image.</p>
 
 <div class="note"><span class="ico">i</span><div><strong>Before you begin</strong>
-You need Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 5 GiB of free disk space. Everything is installed inside the project folder under <code>.probe/</code>. Nothing is added to your system Python or to any other Zephyr workspace.</div></div>
+You need Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 7 GiB of free disk space. Everything is installed inside the project folder under <code>.probe/</code>. Nothing is added to your system Python or to any other Zephyr workspace.</div></div>
+
+<div class="note warn"><span class="ico">!</span><div><strong>Setup downloads vendor firmware for the wireless chip</strong>
+The Pico W's LED is wired to its CYW43439 wireless chip, so the probe needs that chip's firmware to drive the LED. <code>./probe setup</code> fetches it and both images embed it. Read the <a href="https://github.com/zephyrproject-rtos/hal_infineon/blob/eae914ed1ad0b54af28191d13da9b8e98fb5cb2b/zephyr/blobs/license.txt">Infineon terms</a> before you run setup. The probe never scans for networks, joins one or turns Bluetooth on.</div></div>
 
 <h2 id="build">Build the firmware</h2>
 <ol class="steps">

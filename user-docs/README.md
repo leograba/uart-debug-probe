@@ -19,6 +19,7 @@ python3 -m http.server --directory user-docs 8000   # then open http://localhost
 
 - Describe the firmware on this branch. Take command output, counters and
   limits from `app/src/` and `dev/`, and state what has been tested.
+- The LED figure takes its timings from `app/src/indicator.c`. Update both together.
 - When adding or renaming a page, update the sidebar in every page and the
   pager links. `./probe test` fails on broken links, missing anchors,
   missing images and sidebars that differ.
