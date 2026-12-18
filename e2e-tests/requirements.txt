@@ -1,2 +1,0 @@
-# End-to-end test dependencies.
-pyserial>=3.5

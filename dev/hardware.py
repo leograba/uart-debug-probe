@@ -1,0 +1,245 @@
+"""Linux-only discovery, checked UF2 installation and serial tests."""
+
+import hashlib
+import os
+import re
+import struct
+import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from pathlib import Path
+
+import serial
+
+USB = Path("/sys/bus/usb/devices")
+TTY = Path("/sys/class/tty")
+BLOCK = Path("/sys/dev/block")
+ROLES = ("Probe console", "Probe UART0", "Probe UART1")
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def device(port, pid):
+    require(re.fullmatch(r"[0-9]+-[0-9]+(?:\.[0-9]+)*", port), "Invalid USB path")
+    root = (USB / port).resolve(strict=True)
+    for key, expected in (("idVendor", "2e8a"), ("idProduct", pid)):
+        require((root / key).read_text().strip() == expected, f"Unexpected {key} at {port}")
+    return root
+
+
+def ports(port):
+    root = device(port, "0004")
+    require((root / "product").read_text().strip() == "UART Debug Probe", "Not a UART Debug Probe")
+    require((root / "serial").read_text().strip(), "Missing probe serial")
+    found = {}
+    for tty in TTY.glob("ttyACM*"):
+        interface = (tty / "device").resolve()
+        if interface.parent != root:
+            continue
+        role = (interface / "interface").read_text().strip()
+        require(role in ROLES and role not in found, "Unexpected or duplicate CDC interface")
+        found[role] = "/dev/" + tty.name
+    require(len(found) == 3, f"Expected three probe interfaces, found {list(found)}")
+    return tuple(found[r] for r in ROLES)
+
+
+def mountpoint(port):
+    root = device(port, "0003")
+    matches = []
+    for entry in Path("/proc/self/mountinfo").read_text().splitlines():
+        fields = entry.split()
+        if (
+            fields[fields.index("-") + 1] != "vfat"
+            or fields[3] != "/"
+            or "rw" not in fields[5].split(",")
+        ):
+            continue
+        if root not in (BLOCK / fields[2]).resolve().parents:
+            continue
+        path = Path(fields[4].replace(r"\040", " "))
+        if "Board-ID: RPI-RP2" in (path / "INFO_UF2.TXT").read_text().splitlines():
+            matches.append(path)
+    require(len(matches) == 1, f"Expected one writable RP2040 BOOTSEL mount at {port}")
+    return matches[0]
+
+
+def wait_for(check, port, timeout=15):
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            return check(port)
+        except (FileNotFoundError, RuntimeError) as exc:
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"Timeout waiting for {port}: {exc}") from exc
+            time.sleep(0.1)
+
+
+def validate_uf2(data):
+    require(0 < len(data) <= 4 * 1024 * 1024 and len(data) % 512 == 0, "Bad UF2 size")
+    for n in range(len(data) // 512):
+        block = struct.unpack_from("<8I", data, n * 512)
+        expected = (
+            0x0A324655,
+            0x9E5D5157,
+            0x2000,
+            0x10000000 + 256 * n,
+            256,
+            n,
+            len(data) // 512,
+            0xE48BFF56,
+        )
+        require(
+            block == expected and struct.unpack_from("<I", data, n * 512 + 508)[0] == 0x0AB16F30,
+            f"Not a contiguous RP2040 UF2 at block {n}",
+        )
+
+
+def image(out, guarded):
+    variant = "guarded" if guarded else "normal"
+    folder = out / variant / "zephyr"
+    cfg = (folder / ".config").read_text().splitlines()
+    require('CONFIG_BOARD_TARGET="rpi_pico/rp2040/w"' in cfg, "Incorrect board")
+    require(
+        ("CONFIG_PROBE_GUARDED=y" if guarded else "# CONFIG_PROBE_GUARDED is not set") in cfg,
+        "Wrong image variant",
+    )
+    data = (folder / "zephyr.uf2").read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    require(
+        (folder / "zephyr.uf2.sha256").read_text().strip() == f"{digest}  zephyr.uf2",
+        "UF2 checksum mismatch",
+    )
+    validate_uf2(data)
+    return data
+
+
+def flash(out, port, guarded):
+    data = image(out, guarded)
+    mount = mountpoint(port)
+    print(f"Flashing {len(data)} bytes on {port} at {mount}", flush=True)
+    # Keep the directory open across the final mount check. Never write via
+    # a stale directory after the bootloader disappears.
+    directory = os.open(mount, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        require(
+            mountpoint(port) == mount and os.path.samestat(os.fstat(directory), mount.stat()),
+            "BOOTSEL mount changed",
+        )
+        fd = os.open("probe.uf2", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+    finally:
+        os.close(directory)
+    print("Enumerated:", *wait_for(ports, port), flush=True)
+
+
+def connect(path, baud=115200):
+    return serial.Serial(path, baud, timeout=0.1, write_timeout=3, exclusive=True)
+
+
+def receive(stream, expected, timeout=3):
+    deadline = time.monotonic() + timeout
+    data = bytearray()
+    while time.monotonic() < deadline:
+        data.extend(stream.read(min(4096, stream.in_waiting or 1)))
+        clean = re.sub(rb"\x1b\[[0-9;?]*[a-zA-Z]", b"", data)
+        if all(needle.encode() in clean for needle in expected):
+            return clean.decode(errors="replace")
+        require(len(data) < 65536, "Unbounded console output")
+    raise RuntimeError(f"Expected {expected}, received {bytes(data[-600:])!r}")
+
+
+def command(console, text, *expected):
+    console.reset_input_buffer()
+    console.write((text + "\r").encode())
+    return receive(console, expected)
+
+
+def identify(console):
+    console.write(b"\r")
+    receive(console, ["uart:~$"])
+    status = command(console, "status", "UART Debug Probe", "usb=configured", "UART1 dtr=")
+    print(status.strip(), flush=True)
+    return status
+
+
+def exchange(path, index, baud, count):
+    payload = bytes((n * 37 + index * 83) % 256 for n in range(count))
+    with connect(path, baud) as uart:
+        time.sleep(0.15)
+        uart.write(payload)
+        result = bytearray()
+        deadline = time.monotonic() + 3 + count * 12 / baud
+        while len(result) < count and time.monotonic() < deadline:
+            result.extend(uart.read(count - len(result)))
+        require(result == payload, f"UART{index} at {baud}: mismatch ({len(result)}/{count} bytes)")
+        require(not uart.read(1), f"UART{index}: extra bytes")
+    print(f"UART{index} {baud} baud: {count} bytes matched", flush=True)
+
+
+def exercise(paths, wired):
+    with connect(paths[0]) as console:
+        identify(console)
+        command(console, "loopback invalid", "Expected on or off")
+        command(console, "stats reset", "Counters reset")
+        command(console, "selftest on", "selftest enabled")
+        try:
+            command(console, "loopback on", "Mode change failed")
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                for rates, count in [
+                    ((9600, 38400), 512),
+                    ((115200, 115200), 8192),
+                    ((230400, 115200), 4096),
+                ]:
+                    tasks = [
+                        pool.submit(exchange, paths[i + 1], i, rate, count)
+                        for i, rate in enumerate(rates)
+                    ]
+                    for task in tasks:
+                        task.result()
+            with ExitStack() as stack:
+                uarts = [stack.enter_context(connect(p)) for p in paths[1:]]
+                uarts[0].dtr = False
+                uarts[1].baudrate = 57600
+                command(
+                    console, "status", "UART0 dtr=0 active=0", "UART1 dtr=1 active=1 baud=57600"
+                )
+                uarts[0].dtr = True
+                command(console, "status", "UART0 dtr=1 active=1")
+            stats = command(console, "stats", "UART0 tx=", "UART1 tx=", "uart:~$")
+            print(stats.strip(), flush=True)
+            require(
+                stats.count("overflow=0 framing=0 errors=0 rejected=0") == 2,
+                "Unexpected UART errors",
+            )
+        finally:
+            command(console, "selftest off", "selftest disabled")
+        try:
+            outcome = "UART Debug Probe Loopback" if wired else "ERROR (ret=-116)"
+            command(console, "loopback on", f"UART0: {outcome}", f"UART1: {outcome}")
+        finally:
+            command(console, "loopback off", "loopback disabled")
+        command(console, "status", "mode=live")
+        if wired:
+            for i, path in enumerate(paths[1:]):
+                exchange(path, i, 115200, 4096)
+        print("Hardware tests passed. External wiring:", "verified" if wired else "not fitted")
+
+
+def dispatch(args, out):
+    if args.cmd == "flash":
+        flash(out, args.port, args.guarded)
+        return
+    paths = ports(args.port)
+    if args.cmd == "bootsel":
+        with connect(paths[0]) as console:
+            identify(console)
+            console.write(b"bootsel\r")
+        print("ROM mounted:", wait_for(mountpoint, args.port))
+    else:
+        exercise(paths, args.wired)

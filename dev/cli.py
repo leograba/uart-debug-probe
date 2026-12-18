@@ -17,8 +17,10 @@ SDK = CACHE / "zephyr-sdk-1.0.1"
 OUT = ROOT / "out"
 BOARD = "rpi_pico/rp2040/w"
 ARCHIVES = {
-    "zephyr-sdk-1.0.1_linux-x86_64_minimal.tar.xz": "ca9bc0ff66fafca1dac9d592a36d953cf16d096a9d09b1c0357f021cf9f6a7eb",
-    "toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz": "21b85981cb5a1818d9bc53d82af80f208946ec038b982ff1907287572ed3a634",
+    "zephyr-sdk-1.0.1_linux-x86_64_minimal.tar.xz": "ca9bc0ff66fafca1dac9d592a36d953c"
+    "f16d096a9d09b1c0357f021cf9f6a7eb",
+    "toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz": "21b85981cb5a1818d9bc53d82af80f20"
+    "8946ec038b982ff1907287572ed3a634",
 }
 
 
