@@ -1,134 +1,86 @@
 # UART Debug Probe
 
-UART Debug Probe is Zephyr firmware that turns a Raspberry Pi Pico W into a composite USB-CDC debug adapter with two UART bridges and an interactive Zephyr shell.
+Turn one Raspberry Pi Pico W (RP2040) into two independent USB serial adapters
+and a management console. Plug in the running probe, open a bridge with DTR
+asserted, and choose the target's baud rate. The console can stay closed.
 
-## Quick Start
+| USB interface | Linux interface label | Pico TX | Pico RX |
+| --- | --- | --- | --- |
+| 00 | Probe console | — | — |
+| 02 | Probe UART0 | GP0 (pin 1) | GP1 (pin 2) |
+| 04 | Probe UART1 | GP8 (pin 11) | GP9 (pin 12) |
 
-### Requirements
+See the [Pico W pinout](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html).
+Connect each TX to the other device's RX and share ground. Use 3.3 V UART
+logic. Keep 5 V and RS-232 voltage levels off the GPIOs. This firmware targets
+the original [Pico W](https://docs.zephyrproject.org/latest/boards/raspberrypi/rpi_pico/doc/index.html)
+only. Wi-Fi and Bluetooth stay off.
 
-- Ubuntu 24.04 (tested), Python >= 3.11
-- Zephyr SDK 0.17.4 (arm-zephyr-eabi toolchain + host tools)
-- Raspberry Pi Pico W with two UART loopback jumpers for full validation
+## Build from a fresh clone
 
-### Workspace Bootstrap
+On Ubuntu 24.04 x86-64, install the host prerequisites once.
 
-Zephyr works best from a west workspace that keeps the manifest (this repo) next to Zephyr itself:
-
-```
-mkdir -p ~/uart-debug-probe-ws
-cd ~/uart-debug-probe-ws
-git clone <repo-url> uart-debug-probe
-
-python3 -m venv uart-debug-probe/.venv
-source uart-debug-probe/.venv/bin/activate
-pip install --upgrade pip
-pip install -r uart-debug-probe/requirements.txt
-
-west init -l uart-debug-probe
-west update
-west zephyr-export
-pip install -r zephyr/scripts/requirements.txt
-```
-
-Install the Zephyr SDK and point the environment at it:
-
-```
-mkdir -p ~/.local/opt
-cd ~/.local/opt
-wget https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v0.17.4/zephyr-sdk-0.17.4_linux-x86_64.tar.xz
-tar -xf zephyr-sdk-0.17.4_linux-x86_64.tar.xz
-~/.local/opt/zephyr-sdk-0.17.4/setup.sh -t arm-zephyr-eabi
-
-export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
-export ZEPHYR_SDK_INSTALL_DIR=$HOME/.local/opt/zephyr-sdk-0.17.4
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential git curl ca-certificates xz-utils python3-venv
+git clone https://github.com/leograba/uart-debug-probe.git
+cd uart-debug-probe
+./probe doctor
+./probe setup
+./probe check
 ```
 
-Persist these exports in your shell profile or run `source scripts/env.sh` before building.
+Setup uses the host Python 3.12+ to provision Python 3.15.3, locked tools,
+Zephyr 4.5.1 and the ARM toolchain from Zephyr SDK 1.0.1 under `.probe/`.
+Allow about 5 GiB for setup and build output. No global Zephyr export,
+virtual environment activation or parent west workspace is required.
+For the old checkout, leave its parent workspace alone and use the same commands.
 
-### Build, Flash, Verify
+## Install and use
 
-```
-source scripts/env.sh
-./scripts/build.sh            # builds app/ for rpi_pico_w (add -c for pristine)
-./scripts/flash.sh            # copies zephyr.uf2 to the BOOTSEL drive
-```
+1. Hold BOOTSEL while connecting the Pico W. Wait for the RPI-RP2 drive to mount.
+2. Run `./probe devices`. Identify the physical USB path of the intended board.
+3. Substitute that path below. Flashing **overwrites existing firmware**.
+   See [backup and guarded validation](docs/hardware.md) before unattended work.
 
-After the Pico reboots you should see three CDC ACM devices:
-
-- `/dev/ttyACM0` – console + Zephyr shell
-- `/dev/ttyACM1` – UART0 bridge (GPIO0/1)
-- `/dev/ttyACM2` – UART1 bridge (GPIO8/9)
-
-Confirm enumeration:
-
-```
-ls /dev/ttyACM*
-python3 -m serial.tools.list_ports
+```sh
+PORT=3-3.4.1  # example only
+./probe flash --port "$PORT"
+./probe devices
 ```
 
-Automated smoke tests (requires both UARTs jumpered TX↔RX):
+The second listing shows the console, UART0 and UART1 in that order. Use your
+serial terminal in raw mode with DTR enabled, normally at 115200 8N1.
+Device numbers may change on every reconnect. On the console, press Enter for
+the `uart:~$` prompt and run `help` or `status`.
 
-```
-./scripts/test-e2e.sh
+| Console command | Behavior |
+| --- | --- |
+| `status` | Show version, Git revision, image type, uptime, USB state, active links and framing |
+| `stats`, `stats reset` | Show per-link counters or snapshot and clear them |
+| `selftest on`, `selftest off` | Route both UARTs through the RP2040's internal loopback for host testing |
+| `loopback on`, `loopback off` | Pause forwarding and test both external jumpers every five seconds |
+| `bootsel` | Enter the ROM bootloader for another flash |
+| `reboot` | Restart the installed firmware |
 
-# For fine-grained control over arguments:
-python3 e2e-tests/test_console.py --wait-timeout 10 --timeout 6
-python3 e2e-tests/test_uart_bridges.py --wait-timeout 10 --timeout 6
-```
+Disconnect targets before diagnostics. Close other terminals before using
+`./probe bootsel --port "$PORT"` or `./probe test-hardware --port "$PORT"`.
 
-The root `requirements.txt` pulls in `e2e-tests/requirements.txt`, so the `pyserial` dependency required by these scripts is installed automatically.
+## Development
 
-### Zephyr Unit Tests
+| Command | Purpose |
+| --- | --- |
+| `./probe build` | Build the normal UF2 and SHA-256 file in `out/normal/zephyr/` |
+| `./probe build --guarded` | Build the 60-second recovery variant in `out/guarded/zephyr/` |
+| `./probe test` | Run pytest and native Zephyr tests without hardware |
+| `./probe check` | Check formatting, lint, run tests, analyze C and verify both images |
+| `./probe clean` | Delete only generated `out/` contents, preserving installed tools |
+| `./probe lock` | Resolve fresh Python pins after setup. Review the diff, rerun setup and check |
 
-```
-./scripts/test-unit.sh
-```
+The former `scripts/*.sh` and standalone serial tests have been replaced by
+`./probe`. GitHub Actions runs only through **Actions → Verify Pico W → Run workflow**.
+It publishes the normal UF2 and checksum as run artifacts. A push does not
+start a build or release.
 
-Set `KEEP_TWISTER_OUT=1` if you need to inspect Twister's output directories after the run. Coverage is limited today to lightweight helpers.
-
-### Python & Linting Helpers
-
-```
-./scripts/lint.sh
-```
-
-All Python tooling (lint, build helpers, Zephyr scripts) is installed via the root `requirements.txt`. The lint script runs Ruff on helper scripts and compiles them with `compileall` to catch syntax regressions.
-
-## Shell Interface
-
-The console endpoint (`/dev/ttyACM0`) exposes Zephyr’s shell with prompt `uart:~$`. Tab completion, history, and context-aware help are enabled. The custom `loopback` command toggles UART loopback diagnostics:
-
-```
-uart:~$ loopback on   # start periodic UART loopback shuttling
-uart:~$ loopback off  # return to transparent bridge mode
-```
-
-When loopback is active the firmware prints `UART0:` and `UART1:` payload confirmations every five seconds.
-
-## Loopback Test Mode
-
-1. Wire UART0 TX↔RX (GPIO0↔GPIO1) and UART1 TX↔RX (GPIO8↔GPIO9).
-2. Open the console (e.g. `picocom -b 115200 /dev/ttyACM0`).
-3. Run `loopback on` to enable diagnostics; expect alternating `UART0` and `UART1` messages.
-4. Run `loopback off` when finished to resume transparent bridging.
-
-Loopback temporarily pauses the bridges so the shell remains responsive while diagnostics run.
-
-## Project Layout
-
-- `app/src/main.c` – entry point, loopback thread, shell command wiring
-- `app/src/uart_bridge.c` – dual CDC↔UART bridge implementation
-- `app/src/usb_device.c` – Zephyr USBD descriptor plumbing and DTR gate
-- `app/include/uart_debug_probe/*.h` – public headers used by tests and modules
-- `app/boards/rpi_pico.overlay` – overlay for the non-W Pico
-- `app/boards/rpi_pico_w.overlay` – overlay used when building for Raspberry Pi Pico W
-- `app/tests/unit/*` – ztest suites that exercise standalone helpers
-- `e2e-tests/` – Python end-to-end validation utilities and smoke tests
-- `scripts/` – build/flash helpers, lint entry points, and developer task wrappers
-
-## Next Steps
-
-- Grow unit-test coverage around bridge state transitions and USB helpers
-- Integrate CI to run `west twister`, `ruff`, and the serial smoke tests (in loopback mode)
-
-If you hit setup issues—especially around Python packages or Zephyr toolchains—please open an issue so we can keep documentation current.
+Read [AGENTS.md](AGENTS.md), [firmware contracts](docs/architecture.md),
+[hardware validation](docs/hardware.md) and the [modernization record](docs/modernization.md).

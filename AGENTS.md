@@ -33,3 +33,19 @@ Update it as evidence comes in.
 - `./probe check` and CI must never open serial devices, flash, or reboot.
   Software recovery depends on functioning firmware. If recovery fails,
   preserve the evidence and complete all independent checks.
+
+## Important changes
+
+For substantial firmware, hardware tooling, dependency or CI changes, request
+one independent review from Claude Fable 5.2 (`claude-fable-5-2`) before
+delivery. Group related commits so the reviewer can follow the whole change.
+Use the local Claude CLI in print mode with tools disabled and provide only
+the relevant project code, diff and test evidence. Exclude secrets, device
+identifiers, backups and unrelated files. The reviewer cannot edit, flash
+or publish. Keep this step outside CI.
+
+Validate findings against the implementation and tests. If a material
+correction needs a recheck, allow one targeted second review. **Stop after
+two passes per change** and resolve remaining issues with local evidence.
+Record the model, pass count, findings addressed and any unavailable review.
+Do not silently substitute another model.
