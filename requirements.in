@@ -1,0 +1,10 @@
+# Resolve with ./probe lock on Ubuntu 24.04 (Python 3.12).
+-r .probe/ws/zephyr/scripts/requirements-base.txt
+-r .probe/ws/zephyr/scripts/requirements-build-test.txt
+natsort
+ruff
+clang-format
+cmake
+ninja
+pyserial
+uv

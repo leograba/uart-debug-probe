@@ -1,2 +1,0 @@
-# Lint-only dependencies.
-ruff>=0.4.0
