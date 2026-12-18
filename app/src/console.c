@@ -40,8 +40,9 @@ static int stats(const struct shell *sh, size_t argc, char **argv)
 		struct counters c = bridge_snapshot(i, reset).stats;
 		shell_print(sh,
 			    "UART%u tx=%u rx=%u overflow=%u framing=%u errors=%u rejected=%u "
-			    "sessions=%u",
-			    i, c.tx, c.rx, c.overflow, c.framing, c.errors, c.rejected, c.sessions);
+			    "sessions=%u discarded=%u",
+			    i, c.tx, c.rx, c.overflow, c.framing, c.errors, c.rejected, c.sessions,
+			    c.discarded);
 	}
 	if (reset) {
 		shell_print(sh, "Counters reset");

@@ -11,6 +11,7 @@ struct transport {
 	struct ring_buf to_host;
 	uint8_t tx[QUEUE_BYTES];
 	uint8_t rx[QUEUE_BYTES];
+	uint32_t discarded;
 	bool dtr;
 	bool active;
 	bool throttled;

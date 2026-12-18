@@ -118,7 +118,9 @@ static void cdc_irq(const struct device *dev, void *context)
 		int got = space ? uart_fifo_read(dev, bytes, space) : 0;
 		if (got < 0) {
 			link->stats.errors++;
-		} else if (io->active) {
+		} else if (!io->active) {
+			io->discarded += got;
+		} else {
 			ring_buf_put(&io->to_uart, bytes, got);
 			kick(link);
 			if (!ring_buf_space_get(&io->to_uart)) {
@@ -262,7 +264,9 @@ struct snapshot bridge_snapshot(unsigned int index, bool reset)
 	struct link *link = &links[index];
 	unsigned int key = irq_lock();
 	struct snapshot state = {link->stats, link->line, link->io.dtr, link->io.active, current};
+	state.stats.discarded = link->io.discarded;
 	if (reset) {
+		link->io.discarded = 0;
 		link->stats = (struct counters){0};
 	}
 	irq_unlock(key);
@@ -277,7 +281,9 @@ int bridge_mode(enum probe_mode mode)
 		current = mode;
 		for (size_t i = 0; i < LINK_COUNT; i++) {
 			int rc = apply(&links[i], true);
-			if (rc) {
+			/* Exiting diagnostics succeeds even if a link must stay inactive
+			 * due to an invalid host setting. Its rejection remains visible. */
+			if (rc && mode != LIVE) {
 				err = rc;
 			}
 		}

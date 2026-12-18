@@ -15,7 +15,7 @@ enum probe_mode {
 	EXTERNAL
 };
 struct counters {
-	uint32_t tx, rx, overflow, framing, errors, rejected, sessions;
+	uint32_t tx, rx, overflow, framing, errors, rejected, sessions, discarded;
 };
 
 struct snapshot {

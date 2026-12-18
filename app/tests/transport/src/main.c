@@ -48,6 +48,19 @@ ZTEST(transport, test_diagnostic_pause_and_disconnect)
 	zassert_true(transport_dtr(&a, true));
 }
 
+ZTEST(transport, test_close_accounts_for_pending_bytes_once)
+{
+	transport_dtr(&a, true);
+	ring_buf_put(&a.to_uart, payload, 91);
+	ring_buf_put(&a.to_host, payload, 32);
+	transport_dtr(&a, false);
+	transport_stop(&a);
+	zassert_equal(a.discarded, 123);
+	zassert_true(transport_dtr(&a, true));
+	zassert_true(ring_buf_is_empty(&a.to_uart));
+	zassert_true(ring_buf_is_empty(&a.to_host));
+}
+
 ZTEST(transport, test_capacity_and_backpressure)
 {
 	zassert_equal(ring_buf_put(&a.to_uart, payload, QUEUE_BYTES), QUEUE_BYTES);

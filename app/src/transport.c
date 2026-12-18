@@ -28,6 +28,7 @@ bool transport_resume(struct transport *t)
 
 void transport_stop(struct transport *t)
 {
+	t->discarded += ring_buf_size_get(&t->to_uart) + ring_buf_size_get(&t->to_host);
 	t->active = false;
 	t->throttled = false;
 	ring_buf_reset(&t->to_uart);
