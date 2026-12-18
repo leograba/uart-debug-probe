@@ -283,7 +283,7 @@ int bridge_mode(enum probe_mode mode)
 			int rc = apply(&links[i], true);
 			/* Exiting diagnostics succeeds even if a link must stay inactive
 			 * due to an invalid host setting. Its rejection remains visible. */
-			if (rc && mode != LIVE) {
+			if (rc && !(mode == LIVE && rc == -EINVAL)) {
 				err = rc;
 			}
 		}

@@ -56,7 +56,8 @@ ROM is detected because the shell can otherwise stall while echoing input.
 
 The host validates checksums, target and variant metadata, every UF2 block
 and the actual block device behind the mount. It then waits for the three
-interface labels under the same USB path. If discovery fails, inspect
+interface labels under the same USB path and checks the running revision
+and image type over the console. If discovery fails, inspect
 `./probe devices`, the mount and access rights. Never try random ACM ports.
 If the running shell cannot return to ROM, unplug the board, hold BOOTSEL,
 reconnect USB, then release the button.

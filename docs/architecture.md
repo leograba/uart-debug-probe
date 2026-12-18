@@ -20,6 +20,8 @@ in the application Kconfig and the host discovery checks together.
 1. The main thread initializes the links and their callbacks before enabling
    USB. The shell does not gate startup. The guarded image first arms a one-shot
    kernel timer to call the RP2040 ROM loader from the clock interrupt.
+   Initialization errors and faults reaching Zephyr's fatal handler
+   enter ROM in either image to avoid reboot loops.
 2. USB control messages run synchronously on the USB stack thread. DTR opens
    and closes each session. A line-coding change reconfigures only that link.
    Identical settings leave queues intact. An unsupported setting stops that
@@ -37,8 +39,10 @@ in the application Kconfig and the host discovery checks together.
    PL011 TX-enable path. Review this integration when changing Zephyr.
 5. A single-core build assertion and short IRQ-locked transitions protect
    link ownership and the queues. Session end, mode change and USB reset
-   clear application queues. Bytes already accepted by a physical or USB
-   FIFO may complete. There is no boot-log capture or replay.
+   clear application queues. The discarded counter includes bytes removed
+   from both rings and host bytes drained while inactive. Bytes already
+   accepted by a physical or USB FIFO may complete. There is no boot-log
+   capture or replay.
 
 Line coding accepts 300–3,000,000 baud, 5–8 data bits, none/odd/even parity
 and one or two stop bits. These are configuration bounds. See the validation

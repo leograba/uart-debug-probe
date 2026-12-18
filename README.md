@@ -51,6 +51,9 @@ PORT=3-3.4.1  # example only
 
 The second listing shows the console, UART0 and UART1 in that order. Use your
 serial terminal in raw mode with DTR enabled, normally at 115200 8N1.
+Keep DTR asserted until a transaction finishes. Closing or changing settings
+discards pending application data. For a write-only target, allow time for
+transmission at the selected baud rate. Check `stats` for discarded bytes.
 Device numbers may change on every reconnect. On the console, press Enter for
 the `uart:~$` prompt and run `help` or `status`.
 

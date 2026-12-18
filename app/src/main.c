@@ -1,6 +1,5 @@
 #include <zephyr/kernel.h>
 #include <zephyr/fatal.h>
-#include <zephyr/sys/reboot.h>
 #include <pico/bootrom.h>
 #include "probe.h"
 
@@ -19,10 +18,8 @@ void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf *esf)
 {
 	ARG_UNUSED(reason);
 	ARG_UNUSED(esf);
-	if (IS_ENABLED(CONFIG_PROBE_GUARDED)) {
-		reset_usb_boot(0, 0);
-	}
-	sys_reboot(SYS_REBOOT_COLD);
+	/* Enter ROM on either image instead of repeatedly booting a faulty image. */
+	reset_usb_boot(0, 0);
 }
 
 int main(void)

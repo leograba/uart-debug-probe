@@ -139,7 +139,9 @@ def image(out, guarded):
 def flash(out, port, guarded):
     data = image(out, guarded)
     variant = "guarded" if guarded else "normal"
-    revision = (out / variant / "revision").read_text().strip()
+    metadata = out / variant / "revision"
+    require(metadata.is_file(), "Missing revision. Rebuild with ./probe check")
+    revision = metadata.read_text().strip()
     require(revision, "Missing build revision")
     mount = mountpoint(port)
     print(f"Flashing {len(data)} bytes on {port} at {mount}", flush=True)
