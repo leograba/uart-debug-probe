@@ -14,3 +14,11 @@ twister-out*/
 # Misc
 *.pyc
 __pycache__/
+
+# Isolated dependency workspace, device backups and generated outputs
+.probe/
+out/
+.vscode/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
