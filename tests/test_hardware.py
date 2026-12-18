@@ -92,11 +92,13 @@ def test_reject_wrong_identity(usb, key):
 
 
 def test_mount_disappears_before_write(tmp_path, monkeypatch):
+    (tmp_path / "guarded").mkdir()
+    (tmp_path / "guarded/revision").write_text("abcd")
     monkeypatch.setattr(hw, "image", lambda *_: block())
     monkeypatch.setattr(hw, "mountpoint", Mock(side_effect=[tmp_path, Path("/")]))
     with pytest.raises(RuntimeError, match="changed"):
         hw.flash(tmp_path, "2-1", True)
-    assert not list(tmp_path.iterdir())
+    assert not (tmp_path / "probe.uf2").exists()
 
 
 def test_missing_device_deadline():
@@ -177,3 +179,23 @@ def test_boot_volume_must_belong_to_selected_usb_device(usb, monkeypatch, tmp_pa
     mount = mount.replace(" rw -", " ro -")
     with pytest.raises(RuntimeError, match="BOOTSEL"):
         hw.mountpoint(usb.name)
+
+
+@pytest.mark.parametrize("revision", ["abcd", "old"])
+def test_flash_checks_boot_after_sync_disconnect(tmp_path, monkeypatch, revision):
+    import errno
+    from contextlib import nullcontext
+
+    (tmp_path / "normal").mkdir()
+    (tmp_path / "normal/revision").write_text("abcd")
+    monkeypatch.setattr(hw, "image", lambda *_: block())
+    monkeypatch.setattr(hw, "mountpoint", lambda *_: tmp_path)
+    monkeypatch.setattr(hw.os, "fsync", Mock(side_effect=OSError(errno.EIO, "ejected")))
+    monkeypatch.setattr(hw, "ports", lambda *_: (tmp_path,))
+    monkeypatch.setattr(hw, "connect", lambda *_: nullcontext())
+    monkeypatch.setattr(hw, "identify", lambda *_: f"rev={revision} image=normal")
+    if revision == "abcd":
+        hw.flash(tmp_path, "2-1", False)
+    else:
+        with pytest.raises(RuntimeError, match="differs"):
+            hw.flash(tmp_path, "2-1", False)

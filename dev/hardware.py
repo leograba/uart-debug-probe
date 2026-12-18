@@ -1,9 +1,11 @@
 """Linux-only discovery, checked UF2 installation and serial tests."""
 
+import errno
 import hashlib
 import os
 import re
 import struct
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
@@ -136,6 +138,9 @@ def image(out, guarded):
 
 def flash(out, port, guarded):
     data = image(out, guarded)
+    variant = "guarded" if guarded else "normal"
+    revision = (out / variant / "revision").read_text().strip()
+    require(revision, "Missing build revision")
     mount = mountpoint(port)
     print(f"Flashing {len(data)} bytes on {port} at {mount}", flush=True)
     # Keep the directory open across the final mount check. Never write via
@@ -147,14 +152,27 @@ def flash(out, port, guarded):
             "BOOTSEL mount changed",
         )
         fd = os.open("probe.uf2", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
+        written = False
+        try:
+            with os.fdopen(fd, "wb", buffering=0) as stream:
+                require(stream.write(data) == len(data), "Incomplete UF2 write")
+                written = True
+                os.fsync(stream.fileno())
+        except OSError as exc:
+            if not written or exc.errno not in (errno.EIO, errno.ENODEV, errno.ENXIO):
+                raise
+            print(f"Drive disconnected on sync ({exc}). Checking running image.", file=sys.stderr)
     finally:
         os.close(directory)
     paths = wait_for(ports, port)
     print("Enumerated:", *paths, flush=True)
+    # sysfs may appear before udev has assigned the dialout group.
+    deadline = time.monotonic() + 5
+    while not os.access(paths[0], os.R_OK | os.W_OK) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    with connect(paths[0]) as console:
+        status = identify(console)
+        require(f"rev={revision} image={variant}" in status, "Running firmware differs from build")
 
 
 def connect(path, baud=115200):
@@ -257,7 +275,8 @@ def exercise(paths, wired):
             stats = command(console, "stats", *(f"UART{i} tx={total} rx={total}" for i in range(2)))
             print(stats.strip(), flush=True)
             require(
-                stats.count("overflow=0 framing=0 errors=0 rejected=0") == 2,
+                stats.count("overflow=0 framing=0 errors=0 rejected=0") == 2
+                and stats.count("discarded=0") == 2,
                 "Unexpected UART errors",
             )
         finally:

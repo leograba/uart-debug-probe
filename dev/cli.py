@@ -69,16 +69,15 @@ def setup():
     uv = CACHE / "bootstrap/bin/uv"
     if not uv.exists():
         run(sys.executable, "-m", "venv", CACHE / "bootstrap")
-        pin = next(
-            line
-            for line in Path("requirements.lock").read_text().splitlines()
-            if line.startswith("uv==")
-        )
-        run(uv.parent / "python", "-m", "pip", "install", pin)
+    # Use the same distribution hashes for bootstrap and the managed environment.
+    pins = Path("requirements.lock").read_text().replace("\\\n", " ").splitlines()
+    bootstrap = CACHE / "bootstrap/uv.txt"
+    bootstrap.write_text(next(line for line in pins if line.startswith("uv==")) + "\n")
+    run(uv.parent / "python", "-m", "pip", "install", "--require-hashes", "-r", bootstrap)
     if not (BIN / "python").exists():
         run(uv, "python", "install", "--no-bin", PYTHON)
         run(uv, "venv", "--python", PYTHON, BIN.parent)
-    run(uv, "pip", "sync", "--python", BIN / "python", "requirements.lock")
+    run(uv, "pip", "sync", "--require-hashes", "--python", BIN / "python", "requirements.lock")
     # A nested workspace prevents west from modifying a parent checkout.
     (WS / ".west").mkdir(parents=True, exist_ok=True)
     (WS / "manifest").mkdir(exist_ok=True)
@@ -132,12 +131,14 @@ def build(guarded=False):
         ROOT / "app",
         "--",
         f"-DPROBE_REVISION={revision}",
+        f"-DAPP_BUILD_VERSION={revision}",
         f"-DCONFIG_PROBE_GUARDED={'y' if guarded else 'n'}",
         "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
         f"-DWEST_TOPDIR={WS}",
         cwd=WS,
     )
     validate_uf2(uf2.read_bytes())
+    (dest / "revision").write_text(revision + "\n")
     checksum.write_text(f"{digest(uf2)}  {uf2.name}\n")
     print(uf2)
 
@@ -178,7 +179,7 @@ def check():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="./probe", description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
     for name, help_text in {
         "devices": "List RP2040 bootloaders and probes without opening ports",
@@ -230,6 +231,7 @@ def main():
             "pip",
             "compile",
             "--upgrade",
+            "--generate-hashes",
             "--no-annotate",
             "--no-header",
             "requirements.in",
