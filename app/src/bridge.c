@@ -55,6 +55,15 @@ static int write_cdc(void *context, const uint8_t *bytes, int len)
 static void kick(struct link *link)
 {
 	struct transport *io = &link->io;
+
+	/* In internal loopback we control the sender. Reserve room for the
+	 * 32-byte RX and TX FIFOs, shift registers and the next FIFO fill.
+	 * External peers cannot be throttled without RTS/CTS wiring.
+	 */
+	if (current == INTERNAL && ring_buf_space_get(&io->to_host) < 2 * CHUNK) {
+		link->hw->imsc &= ~UART_UARTIMSC_TXIM_BITS;
+		return;
+	}
 	for (int n = 0; n < 2; n++) {
 		int sent = transfer(&io->to_uart, write_uart, link->hw);
 		if (sent <= 0) {
@@ -124,6 +133,9 @@ static void cdc_irq(const struct device *dev, void *context)
 			link->stats.errors++;
 		} else {
 			link->stats.rx += sent;
+			if (current == INTERNAL && sent > 0) {
+				kick(link);
+			}
 		}
 		if (ring_buf_is_empty(&io->to_host) || sent <= 0) {
 			uart_irq_tx_disable(dev);

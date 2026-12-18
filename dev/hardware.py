@@ -188,15 +188,18 @@ def identify(console):
     return status
 
 
-def exchange(path, index, baud, count):
+def exchange(path, index, baud, count, read_delay=0):
     payload = bytes((n * 37 + index * 83) % 256 for n in range(count))
-    with connect(path, baud) as uart:
+    with connect(path, baud) as uart, ThreadPoolExecutor(max_workers=1) as writer:
         time.sleep(0.15)
-        uart.write(payload)
+        uart.write_timeout = 3 + read_delay + count * 12 / baud
+        deadline = time.monotonic() + uart.write_timeout
+        sent = writer.submit(uart.write, payload)
+        time.sleep(read_delay)
         result = bytearray()
-        deadline = time.monotonic() + 3 + count * 12 / baud
         while len(result) < count and time.monotonic() < deadline:
             result.extend(uart.read(count - len(result)))
+        require(sent.result() == count, f"UART{index}: short host write")
         require(result == payload, f"UART{index} at {baud}: mismatch ({len(result)}/{count} bytes)")
         require(not uart.read(1), f"UART{index}: extra bytes")
     print(f"UART{index} {baud} baud: {count} bytes matched", flush=True)
@@ -228,13 +231,16 @@ def exercise(paths, wired):
         try:
             command(console, "loopback on", "Mode change failed")
             with ThreadPoolExecutor(max_workers=2) as pool:
-                for rates, count in [
-                    ((9600, 38400), 512),
-                    ((115200, 115200), 8192),
-                    ((230400, 115200), 4096),
+                total = 0
+                for rates, count, delay in [
+                    ((9600, 38400), 512, 0),
+                    ((115200, 115200), 65536, 0),
+                    ((230400, 115200), 4096, 0),
+                    ((115200, 115200), 16384, 1.6),
                 ]:
+                    total += count
                     tasks = [
-                        pool.submit(exchange, paths[i + 1], i, rate, count)
+                        pool.submit(exchange, paths[i + 1], i, rate, count, delay)
                         for i, rate in enumerate(rates)
                     ]
                     for task in tasks:
@@ -248,7 +254,7 @@ def exercise(paths, wired):
                 )
                 uarts[0].dtr = True
                 command(console, "status", "UART0 dtr=1 active=1")
-            stats = command(console, "stats", "UART0 tx=12800 rx=12800", "UART1 tx=12800 rx=12800")
+            stats = command(console, "stats", *(f"UART{i} tx={total} rx={total}" for i in range(2)))
             print(stats.strip(), flush=True)
             require(
                 stats.count("overflow=0 framing=0 errors=0 rejected=0") == 2,
