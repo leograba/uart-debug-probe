@@ -1,0 +1,114 @@
+# tznprobe 3 host qualification
+
+Host version 3.0.0 targets firmware 2.0.x. Firmware 2.0.1 changes the
+product and status labels. Discovery still accepts 2.0.0 and the existing
+four endpoint keys. The USB IDs, interface numbers, loopback payload,
+pairing frame and wire protocol stay unchanged.
+
+## Boundaries
+
+- `tznprobe-protocol` frames the USB provisioning command and parses
+  fragmented Telnet data. `tznprobe-transport` enumerates USB interfaces
+  and opens serial or TLS-PSK sessions. It rechecks cached USB mappings
+  before use. OpenSSL is built from the locked vendored source.
+- `tznprobe-core` owns profiles, transport choice, leases, local monitors
+  and the loopback RFC 2217 server. A writer picks one transport at open.
+  Disconnects end that session. Never replay writes across a reconnect.
+  USB monitors subscribe to a local writer. Wi-Fi monitors use their own
+  key and cannot set the writer's framing.
+- `tznprobe-virtual` starts a detached instance of the calling executable.
+  It owns a PTY or opens the bridge end of a user-provisioned Windows COM
+  pair. The worker reserves the UART even with no reader. Local buffer
+  overflow can lose bytes. The attachment reports drops via session status.
+  Configure framing at attachment time. Use RFC 2217 for live line changes.
+- `tznprobe-cli` and `tznprobe-gui` call the same core. The desktop uses
+  egui, vt100 and bounded queues. Neither executable needs Python or a
+  permanently running system service. `./probe` remains the Linux firmware
+  and bench harness.
+
+Keep `TZNPROBE_HOME` absolute, local and private. Preserve pending keys
+after an interrupted pairing. Avoid logging profile data or session
+tokens. The RFC listener accepts one client at a time and trusts local
+processes. An idle listener has no UART lease. Stop it in its owning app.
+See [firmware constraints](wireless.md) for the dual-USB Wi-Fi stall.
+
+## Repeatable checks
+
+On Ubuntu 24.04 install a Rust toolchain matching
+[release.yml](../.github/workflows/release.yml), the firmware prerequisites
+in the [README](../README.md) and these additional build and test tools.
+
+```sh
+sudo apt-get install libudev-dev libxkbcommon-dev libgl1-mesa-dri pkg-config perl xvfb xauth gensio-bin picocom tio minicom
+./probe setup
+./probe check
+cargo fmt --all --check
+cargo clippy --workspace --locked --all-targets -- -D warnings
+cargo test --workspace --locked
+cargo build --release --workspace --locked
+xvfb-run -a target/release/tznprobe-gui --smoke-test
+.probe/bootstrap/bin/uv pip install --python .probe/runtime/bin/python --target .probe/interop --require-hashes -r dev/interop.lock
+export PATH="$PWD/target/release:$PATH" PYTHONPATH="$PWD/.probe/interop"
+.probe/runtime/bin/python dev/client_check.py
+```
+
+The synthetic suite runs the firmware C parser on a local TLS connection
+using temporary keys and port 4000. Physical mode additionally needs
+explicit hardware authorization, both UARTs disconnected, an idle
+identified board and a matching paired profile. Read [hardware.md](hardware.md)
+first. Add `--profile ALIAS --port USB_TOPOLOGY --via usb` or `--via wifi`
+to the final command. It switches both UARTs to internal loopback and
+restores live forwarding. Never run physical mode in CI.
+
+## Publication
+
+1. Update the workspace version, refresh Cargo.lock, complete the guide
+   and run the checks above. Use the Actions manual rehearsal to test
+   the five native runner targets and assemble ten archives without
+   publication. It previews the guide with an RC tag. Stable validation
+   also requires labgrid on the cover and coverage of the supported clients,
+   platforms and attachment command.
+2. After review and explicit authorization, a pushed `vX.Y.Z` tag on main
+   history runs release.yml. The version must match Cargo.toml. Suffixes
+   `-alpha.N`, `-beta.N` and `-rc.N` produce prereleases for positive N.
+   Host builds target Ubuntu 24.04 x86-64 and ARM64, macOS Intel and
+   Apple silicon, and Windows x86-64. Packages include third-party notices.
+   UF2 files stay local pending USB allocation and redistribution review.
+3. Assembly checks the exact asset set, manifest, hashes and generated
+   site. The publisher checks the tag, attests artifacts and uploads into
+   a draft before publishing. A rerun can resume a draft. The workflow
+   refuses to overwrite an already published release.
+4. On completion, pages.yml runs on main for the Pages environment. It
+   checks out the latest stable tag, verifies its assets and revision,
+   redraws illustrations and builds the versioned download links. A
+   failed deployment can be retried manually from main. Publication and
+   Pages are separate jobs. Check both results.
+
+The default macOS signature is ad hoc and Windows binaries are unsigned.
+For provisioned builders, dev/release.py recognizes `TZNPROBE_SIGN_IDENTITY`,
+`TZNPROBE_NOTARY_PROFILE` and `TZNPROBE_CERT_SHA1`. No signing credentials
+or notarization service are configured here.
+
+## Local evidence and limits
+
+- [x] Linux x86-64 Rust tests, format and Clippy. Windows GNU target
+  type checking and Clippy included both applications. Windows MSVC,
+  interactive console, a real COM pair, macOS and Linux ARM64 still
+  need their native checks. Hosted publication was not exercised.
+- [x] Synthetic TLS and physical Pico W 2.0.0 internal loopback via USB
+  and Wi-Fi. pySerial 3.5 and labgrid 26.1 exchanged binary data. Miniterm
+  and gensio echoed text. The native terminal, monitor, writer exclusion,
+  virtual port reopen, picocom, tio, Minicom and detach passed on both links.
+- [x] Extracted Linux archives passed GUI startup and synthetic client
+  tests. Desktop input under Xvfb reached USB UART0 and Wi-Fi UART1 on
+  the board with matching transmit and receive counters. No external
+  target, new pairing, flash or firmware 2.0.1 hardware test.
+- [x] Release fixtures test version rejection, unexpected files, checksums,
+  guide gating and generated links. A documentation specialist still
+  needs to update the guide before the first stable tag.
+- [x] Claude Fable 5.2 reviewed the shared core twice and the apps and
+  release workflow twice. Corrections include monitor isolation, lease
+  locking and stale records, recovery keys, Windows console handling and
+  GUI dependencies, split-pane focus, bounded smoke tests, verification
+  before attestation and deployment via the default branch. Further
+  verification used local builds and tests.

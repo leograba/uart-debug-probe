@@ -1,8 +1,14 @@
-# UART Debug Probe
+# tznprobe
 
 Turn one Raspberry Pi Pico W (RP2040) into two independent UART bridges
 and a USB management console. Use USB, Wi-Fi or one of each. Watch either
 target with a separate read-only connection. The console can stay closed.
+
+The Rust workspace builds the **tznprobe** CLI and **tznprobe-gui** desktop
+app for Linux, macOS and Windows. They share profiles, virtual serial ports
+and a local RFC 2217 endpoint tested with labgrid, pySerial, Miniterm and
+gensio. See [host development and release checks](docs-dev/tznprobe.md).
+The Linux-only `./probe` and browser terminal below are developer tools.
 
 Read the illustrated [user guide](https://leograba.github.io/uart-debug-probe/)
 for wiring, terminals, Wi-Fi and troubleshooting.
@@ -21,7 +27,7 @@ only. Its onboard LED is wired to the CYW43439. The probe initializes the
 AIROC driver for GPIO access. Wi-Fi joins only after USB pairing.
 Bluetooth stays off.
 
-## Build from a fresh clone
+## Build firmware from a fresh clone
 
 On Ubuntu 24.04 x86-64, install the host prerequisites once.
 
@@ -89,7 +95,7 @@ the pattern. By default live forwarding and `selftest` leave the LED off.
 Close other terminals before using
 `./probe bootsel --port "$PORT"` or `./probe test-hardware --port "$PORT"`.
 
-## Wireless use
+## Wireless development
 
 **Known hardware issue.** Heavy dual USB traffic can stall Wi-Fi and the
 onboard LED while USB keeps working. Check `wifi status` on the USB console.
@@ -147,16 +153,15 @@ for role-specific keys, different computers, rotation and recovery.
 | `./probe clean` | Delete only generated `out/` contents, preserving installed tools |
 | `./probe lock` | Resolve fresh Python pins after setup. Review the diff, rerun setup and check |
 
-The former `scripts/*.sh` and standalone serial tests have been replaced by
-`./probe`. Firmware verification runs only through **Actions → Verify Pico W → Run workflow**.
-It verifies the normal UF2 checksum. To keep the embedded vendor firmware
-out of shared artifacts, build the installable files locally. A push does
-not start a build or release. A push to `main` that changes `user-docs/`
-republishes the user guide and nothing else.
+Run **Actions → Verify Pico W** for a firmware-only check. The **tznprobe release**
+workflow also verifies firmware and runs native host builds. Manual runs
+rehearse packaging. Only a qualifying version tag on main history can
+publish host archives. Build UF2 images locally to keep the embedded vendor
+firmware out of shared artifacts.
 
 The [user guide](https://leograba.github.io/uart-debug-probe/) is published from
-[`user-docs/`](user-docs/README.md). It covers wiring, terminals, Wi-Fi pairing and
-sessions, the console, the LED and troubleshooting. Preview changes with
+[`user-docs/`](user-docs/README.md) at the latest stable release tag. Pages
+regenerates illustrations and download links from that version. Preview source pages with
 `python3 -m http.server --directory user-docs`. Developer notes are in `docs-dev/`.
 
 Read [AGENTS.md](AGENTS.md), [firmware contracts](docs-dev/architecture.md),

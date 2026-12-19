@@ -1,6 +1,7 @@
-# Working on UART Debug Probe
+# Working on tznprobe
 
-This is a single-board Zephyr application for the RP2040 Pico W. Read the
+This repository contains a Zephyr application for the RP2040 Pico W and
+the native Rust CLI and desktop apps. Read the
 [quick start](README.md) and [firmware contracts](docs-dev/architecture.md)
 before changing the data path. Keep ordinary edits small. For cross-cutting
 changes, record a short checklist with the intended behavior, risks, and tests.
@@ -8,6 +9,14 @@ Update it as evidence comes in.
 
 ## Development loop
 
+- For host work read [host qualification](docs-dev/tznprobe.md). Keep
+  transport selection, profiles and session rules shared between apps.
+  Run `cargo fmt --all --check`, `cargo clippy --workspace --locked --all-targets -- -D warnings`,
+  `cargo test --workspace --locked` and the synthetic client checks.
+  Keep the Linux developer tooling separate from release binaries.
+- Use the manual release rehearsal for CI qualification when authorized.
+  Pushing a version tag publishes binaries and can deploy Pages. Never
+  create or push release tags without an explicit release request.
 - Run commands from this checkout. Use `./probe doctor`, then `./probe setup`
   to provision the isolated dependencies. Do not update a parent west workspace.
 - Start with a failing regression test for a bug. Use `./probe test` for host
