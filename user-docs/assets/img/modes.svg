@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 274" width="960" height="274"><style>
-:root{--bg:#fff;--panel:#f3f5f8;--line:#cfd6e0;--ink:#1b2330;--muted:#5d6877;
---pcb:#1f7a4d;--pcb2:#17603c;--pad:#d8a23a;--hole:#5b4a1e;--chip:#22272e;
---metal:#b9c0c9;--metal2:#8d96a1;--tgt:#34487a;--tgt2:#263760;
---tx:#e8590c;--rx:#1971c2;--gnd:#495057;--usb:#2b3340;--accent:#0c8f6b;
---ok:#2b8a3e;--bad:#d6336c;--jump:#7048e8;--led:#5c940d;--glow:#d8f5a2;--term:#11161d;--termink:#d7dee8}
-@media (prefers-color-scheme:dark){:root{--bg:#161b22;--panel:#1e2530;
---line:#394352;--ink:#e6eaf0;--muted:#9aa5b4;--pcb:#23875a;--pcb2:#1b6c47;
---chip:#0d1014;--metal:#aab2bd;--metal2:#7c8591;--tgt:#3d5490;--tgt2:#2c3f70;
---tx:#ff922b;--rx:#4dabf7;--gnd:#adb5bd;--usb:#8793a3;--accent:#38d9a9;
---ok:#51cf66;--bad:#f783ac;--jump:#9775fa;--led:#a9e34b;--term:#0b0e13}}
-text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+:root{--bg:#fff;--panel:#f2f2f2;--line:#ccc;--ink:#191919;--muted:#666;
+--pcb:#1a7749;--pcb2:#085c36;--pad:#daa500;--hole:#533d00;--chip:#262626;
+--metal:#b3b3b3;--metal2:#808080;--tgt:#01396a;--tgt2:#001f3f;
+--tx:#a85800;--rx:#007b6e;--gnd:#4d4d4d;--usb:#333;--accent:#0173cb;
+--ok:#1a7749;--bad:#cc3234;--jump:#754ad4;--led:#2c925e;--glow:#c7f1d5;--term:#191919;--termink:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#262626;
+--line:#4d4d4d;--ink:#f2f2f2;--muted:#b3b3b3;--pcb:#1a7749;--pcb2:#085c36;
+--chip:#0d0d0d;--metal:#999;--metal2:#666;--tgt:#015599;--tgt2:#01396a;
+--tx:#ff9e4f;--rx:#58c6b6;--gnd:#b3b3b3;--usb:#999;--accent:#4dacff;
+--ok:#50cc89;--bad:#fa6c65;--jump:#9e7dfd;--led:#50cc89;--term:#0d0d0d}}
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
 fill:var(--ink);font-size:14px}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
 .b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
 .muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
 .bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
 .pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
 .chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
-.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f1f3f5;stroke:#868e96}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f2f2f2;stroke:#808080}
 .wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
 .thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

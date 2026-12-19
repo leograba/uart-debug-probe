@@ -2,7 +2,9 @@
 
 A static site for people who use the probe. Developer notes are in
 [`docs-dev/`](../docs-dev/). There is no build step and no dependency. The
-pages work from the file system, from any static host and offline.
+pages work from the file system, from any static host and offline. The only
+external request is for the Inter and Roboto Mono fonts. Without them the
+system fonts apply.
 
 ```sh
 python3 -m http.server --directory user-docs 8000   # then open http://localhost:8000
@@ -26,6 +28,11 @@ python3 -m http.server --directory user-docs 8000   # then open http://localhost
 - To change a figure, edit `tools/illustrations.py` and regenerate. Check
   the result in light and dark mode. Colors follow `prefers-color-scheme`,
   and `assets/site.css` uses the same palette.
+- The look follows Leo's Unofficial Torizon Design System. In
+  `assets/site.css`, style with its semantic tokens (`--color-text-*`,
+  `--color-bg-*`, `--color-status-*`), not raw colors. Figures may use the
+  ramps directly. Use sentence case, and do not add the Torizon logo: the
+  probe is not a Torizon product.
 
 ```sh
 python3 user-docs/tools/illustrations.py
