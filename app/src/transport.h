@@ -14,6 +14,7 @@ struct transport {
 	uint32_t discarded;
 	bool remote;
 	bool dtr;
+	bool usb_denied;
 	bool active;
 	bool throttled;
 };

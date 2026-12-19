@@ -17,7 +17,7 @@ struct link {
 	struct transport io;
 	struct ring_buf monitor;
 	uint8_t copy[1024];
-	bool observing, usb_denied;
+	bool observing;
 	uint32_t drops;
 	struct uart_config line;
 	struct counters stats;
@@ -92,7 +92,7 @@ static void physical_irq(const struct device *dev, void *context)
 	struct link *link = context;
 	uart_hw_t *hw = link->hw;
 	ARG_UNUSED(dev);
-	if (!link->io.active) {
+	if (!link->io.active && !link->observing) {
 		return;
 	}
 	uint8_t bytes[32];
@@ -105,11 +105,13 @@ static void physical_irq(const struct device *dev, void *context)
 		bytes[n++] = (uint8_t)word;
 	}
 	if (n) {
-		link->stats.overflow += n - ring_buf_put(&link->io.to_host, bytes, n);
+		if (link->io.active) {
+			link->stats.overflow += n - ring_buf_put(&link->io.to_host, bytes, n);
+		}
 		if (link->observing) {
 			link->drops += n - ring_buf_put(&link->monitor, bytes, n);
 		}
-		if (!link->io.remote) {
+		if (link->io.active && !link->io.remote) {
 			uart_irq_tx_enable(link->cdc);
 		}
 	}
@@ -177,20 +179,31 @@ static void stop(struct link *link)
 	flush_rx(link->hw);
 }
 
+static void listen_only(struct link *link)
+{
+	if (link->observing && !link->io.active) {
+		flush_rx(link->hw);
+		uart_irq_rx_enable(link->uart);
+	}
+}
+
 static int apply(struct link *link, bool force)
 {
 	struct uart_config cfg;
-	bool live = current != EXTERNAL && (link->io.remote || (link->io.dtr && !link->usb_denied));
+	bool live =
+		current != EXTERNAL && (link->io.remote || (link->io.dtr && !link->io.usb_denied));
 	if (current == EXTERNAL) {
 		cfg = diagnostic;
 	} else if (!live) {
 		stop(link);
 		link->hw->cr &= ~UART_UARTCR_LBE_BITS;
+		listen_only(link);
 		return 0;
 	} else if (link->io.remote) {
 		cfg = link->line;
 	} else if (uart_config_get(link->cdc, &cfg) || !valid_line(&cfg)) {
 		stop(link);
+		listen_only(link);
 		link->stats.rejected++;
 		return -EINVAL;
 	}
@@ -200,6 +213,7 @@ static int apply(struct link *link, bool force)
 	stop(link);
 	int err = uart_configure(link->uart, &cfg);
 	if (err) {
+		listen_only(link);
 		link->stats.rejected++;
 		return err;
 	}
@@ -254,7 +268,6 @@ void bridge_line_changed(const struct device *cdc, bool control)
 		if (control) {
 			uint32_t dtr = 0;
 			bool open = !uart_line_ctrl_get(cdc, UART_LINE_CTRL_DTR, &dtr) && dtr;
-			link->usb_denied = open && (link->io.remote || link->usb_denied);
 			link->stats.sessions += transport_dtr(&link->io, open);
 		}
 		if (current != EXTERNAL && !link->io.remote) {
@@ -277,7 +290,6 @@ void bridge_disconnect(void)
 			bridge_release(i, false);
 			bridge_release(i, true);
 		}
-		links[i].usb_denied = false;
 		(void)transport_dtr(&links[i].io, false);
 		if (!links[i].io.remote) {
 			(void)apply(&links[i], true);
@@ -400,6 +412,7 @@ int bridge_acquire(unsigned int index, bool observer)
 		if (observer && !link->observing) {
 			ring_buf_reset(&link->monitor);
 			link->observing = true;
+			listen_only(link);
 			rc = 0;
 		} else if (!observer && transport_claim(&link->io)) {
 			link->line = diagnostic;
@@ -420,13 +433,16 @@ void bridge_release(unsigned int index, bool observer)
 	struct link *link = &links[index];
 	unsigned int key = irq_lock();
 	if (observer) {
+		if (link->observing && !link->io.active) {
+			uart_irq_rx_disable(link->uart);
+		}
 		link->observing = false;
 		ring_buf_reset(&link->monitor);
 	} else if (link->io.remote) {
 		stop(link);
 		link->io.remote = false;
 		link->hw->cr &= ~UART_UARTCR_LBE_BITS;
-		/* A competing USB open must explicitly reopen after a busy result. */
+		listen_only(link);
 	}
 	irq_unlock(key);
 }

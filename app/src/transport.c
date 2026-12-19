@@ -9,7 +9,7 @@ void transport_init(struct transport *t)
 
 bool transport_claim(struct transport *t)
 {
-	if (t->dtr || t->remote || t->active) {
+	if ((t->dtr && !t->usb_denied) || t->remote || t->active) {
 		return false;
 	}
 	t->remote = true;
@@ -19,6 +19,8 @@ bool transport_claim(struct transport *t)
 bool transport_dtr(struct transport *t, bool open)
 {
 	bool started = open && !t->dtr && !t->remote;
+	/* A busy USB open must close and reopen to claim the UART. */
+	t->usb_denied = open && (t->remote || t->usb_denied);
 	t->dtr = open;
 	if (!open && !t->remote) {
 		transport_stop(t);

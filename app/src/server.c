@@ -96,18 +96,25 @@ static void accept_client(struct endpoint *ep)
 		return;
 	}
 	int yes = 1;
+	if (ep->client.fd >= 0 && !ep->client.claimed) {
+		drop(ep - endpoints);
+	}
 	if (ep->client.fd >= 0 || zsock_fcntl(fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK) ||
 	    zsock_setsockopt(fd, ZSOCK_SOL_SOCKET, ZSOCK_SO_KEEPALIVE, &yes, sizeof(yes))) {
 		zsock_close(fd);
 		return;
 	}
 	ep->client.fd = fd;
-	ep->client.deadline = k_uptime_get() + 10000;
+	ep->client.deadline = k_uptime_get() + 4000;
 }
 
 static uint32_t query(unsigned int port, uint8_t cmd, uint32_t value)
 {
-	ARG_UNUSED(value);
+	/* An observer only has a virtual line. Accept pySerial's open-time
+	 * defaults without changing the writer. Queries report hardware. */
+	if (value) {
+		return value;
+	}
 	struct uart_config line = bridge_snapshot(port, false).line;
 	switch (cmd) {
 	case BAUD:

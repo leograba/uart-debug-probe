@@ -164,3 +164,20 @@ ZTEST(transport, test_wireless_claim_survives_usb_dtr_changes)
 	transport_dtr(&b, false);
 	zassert_true(transport_claim(&b));
 }
+
+ZTEST(transport, test_denied_usb_open_cannot_lock_out_next_writer)
+{
+	zassert_true(transport_claim(&a));
+	zassert_false(transport_dtr(&a, true));
+	zassert_true(a.usb_denied);
+	transport_stop(&a);
+	a.remote = false;
+	zassert_true(transport_claim(&a));
+	a.remote = false;
+	zassert_false(transport_dtr(&a, true));
+	zassert_true(a.usb_denied);
+	transport_dtr(&a, false);
+	zassert_true(transport_dtr(&a, true));
+	zassert_false(a.usb_denied);
+	zassert_false(transport_claim(&a));
+}

@@ -93,14 +93,10 @@ static void network(void *a, void *b, void *c)
 	ARG_UNUSED(a);
 	ARG_UNUSED(b);
 	ARG_UNUSED(c);
-	int rc = pairing_load(&station);
-	if (rc == -ENOENT) {
-		publish(UNPAIRED, 0, NULL);
-		return;
-	}
+	int rc;
 	struct net_if *iface = net_if_get_wifi_sta();
-	if (rc || !iface || server_credentials(&station)) {
-		publish(FAULT, rc ? rc : -ENODEV, NULL);
+	if (!iface || server_credentials(&station)) {
+		publish(FAULT, -ENODEV, NULL);
 		return;
 	}
 	while (true) {
@@ -130,7 +126,15 @@ K_THREAD_DEFINE(wifi_worker, 7168, network, NULL, NULL, NULL, 6, 0, SYS_FOREVER_
 
 void wireless_start(void)
 {
-	k_thread_start(wifi_worker);
+	/* Finish flash writes before a host can start forwarding. */
+	int rc = pairing_load(&station);
+	if (rc == -ENOENT) {
+		publish(UNPAIRED, 0, NULL);
+	} else if (rc) {
+		publish(FAULT, rc, NULL);
+	} else {
+		k_thread_start(wifi_worker);
+	}
 }
 
 static int wifi_cmd(const struct shell *sh, size_t argc, char **argv)

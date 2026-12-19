@@ -33,6 +33,7 @@ int main(void)
 {
 	int err = bridge_init();
 	if (!err) {
+		wireless_start();
 		err = probe_usb_start();
 	}
 	if (err) {
@@ -43,6 +44,5 @@ int main(void)
 	if (!IS_ENABLED(CONFIG_PROBE_GUARDED)) {
 		k_timer_stop(&recovery);
 	}
-	wireless_start();
 	return 0;
 }
