@@ -105,15 +105,38 @@ quality or sustained throughput from an unthrottled target.
   was 253,648 of 270,336 bytes. The final single-use browser relay also
   passed Chrome against the native C echo adapter over TLS. The health
   threshold, exclusion and restart budget have native tests.
-- [ ] Revalidate both images at `a1cce0bce1ec` on hardware. Confirm the
-  additional guarded watchdog, radio checks and recovery behavior.
-  Validate with independent power and a wired peer when available.
+- [x] Fixed a false watchdog trip on UF2 upload. The first guarded
+  `a1cce0bce1ec` upload returned immediately to ROM. With the reset
+  marker, a temporary build that stopped feeding the watchdog at nine
+  seconds reached the console and then entered ROM at about 16 seconds.
+  The delivered build feeds the watchdog continuously.
+- [x] At `ce3c583f87b6`, both checkouts again passed 54 host tests and
+  18 native cases and produced identical images. Guarded firmware
+  returned to BOOTSEL both on command and at the 60-second timeout.
+  The guarded USB and wireless suites passed on separate boots after
+  the early stress failure described below.
+- [x] Normal `ce3c583f87b6` passed both suites on the same boot.
+  Each UART matched 86,528 USB bytes and 65,536 concurrent wireless
+  bytes with zero overflow, framing or UART errors. LED pattern restart,
+  both monitors, input rejection, forced handoff and simultaneous USB
+  and wireless writers passed. The optional Wi-Fi LED registered a pulse.
+  USB echoed 3,840 bytes during a 3.45-second Wi-Fi reconnect. Headless
+  Chrome connected to the paired probe, echoed 17 bytes and reconnected.
+  The final check used live mode with both UARTs released.
+- [ ] Test a wired peer and independent power when available. The
+  standalone restart budget has native coverage only. The passing
+  bench runs do not establish long-term radio reliability.
 
 ### Open hardware issue
 
-On earlier builds the station sometimes retained an address but stopped
-receiving during dual USB stress. LED writes then timed out or returned
-`-EIO`. USB remained usable on those runs. Similar behavior is reported
+During some dual USB stress runs the station retained an address but
+stopped receiving. LED writes then timed out or returned `-EIO`. USB
+remained usable. On guarded `ce3c583f87b6` a run starting five seconds
+after boot matched all UART bytes but failed the LED test. The first
+failed radio check appeared while the station still reported online.
+The guarded and normal runs starting around 18 seconds passed. The
+timing difference does not establish a cause or a workaround.
+Similar behavior is reported
 in [Zephyr #126283](https://github.com/zephyrproject-rtos/zephyr/issues/126283)
 on a different board with the same radio. No common root cause has been
 confirmed. Polling the wrong wake level, lowering the clock to 5 MHz and
@@ -125,7 +148,7 @@ A wake check alone cannot recover a silent chip.
 A temporary guarded diagnostic that masked selected interrupts during
 SPI stopped responding during USB stress. Its software timer did not
 produce an observable BOOTSEL return. That experiment is excluded from
-the branch. A physical BOOTSEL reconnect is needed before final board
-validation. The new hardware watchdog and radio health changes came after
-the two review passes. Their verification so far is offline only. Keep
+the branch. A physical BOOTSEL reconnect restored the board before the
+final checks. The hardware watchdog and radio health changes came after
+the two review passes and were checked locally as described above. Keep
 physical recovery available and follow the [hardware procedure](hardware.md).
