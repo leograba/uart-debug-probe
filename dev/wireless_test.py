@@ -54,6 +54,11 @@ async def exercise(console, paths, urls):
             observed = await asyncio.to_thread(monitor.read, 256)
             hw.require(observed == bytes(i * 37 % 256 for i in range(256)), "Observer mismatch")
             print("Read-only monitor matched the writer at 57600 baud")
+            await asyncio.to_thread(monitor.write, b"denied")
+            await asyncio.sleep(0.3)
+            hw.command(console, "sessions", "UART0 owner=wifi monitor=0")
+            await asyncio.to_thread(exchange, a, 0, 256)
+            print("Monitor input closed only the monitor and injected no data")
             hw.command(console, "sessions close 0", "UART0 owner=none monitor=0")
             await asyncio.sleep(0.2)
             with hw.connect(paths[1]) as local:

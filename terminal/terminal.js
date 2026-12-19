@@ -30,7 +30,7 @@ function connect() {
       writable = !info.monitor;
       term.options.disableStdin = !writable;
       byId("port").textContent = "UART" + info.uart;
-      byId("mode").textContent = info.baud + " baud · 8N1 · " + (writable ? "Read / write" : "Read only");
+      byId("mode").textContent = writable ? info.baud + " baud · 8N1 · Read / write" : "Read only · Follows UART settings";
       byId("hint").textContent = "RFC 2217 over TLS · Last 4 MiB logged";
       state.textContent = "Connected";
       state.dataset.live = "true";
