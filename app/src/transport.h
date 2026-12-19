@@ -12,6 +12,7 @@ struct transport {
 	uint8_t tx[QUEUE_BYTES];
 	uint8_t rx[QUEUE_BYTES];
 	uint32_t discarded;
+	bool remote;
 	bool dtr;
 	bool active;
 	bool throttled;
@@ -19,6 +20,7 @@ struct transport {
 
 void transport_init(struct transport *t);
 bool transport_dtr(struct transport *t, bool open);
+bool transport_claim(struct transport *t);
 bool transport_resume(struct transport *t);
 void transport_stop(struct transport *t);
 bool valid_line(const struct uart_config *cfg);

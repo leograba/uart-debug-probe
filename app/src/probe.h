@@ -21,10 +21,18 @@ struct counters {
 struct snapshot {
 	struct counters stats;
 	struct uart_config line;
-	bool dtr, active;
+	bool dtr, active, remote, observing;
+	uint32_t observer_drops;
 	enum probe_mode mode;
 };
 
 struct snapshot bridge_snapshot(unsigned int index, bool reset);
 int bridge_mode(enum probe_mode mode);
 int bridge_exchange(unsigned int index);
+
+int bridge_acquire(unsigned int index, bool observer);
+void bridge_release(unsigned int index, bool observer);
+bool bridge_owned(unsigned int index, bool observer);
+int bridge_write(unsigned int index, const uint8_t *bytes, size_t len);
+int bridge_read(unsigned int index, bool observer, uint8_t *bytes, size_t len);
+uint32_t bridge_control(unsigned int index, uint8_t command, uint32_t value);

@@ -148,3 +148,19 @@ ZTEST(transport, test_framing)
 	zassert_false(valid_line(&cfg));
 }
 ZTEST_SUITE(transport, NULL, NULL, reset, NULL, NULL);
+
+ZTEST(transport, test_wireless_claim_survives_usb_dtr_changes)
+{
+	zassert_true(transport_claim(&a));
+	zassert_false(transport_claim(&a));
+	a.active = true;
+	ring_buf_put(&a.to_host, payload, 23);
+	zassert_false(transport_dtr(&a, true));
+	transport_dtr(&a, false);
+	zassert_true(a.active && a.remote);
+	zassert_equal(ring_buf_size_get(&a.to_host), 23);
+	zassert_true(transport_dtr(&b, true));
+	zassert_false(transport_claim(&b));
+	transport_dtr(&b, false);
+	zassert_true(transport_claim(&b));
+}

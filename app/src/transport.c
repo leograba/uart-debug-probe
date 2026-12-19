@@ -7,11 +7,20 @@ void transport_init(struct transport *t)
 	ring_buf_init(&t->to_host, sizeof(t->rx), t->rx);
 }
 
+bool transport_claim(struct transport *t)
+{
+	if (t->dtr || t->remote || t->active) {
+		return false;
+	}
+	t->remote = true;
+	return true;
+}
+
 bool transport_dtr(struct transport *t, bool open)
 {
-	bool started = open && !t->dtr;
+	bool started = open && !t->dtr && !t->remote;
 	t->dtr = open;
-	if (!open) {
+	if (!open && !t->remote) {
 		transport_stop(t);
 	}
 	return started;
