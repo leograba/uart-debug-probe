@@ -1,0 +1,19 @@
+[package]
+name = "tznprobe-gui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tznprobe-core.workspace = true
+tznprobe-virtual.workspace = true
+tznprobe-transport.workspace = true
+vt100 = "0.16"
+rfd = "0.15"
+
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.33", default-features = false, features = ["wgpu", "default_fonts"] }
+wgpu = { version = "27", default-features = false, features = ["dx12", "wgsl"] }
+
+[target.'cfg(not(windows))'.dependencies]
+eframe = { version = "0.33", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }

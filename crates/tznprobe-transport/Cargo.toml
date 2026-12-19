@@ -1,0 +1,11 @@
+[package]
+name = "tznprobe-transport"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serialport.workspace = true
+openssl.workspace = true
+tznprobe-protocol.workspace = true
+serde.workspace = true

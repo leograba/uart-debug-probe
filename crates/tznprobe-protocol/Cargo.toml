@@ -1,0 +1,8 @@
+[package]
+name = "tznprobe-protocol"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+crc32fast.workspace = true

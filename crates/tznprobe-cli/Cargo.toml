@@ -1,0 +1,22 @@
+[package]
+name = "tznprobe-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "tznprobe"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+tznprobe-core.workspace = true
+tznprobe-virtual.workspace = true
+tznprobe-transport.workspace = true
+rpassword = "7"
+crossterm = "0.29"
+ctrlc = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_Foundation"] }
