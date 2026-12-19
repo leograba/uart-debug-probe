@@ -9,3 +9,4 @@ cmake
 ninja
 pyserial
 uv
+websockets
