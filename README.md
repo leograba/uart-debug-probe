@@ -25,7 +25,7 @@ On Ubuntu 24.04 x86-64, install the host prerequisites once.
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential git curl ca-certificates xz-utils python3-venv
-git clone --branch wireless-probe https://github.com/leograba/uart-debug-probe.git
+git clone https://github.com/leograba/uart-debug-probe.git
 cd uart-debug-probe
 ./probe doctor
 ./probe setup
