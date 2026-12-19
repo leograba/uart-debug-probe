@@ -43,5 +43,6 @@ int main(void)
 	if (!IS_ENABLED(CONFIG_PROBE_GUARDED)) {
 		k_timer_stop(&recovery);
 	}
+	wireless_start();
 	return 0;
 }

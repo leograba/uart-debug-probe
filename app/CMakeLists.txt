@@ -17,3 +17,4 @@ target_sources(app PRIVATE src/pairing.c)
 target_include_directories(app PRIVATE
   ${ZEPHYR_TF_PSA_CRYPTO_MODULE_DIR}/drivers/builtin/include)
 target_sources(app PRIVATE src/rfc2217.c)
+target_sources(app PRIVATE src/server.c src/wireless.c)

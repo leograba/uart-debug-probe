@@ -2,6 +2,7 @@
 #include <zephyr/drivers/uart.h>
 
 int probe_usb_start(void);
+void wireless_start(void);
 int bridge_init(void);
 void bridge_line_changed(const struct device *cdc, bool control);
 void bridge_disconnect(void);

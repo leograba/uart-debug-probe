@@ -20,6 +20,7 @@ static struct nvs_fs store = {
 };
 static mbedtls_hmac_drbg_context rng;
 static atomic_t seeded;
+static K_MUTEX_DEFINE(random_lock);
 
 static int random_bytes(const struct device *dev, uint8_t *data, uint16_t len)
 {
@@ -27,7 +28,12 @@ static int random_bytes(const struct device *dev, uint8_t *data, uint16_t len)
 	if (!atomic_get(&seeded) || k_is_in_isr()) {
 		return -EAGAIN;
 	}
-	return mbedtls_hmac_drbg_random(&rng, data, len) ? -EIO : 0;
+	if (k_mutex_lock(&random_lock, K_MSEC(100))) {
+		return -EBUSY;
+	}
+	int result = mbedtls_hmac_drbg_random(&rng, data, len);
+	k_mutex_unlock(&random_lock);
+	return result ? -EIO : 0;
 }
 static DEVICE_API(entropy, paired_rng) = {.get_entropy = random_bytes};
 DEVICE_DT_DEFINE(DT_NODELABEL(probe_rng), NULL, NULL, NULL, NULL, PRE_KERNEL_1,
