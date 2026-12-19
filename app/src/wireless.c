@@ -153,6 +153,7 @@ K_THREAD_DEFINE(wifi_worker, 7168, network, NULL, NULL, NULL, 6, 0, SYS_FOREVER_
 
 void wireless_start(void)
 {
+	radio_wake_start();
 	/* Finish flash writes before a host can start forwarding. */
 	int rc = pairing_load(&station);
 	if (rc == -ENOENT) {
@@ -180,9 +181,9 @@ static int wifi_cmd(const struct shell *sh, size_t argc, char **argv)
 	}
 	if (!strcmp(cmd, "status")) {
 		char text[NET_IPV4_ADDR_LEN];
-		shell_print(sh, "wifi=%s ip=%s host=%s.local rc=%d", names[now],
+		shell_print(sh, "wifi=%s ip=%s host=%s.local rc=%d wakes=%u", names[now],
 			    net_addr_ntop(NET_AF_INET, &addr, text, sizeof(text)),
-			    net_hostname_get(), error);
+			    net_hostname_get(), error, radio_notifications());
 		return 0;
 	}
 	if (!strcmp(cmd, "forget")) {
