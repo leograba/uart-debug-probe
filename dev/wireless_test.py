@@ -49,11 +49,23 @@ async def exercise(console, paths, urls):
             await asyncio.to_thread(setattr, a, "baudrate", 57600)
             hw.command(console, "status", "UART0 dtr=0 active=1 baud=57600")
             monitor = stack.enter_context(await asyncio.to_thread(open_uart, urls[2], 9600))
-            hw.command(console, "sessions", "UART0 owner=wifi monitor=1", "baud=57600")
+            second = stack.enter_context(await asyncio.to_thread(open_uart, urls[3], 9600))
+            hw.command(
+                console,
+                "sessions",
+                "UART0 owner=wifi monitor=1",
+                "UART1 owner=wifi monitor=1",
+                "baud=57600",
+            )
+            await asyncio.to_thread(exchange, b, 1, 256)
+            observed = await asyncio.to_thread(second.read, 256)
+            hw.require(
+                observed == bytes((i * 37 + 83) % 256 for i in range(256)), "UART1 monitor mismatch"
+            )
             await asyncio.to_thread(exchange, a, 0, 256)
             observed = await asyncio.to_thread(monitor.read, 256)
             hw.require(observed == bytes(i * 37 % 256 for i in range(256)), "Observer mismatch")
-            print("Read-only monitor matched the writer at 57600 baud")
+            print("Both monitors matched their writers at 57600 and 115200 baud")
             await asyncio.to_thread(monitor.write, b"denied")
             await asyncio.sleep(0.3)
             hw.command(console, "sessions", "UART0 owner=wifi monitor=0")
@@ -91,7 +103,7 @@ async def run(args):
         hw.require(match, "Wait for wifi=online")
         async with AsyncExitStack() as stack:
             urls = []
-            for n in range(3):
+            for n in range(4):
                 endpoint = SimpleNamespace(
                     host=match[1], keys=args.keys, uart=n % 2, monitor=n >= 2
                 )
