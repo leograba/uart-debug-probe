@@ -48,6 +48,14 @@ Automatic recovery can still fail. If the device stops responding,
 unplug the Pico, hold BOOTSEL, reconnect the same port and release the
 button. Verify the ROM identity again before any further write.
 
+For a watchdog regression check, verify a fresh UF2 upload reaches the
+guarded console and remains there for more than seven seconds. Then
+verify the full timed return. To test expiry on an attended bench, use a
+temporary guarded build that skips `wdt_feed` after nine seconds of uptime.
+Expect the console to appear and BOOTSEL to return around 15–16 seconds
+after boot. Keep interrupts and the 60-second fallback running. Remove
+the temporary change and rebuild both images before continuing.
+
 ```sh
 ./probe flash --guarded --port "$PORT"
 ./probe test-hardware --port "$PORT"

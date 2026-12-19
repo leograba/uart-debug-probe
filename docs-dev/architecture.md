@@ -25,10 +25,11 @@ in the application Kconfig and the host discovery checks together.
    The clock interrupt calls the RP2040 ROM loader after 60 seconds.
    Normal firmware cancels this timer after successful USB startup.
    Guarded builds also arm the hardware watchdog for seven seconds and
-   feed it from a separate one-second clock callback. After watchdog expiry
-   the guarded firmware checks the reset reason and requests ROM entry
-   before starting the radio. This protects against a stopped kernel
-   clock after arming. A live timer cannot detect a hung USB thread.
+   feed it from a separate one-second clock callback. The ROM itself uses
+   a watchdog reset after a UF2 upload. Only a timer reset with the armed
+   marker in watchdog scratch register 1 requests ROM entry before starting
+   the radio. Intentional resets clear that marker. This protects against a stopped
+   kernel clock after arming. A live timer cannot detect a hung USB thread.
    Initialization errors and faults reaching Zephyr's fatal handler
    enter ROM in either image to avoid reboot loops.
 2. USB control messages run synchronously on the USB stack thread. DTR opens

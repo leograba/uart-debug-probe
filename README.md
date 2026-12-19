@@ -88,10 +88,11 @@ Close other terminals before using
 
 ## Wireless use
 
-**Hardware validation is still in progress.** Some stress runs stalled
-the CYW43 while USB continued. Save your work before using this branch
-and keep BOOTSEL accessible. See the [test record](docs-dev/wireless.md)
-for the tested revisions, recovery behavior and limits.
+**Known hardware issue.** Heavy dual USB traffic can stall Wi-Fi and the
+onboard LED while USB keeps working. Check `wifi status` on the USB console.
+If it reports `wifi=stalled`, save your work and use `reboot` on the console.
+This interrupts both UARTs. Keep BOOTSEL accessible and see the
+[test record](docs-dev/wireless.md) for recovery behavior and limits.
 
 USB works out of the box. Wi-Fi is optional. Install the normal image first.
 Pair on a trusted computer over USB for a private 2.4 GHz WPA2 Personal LAN.
