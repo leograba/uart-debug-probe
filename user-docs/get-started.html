@@ -45,9 +45,6 @@
 <div class="note"><span class="ico">i</span><div><strong>Building needs Linux, using the probe does not</strong>
 The firmware is not offered as a download, so one Linux computer has to build and flash it. Afterwards the probe works with the <a href="install.html">tznprobe apps</a> on Linux, macOS and Windows. To build you need Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 7 GiB of free disk space. Everything is installed inside the project folder under <code>.probe/</code>. Nothing is added to your system Python or to any other Zephyr workspace.</div></div>
 
-<div class="note warn"><span class="ico">!</span><div><strong>Setup downloads vendor firmware for the wireless chip</strong>
-The Pico W's LED is wired to its CYW43439 wireless chip, so the probe needs that chip's firmware to drive the LED. <code>./probe setup</code> fetches it and both images embed it. Read the <a href="https://github.com/zephyrproject-rtos/hal_infineon/blob/eae914ed1ad0b54af28191d13da9b8e98fb5cb2b/zephyr/blobs/license.txt">Infineon terms</a> before you run setup. Joining a network requires <a href="wireless.html#pair">USB pairing</a>. Bluetooth stays off.</div></div>
-
 <h2 id="need">What you need</h2>
 <div class="table"><table>
   <thead><tr><th>Item</th><th>Notes</th></tr></thead>
