@@ -1,0 +1,3 @@
+description: Provisioned HMAC-DRBG for paired wireless sessions
+compatible: "probe,paired-rng"
+include: base.yaml

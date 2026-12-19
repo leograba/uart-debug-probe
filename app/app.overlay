@@ -12,6 +12,7 @@
 	};
 
 	chosen {
+		zephyr,entropy = &probe_rng;
 		zephyr,console = &cdc_acm_uart0;
 		zephyr,shell-uart = &cdc_acm_uart0;
 	};
@@ -56,4 +57,24 @@
 	pinctrl-names = "default";
 	current-speed = <115200>;
 	status = "okay";
+};
+
+/ {
+	probe_rng: random-source {
+		compatible = "probe,paired-rng";
+	};
+};
+
+&code_partition {
+	reg = <0x100 0x1fbf00>;
+};
+
+&flash0 {
+	partitions {
+		storage_partition: partition@1fc000 {
+			compatible = "zephyr,mapped-partition";
+			label = "pairing";
+			reg = <0x1fc000 0x4000>;
+		};
+	};
 };
