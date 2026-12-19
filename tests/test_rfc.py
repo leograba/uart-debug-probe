@@ -76,3 +76,76 @@ def test_escaped_baud_and_unknown_suboption(codec):
         timeout=2,
     )
     assert result.stdout.endswith(bytes.fromhex("fffa 2c65 0001ffff00 fff0"))
+
+
+def test_browser_reconnects_through_single_use_tls_relay(codec, tmp_path, monkeypatch):
+    """Local end-to-end check using the firmware parser and disposable keys."""
+    import asyncio
+    import json
+    import os
+    import ssl
+    from types import SimpleNamespace
+
+    import wireless
+    from websockets.asyncio.client import connect
+
+    import terminal
+
+    key = os.urandom(32)
+    keys = tmp_path / "keys"
+    wireless.activate_keys(wireless.stage_keys(keys, [key] + [os.urandom(32) for _ in range(3)]))
+    args = SimpleNamespace(keys=keys, host="127.0.0.1", uart=0, monitor=False, baud=115200)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+    ctx.set_ciphers(wireless.CIPHER)
+    ctx.set_psk_server_callback(lambda identity: key if identity == "probe" else b"")
+
+    async def board(reader, writer):
+        process = await asyncio.create_subprocess_exec(
+            codec, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE
+        )
+        send = asyncio.create_task(wireless.copy(process.stdout, writer))
+        try:
+            await wireless.copy(reader, process.stdin)
+        finally:
+            process.stdin.close()
+            await process.wait()
+            await send
+            writer.close()
+
+    async def exercise():
+        async with await asyncio.start_server(board, "127.0.0.1", 0, ssl=ctx) as device:
+            relay = wireless.relay
+
+            async def route(reader, writer, host, port, tls):
+                assert port == 4000
+                await relay(reader, writer, host, device.sockets[0].getsockname()[1], tls)
+
+            monkeypatch.setattr(wireless, "relay", route)
+            async with terminal.serve(
+                lambda ws: terminal.stream(ws, args, "proof"),
+                "127.0.0.1",
+                0,
+                process_request=terminal.http,
+            ) as server:
+                host = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
+                for data in [b"hello", b"\x00\xff\xff\x7f"]:
+                    async with connect(
+                        f"ws://{host}/stream", origin=f"http://{host}", proxy=None
+                    ) as ws:
+                        await ws.send("proof")
+                        assert json.loads(await ws.recv()) == {
+                            "uart": 0,
+                            "baud": 115200,
+                            "monitor": False,
+                        }
+                        await ws.send(data)
+                        result = b""
+                        while len(result) < len(data):
+                            result += await ws.recv()
+                        assert result == data
+
+    async def run():
+        await asyncio.wait_for(exercise(), 12)
+
+    asyncio.run(run())
