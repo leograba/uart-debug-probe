@@ -1,0 +1,192 @@
+name: tznprobe release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+concurrency:
+  group: tznprobe-publication
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  RUST_VERSION: '1.97.1'
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      stable: ${{ steps.check.outputs.stable }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        run: |
+          set -eu
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            git merge-base --is-ancestor HEAD refs/remotes/origin/main
+            tag="$GITHUB_REF_NAME"
+          else
+            tag=v$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])')-rc.1
+          fi
+          python3 dev/release.py validate "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ $tag == *-* ]]; then echo stable=false; else echo stable=true; fi >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: validate
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, platform: linux-x86_64 }
+          - { runner: ubuntu-24.04-arm, platform: linux-arm64 }
+          - { runner: windows-2025, platform: windows-x86_64 }
+          - { runner: macos-15, platform: macos-arm64 }
+          - { runner: macos-15-intel, platform: macos-x86_64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libudev-dev libxkbcommon-dev libgl1-mesa-dri xvfb xauth
+      - if: runner.os == 'Windows'
+        run: echo 'RUSTFLAGS=-C target-feature=+crt-static' >> "$GITHUB_ENV"
+      - run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt,clippy
+          rustup override set "$RUST_VERSION"
+          cargo fmt --all --check
+          cargo clippy --workspace --locked --all-targets -- -D warnings
+          cargo test --workspace --locked
+          cargo build --release --workspace --locked
+      - name: Smoke test and package
+        timeout-minutes: 4
+        run: |
+          export TZNPROBE_HOME="$RUNNER_TEMP/tznprobe-smoke"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            TZNPROBE_HOME="$(cygpath -w "$TZNPROBE_HOME")"
+          fi
+          target/release/tznprobe --version
+          target/release/tznprobe list --json
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a target/release/tznprobe-gui --smoke-test
+          else
+            target/release/tznprobe-gui --smoke-test
+          fi
+          python dev/release.py package "$TAG" --platform "$PLATFORM"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: packages-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5
+
+  interoperability:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv libudev-dev gensio-bin picocom tio minicom
+          ./probe setup
+          ./probe check
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          cargo +"$RUST_VERSION" build --locked -p tznprobe-cli
+          .probe/bootstrap/bin/uv pip install --python .probe/runtime/bin/python --target .probe/interop --require-hashes -r dev/interop.lock
+          PATH="$PWD/target/debug:$PATH" PYTHONPATH="$PWD/.probe/interop" .probe/runtime/bin/python dev/client_check.py
+
+  assemble:
+    needs: [validate, build, interoperability]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+      STABLE: ${{ needs.validate.outputs.stable }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - run: |
+          python3 dev/release.py manifest "$TAG"
+          (cd dist && sha256sum -c SHA256SUMS)
+          python3 user-docs/tools/illustrations.py
+          if [[ "$STABLE" == true ]]; then
+            python3 dev/release.py guide "$TAG"
+          else
+            python3 dev/release.py preview "$TAG"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: distribution
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5
+
+  publish:
+    needs: [validate, assemble]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+      artifact-metadata: write
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+      STABLE: ${{ needs.validate.outputs.stable }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: distribution
+          path: dist
+      - name: Verify tag and release contents
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
+          test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: dist/*
+      - name: Publish the complete asset set
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --json isDraft > release-state.json; then
+            test "$(jq -r .isDraft release-state.json)" = true
+          else
+            gh release create "$TAG" --verify-tag --draft --generate-notes --title "tznprobe $TAG"
+          fi
+          gh release upload "$TAG" dist/* --clobber
+          if [[ "$STABLE" == true ]]; then
+            gh release edit "$TAG" --draft=false --latest
+          else
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          fi

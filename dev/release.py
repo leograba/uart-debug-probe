@@ -1,0 +1,248 @@
+"""Host release assembly. No upload, repository writes, USB or credentials."""
+
+import argparse
+import hashlib
+import html
+import json
+import os
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import tomllib
+import zipfile
+from pathlib import Path
+
+PLATFORMS = ("linux-x86_64", "linux-arm64", "windows-x86_64", "macos-arm64", "macos-x86_64")
+TOOLS = ("tznprobe", "tznprobe-gui")
+DIST = Path("dist")
+VERSION = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
+
+
+def validate(tag):
+    match = re.fullmatch(r"v(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.[1-9]\d*)?", tag)
+    if not match or match[1] != VERSION:
+        raise ValueError(
+            "Expected v<workspace-version> optionally followed by -alpha.N, -beta.N or -rc.N"
+        )
+    return match[2] is None
+
+
+def filename(tag, tool, platform):
+    ext = "tar.gz" if platform.startswith("linux") else "zip"
+    return f"{tool}-{tag}-{platform}.{ext}"
+
+
+def notices(target):
+    command = [
+        "cargo",
+        "metadata",
+        "--format-version",
+        "1",
+        "--locked",
+        "--filter-platform",
+        target,
+    ]
+    packages = json.loads(subprocess.check_output(command))["packages"]
+    result = ["tznprobe third-party components in this platform build and toolchain"]
+    seen = set()
+    for pkg in sorted(packages, key=lambda p: p["id"]):
+        if not pkg["source"]:
+            continue
+        root = Path(pkg["manifest_path"]).parent
+        result.append(
+            f"{pkg['name']} {pkg['version']}  {pkg['license']}  {pkg['repository'] or ''}"
+        )
+        files = (
+            list(root.glob("LICENSE*")) + list(root.glob("COPYING*")) + list(root.glob("NOTICE*"))
+        )
+        if pkg["license_file"]:
+            files.append(root / pkg["license_file"])
+        if pkg["name"] == "openssl-src":
+            files.append(root / "openssl/LICENSE.txt")
+        for f in sorted(files):
+            if f.is_file():
+                content = f.read_text(errors="replace")
+                if content not in seen:
+                    result.append(content)
+                    seen.add(content)
+    return "\n\n".join(result)
+
+
+def package(tag, platform):
+    host = subprocess.check_output(["rustc", "-vV"], text=True).split("host: ")[1].split()[0]
+    arch = "aarch64" if platform.endswith("arm64") else "x86_64"
+    os_name = {"linux": "linux", "macos": "darwin", "windows": "windows"}[platform.split("-")[0]]
+    if not host.startswith(arch + "-") or os_name not in host:
+        raise ValueError("runner and package target disagree")
+    text = notices(host)
+    DIST.mkdir(exist_ok=True)
+    for tool in TOOLS:
+        exe = tool + (".exe" if platform.startswith("windows") else "")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            dst = root
+            if platform.startswith("macos") and tool.endswith("-gui"):
+                app = root / "tznprobe.app" / "Contents"
+                dst = app / "MacOS"
+                dst.mkdir(parents=True)
+                (app / "Info.plist").write_bytes(
+                    plistlib.dumps(
+                        dict(
+                            CFBundleIdentifier="io.github.leograba.tznprobe",
+                            CFBundleName="tznprobe",
+                            CFBundleExecutable=exe,
+                            CFBundlePackageType="APPL",
+                            CFBundleVersion=VERSION,
+                            CFBundleShortVersionString=VERSION,
+                            NSHighResolutionCapable=True,
+                        )
+                    )
+                )
+            shutil.copy2(Path("target/release") / exe, dst / exe)
+            if platform.startswith("macos"):
+                identity = os.environ.get("TZNPROBE_SIGN_IDENTITY") or "-"
+                bundle = root / "tznprobe.app" if tool.endswith("-gui") else dst / exe
+                flags = [] if identity == "-" else ["--timestamp", "--options", "runtime"]
+                subprocess.run(
+                    ["codesign", "--force", "--sign", identity, *flags, bundle], check=True
+                )
+                subprocess.run(["codesign", "--verify", "--strict", bundle], check=True)
+            if platform.startswith("windows") and os.environ.get("TZNPROBE_CERT_SHA1"):
+                subprocess.run(
+                    [
+                        "signtool",
+                        "sign",
+                        "/sha1",
+                        os.environ["TZNPROBE_CERT_SHA1"],
+                        "/fd",
+                        "sha256",
+                        dst / exe,
+                    ],
+                    check=True,
+                )
+                subprocess.run(["signtool", "verify", "/pa", dst / exe], check=True)
+            if platform.startswith("linux") and tool == "tznprobe":
+                shutil.copy2("scripts/tznprobe-dev-links", root)
+            (root / "THIRD-PARTY.txt").write_text(text, encoding="utf-8")
+            name = DIST / filename(tag, tool, platform)
+            if name.suffix == ".gz":
+                with tarfile.open(name, "w:gz") as archive:
+                    for file in sorted(root.iterdir()):
+                        archive.add(file, arcname=file.name)
+            else:
+                with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED) as archive:
+                    for file in sorted(root.rglob("*")):
+                        if file.is_file():
+                            archive.write(file, file.relative_to(root))
+            if platform.startswith("macos") and os.environ.get("TZNPROBE_NOTARY_PROFILE"):
+                subprocess.run(
+                    [
+                        "xcrun",
+                        "notarytool",
+                        "submit",
+                        name,
+                        "--wait",
+                        "--keychain-profile",
+                        os.environ["TZNPROBE_NOTARY_PROFILE"],
+                    ],
+                    check=True,
+                )
+            print(name, name.stat().st_size)
+
+
+def manifest(tag):
+    files = [filename(tag, t, p) for t in TOOLS for p in PLATFORMS]
+    if sorted(p.name for p in DIST.iterdir()) != sorted(files):
+        raise ValueError("incomplete release or unexpected files")
+    data = {"tag": tag, "commit": os.environ["GITHUB_SHA"], "firmware": "2.0.x", "assets": files}
+    (DIST / "release.json").write_text(json.dumps(data, indent=2) + "\n")
+    sums = []
+    for name in files + ["release.json"]:
+        f = DIST / name
+        if f.is_symlink() or not f.is_file() or not f.stat().st_size:
+            raise ValueError("invalid release artifact")
+        sums.append(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {name}\n")
+    (DIST / "SHA256SUMS").write_text("".join(sums), newline="\n")
+
+
+def guide(tag, site, repo, strict=True):
+    data = json.loads((DIST / "release.json").read_text())
+    if data["tag"] != tag or sorted(data["assets"]) != sorted(
+        filename(tag, t, p) for t in TOOLS for p in PLATFORMS
+    ):
+        raise ValueError("mismatched download manifest")
+    root = Path("user-docs")
+    cover = (root / "index.html").read_text()
+    text = " ".join(p.read_text() for p in root.glob("*.html")).casefold()
+    if strict:
+        if "labgrid" not in cover.casefold() or "tznprobe" not in cover.casefold():
+            raise ValueError(
+                "documentation handoff pending: feature labgrid and tznprobe on the cover"
+            )
+        for word in [
+            "pyserial",
+            "miniterm",
+            "gensio",
+            "windows",
+            "macos",
+            "linux",
+            "tznprobe attach",
+        ]:
+            if word not in text:
+                raise ValueError(f"missing guide content for {word}")
+    site.mkdir(exist_ok=False)
+    shutil.copytree(root / "assets", site / "assets")
+    url = f"https://github.com/{repo}/releases/download/{tag}"
+    links = "".join(
+        f'<li><a href="{url}/{html.escape(name)}">{html.escape(name)}</a></li>'
+        for name in [*data["assets"], "SHA256SUMS", "release.json"]
+    )
+    for page in root.glob("*.html"):
+        body = page.read_text()
+        if '<p class="meta">' not in body:
+            raise ValueError(f"missing version slot: {page}")
+        body = body.replace(
+            '<p class="meta">',
+            f'<p class="meta"><a href="index.html#release-downloads">tznprobe '
+            f"{tag} downloads</a><br>",
+        )
+        if page.name == "index.html":
+            body = body.replace(
+                "</article>",
+                f'<section class="content" id="release-downloads"><h2>Downloads · {tag}</h2>'
+                f"<ul>{links}</ul></section></article>",
+            )
+        (site / page.name).write_text(body)
+    sys.path.insert(0, str(Path("tests").resolve()))
+    import test_user_docs as docs
+
+    docs.SITE = site.resolve()
+    docs.PAGES = sorted(docs.SITE.glob("*.html"))
+    checks = [value for name, value in vars(docs).items() if name.startswith("test_")]
+    if not checks:
+        raise ValueError("no site checks found")
+    for check in checks:
+        check()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["validate", "package", "manifest", "guide", "preview"])
+    parser.add_argument("tag")
+    parser.add_argument("--platform", choices=PLATFORMS)
+    args = parser.parse_args()
+    validate(args.tag)
+    if args.action == "package":
+        package(args.tag, args.platform)
+    elif args.action == "manifest":
+        manifest(args.tag)
+    elif args.action in ("guide", "preview"):
+        guide(args.tag, Path("_site"), os.environ["GITHUB_REPOSITORY"], args.action == "guide")
+
+
+if __name__ == "__main__":
+    main()

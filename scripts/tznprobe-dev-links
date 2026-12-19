@@ -1,0 +1,9 @@
+#!/bin/sh
+# Optional Linux-only one-time installation. No service or access to keys.
+set -eu
+test "$(uname -s)" = Linux
+uid=$(id -u)
+test "$uid" != 0 || { echo "Run as the intended non-root user" >&2; exit 1; }
+file="/etc/tmpfiles.d/tznprobe-$uid.conf"
+printf 'd /dev/tznprobe 0755 root root -\nd /dev/tznprobe/%s 0700 %s - -\n' "$uid" "$uid" | sudo tee "$file" >/dev/null
+sudo systemd-tmpfiles --create "$file"
