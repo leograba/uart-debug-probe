@@ -2,8 +2,6 @@
 #include <zephyr/app_version.h>
 #include <zephyr/kernel.h>
 #include <zephyr/shell/shell.h>
-#include <zephyr/sys/reboot.h>
-#include <pico/bootrom.h>
 #include "indicator.h"
 #include "probe.h"
 
@@ -130,10 +128,7 @@ static int restart(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(sh);
 	ARG_UNUSED(argc);
-	if (!strcmp(argv[0], "bootsel")) {
-		reset_usb_boot(0, 0);
-	}
-	sys_reboot(SYS_REBOOT_COLD);
+	probe_restart(!strcmp(argv[0], "bootsel"));
 	return 0;
 }
 SHELL_CMD_ARG_REGISTER(bootsel, NULL, "Enter RP2040 USB ROM bootloader", restart, 1, 0);
