@@ -36,6 +36,9 @@ The site lives under `/uart-debug-probe/`, so keep every link relative.
 - To change a figure, edit `tools/illustrations.py` and regenerate. Check
   the result in light and dark mode. Colors follow `prefers-color-scheme`,
   and `assets/site.css` uses the same palette.
+  The publishing workflow redraws every figure before it deploys, so the
+  site always shows the generator's output. Commit the regenerated files
+  anyway: a clone reads the committed ones.
 - The look follows Leo's Unofficial Torizon Design System. In
   `assets/site.css`, style with its semantic tokens (`--color-text-*`,
   `--color-bg-*`, `--color-status-*`), not raw colors. Figures may use the

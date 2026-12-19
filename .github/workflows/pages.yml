@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Redraw the figures from their generator
+        run: python3 user-docs/tools/illustrations.py
       - name: Collect the pages and their assets
         run: |
           mkdir _site
