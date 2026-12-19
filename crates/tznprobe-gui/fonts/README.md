@@ -16,4 +16,4 @@ packages carry them in `THIRD-PARTY.txt`; `dev/release.py` adds every
 
 To update a font, replace the file and its license from the upstream
 release, update this table, and check the app in both themes. Do not
-rename a family or edit a font file: the license reserves the names.
+rename a family or edit a font file. Keep the upstream notices with it.

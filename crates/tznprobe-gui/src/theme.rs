@@ -269,6 +269,13 @@ pub fn danger(ui: &mut Ui, label: &str, enabled: bool) -> Response {
     filled(ui, label, enabled, None, true)
 }
 
+fn text_selection(t: &Tokens) -> egui::style::Selection {
+    egui::style::Selection {
+        bg_fill: t.primary[0],
+        stroke: stroke(2., t.primary_fg),
+    }
+}
+
 /// Single-line field: surface fill, strong border, stronger on hover, ring on focus.
 pub fn input(ui: &mut Ui, edit: egui::TextEdit<'_>) -> Response {
     let t = of(ui);
@@ -276,7 +283,18 @@ pub fn input(ui: &mut Ui, edit: egui::TextEdit<'_>) -> Response {
         let w = &mut ui.visuals_mut().widgets;
         w.inactive.bg_stroke = stroke(1., t.border_strong);
         w.hovered.bg_stroke = stroke(1., t.border_hover);
-        ui.add(edit.margin(egui::Margin::symmetric(8, 7)))
+        // egui uses the selected text color for the focus ring too.
+        ui.visuals_mut().selection = text_selection(&t);
+        let response = ui.add(edit.margin(egui::Margin::symmetric(8, 7)));
+        if response.has_focus() {
+            ui.painter().rect_stroke(
+                response.rect,
+                RADIUS_CONTROL,
+                stroke(2., t.focus),
+                egui::StrokeKind::Inside,
+            );
+        }
+        response
     })
     .inner
 }
@@ -358,6 +376,15 @@ pub fn logo(ui: &mut Ui, size: f32) {
 
 #[test]
 fn bundled_fonts_lead_their_families() {
+    let ctx = egui::Context::default();
+    apply(&ctx);
+    let _ = ctx.run(Default::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.label("Probe");
+            ui.label(strong("UART0"));
+            ui.monospace("115200 8N1");
+        });
+    });
     let fonts = fonts();
     for (family, name) in [
         (FontFamily::Proportional, "Inter"),
@@ -391,6 +418,9 @@ fn themes_keep_text_readable() {
     }
     for dark in [false, true] {
         let t = tokens(dark);
+        let selection = text_selection(&t);
+        assert!(ratio(selection.bg_fill, t.surface) >= 3.);
+        assert!(ratio(selection.stroke.color, selection.bg_fill) >= 4.5);
         for (fg, bg) in [
             (t.text, t.canvas),
             (t.text, t.surface),
