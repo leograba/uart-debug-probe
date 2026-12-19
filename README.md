@@ -1,8 +1,8 @@
 # UART Debug Probe
 
-Turn one Raspberry Pi Pico W (RP2040) into two independent USB serial adapters
-and a management console. Plug in the running probe, open a bridge with DTR
-asserted, and choose the target's baud rate. The console can stay closed.
+Turn one Raspberry Pi Pico W (RP2040) into two independent UART bridges
+and a USB management console. Use USB, Wi-Fi or one of each. Watch either
+target with a separate read-only connection. The console can stay closed.
 
 | USB interface | Linux interface label | Pico TX | Pico RX |
 | --- | --- | --- | --- |
@@ -14,7 +14,9 @@ See the [Pico W pinout](https://www.raspberrypi.com/documentation/microcontrolle
 Connect each TX to the other device's RX and share ground. Use 3.3 V UART
 logic. Keep 5 V and RS-232 voltage levels off the GPIOs. This firmware targets
 the original [Pico W](https://docs.zephyrproject.org/latest/boards/raspberrypi/rpi_pico/doc/index.html)
-only. Wi-Fi and Bluetooth stay off.
+only. Its onboard LED is wired to the CYW43439. The probe initializes the
+AIROC driver for GPIO access. Wi-Fi joins only after USB pairing.
+Bluetooth stays off.
 
 ## Build from a fresh clone
 
@@ -23,7 +25,7 @@ On Ubuntu 24.04 x86-64, install the host prerequisites once.
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential git curl ca-certificates xz-utils python3-venv
-git clone https://github.com/leograba/uart-debug-probe.git
+git clone --branch wireless-probe https://github.com/leograba/uart-debug-probe.git
 cd uart-debug-probe
 ./probe doctor
 ./probe setup
@@ -32,7 +34,11 @@ cd uart-debug-probe
 
 Setup uses the host Python 3.12+ to provision Python 3.15.3, locked tools,
 Zephyr 4.5.1 and the ARM toolchain from Zephyr SDK 1.0.1 under `.probe/`.
-Allow about 5 GiB for setup and build output. No global Zephyr export,
+Setup verifies the pinned xterm.js browser assets and fetches the CYW43439 firmware and regulatory data using the
+hashes in Zephyr's pinned Infineon HAL. Review the
+[Infineon terms](https://github.com/zephyrproject-rtos/hal_infineon/blob/eae914ed1ad0b54af28191d13da9b8e98fb5cb2b/zephyr/blobs/license.txt)
+before setup. Both UF2 files embed vendor binaries.
+Allow about 7 GiB for setup and build output. No global Zephyr export,
 virtual environment activation or parent west workspace is required.
 For the old checkout, leave its parent workspace alone and use the same commands.
 
@@ -59,15 +65,72 @@ the `uart:~$` prompt and run `help` or `status`.
 
 | Console command | Behavior |
 | --- | --- |
-| `status` | Show version, Git revision, image type, uptime, USB state, active links and framing |
+| `status` | Show version, Git revision, image type, uptime, USB state, LED state, active links and framing |
 | `stats`, `stats reset` | Show per-link counters or snapshot and clear them |
 | `selftest on`, `selftest off` | Route both UARTs through the RP2040's internal loopback for host testing |
-| `loopback on`, `loopback off` | Pause forwarding and test both external jumpers every five seconds |
+| `loopback on`, `loopback off` | Pause forwarding, test both external jumpers every five seconds and blink the LED (three short, three long) |
+| `wifi status`, `wifi reconnect` | Show network state and address or request a fresh connection |
+| `wifi disable`, `wifi enable` | Stop or resume networking for this boot |
+| `wifi forget` | Erase saved pairing while disabled and idle. Reboot afterwards |
+| `wifi led-on`, `wifi led-off` | Enable or disable network patterns until reboot |
+| `sessions`, `sessions close 0` | Show both owners and monitors or drop UART0 wireless sessions. Use 1 for UART1 |
 | `bootsel` | Enter the ROM bootloader for another flash |
 | `reboot` | Restart the installed firmware |
 
-Disconnect targets before diagnostics. Close other terminals before using
+Disconnect targets before diagnostics. With `loopback on`, the onboard LED
+repeats **three short flashes and three long flashes**. This indicates that
+the test is running, even if the jumper checks fail. Read the console for
+each UART's result. `loopback off`, closing the console, USB suspend or a USB reset stops
+the pattern. By default live forwarding and `selftest` leave the LED off.
+
+Close other terminals before using
 `./probe bootsel --port "$PORT"` or `./probe test-hardware --port "$PORT"`.
+
+## Wireless use
+
+**Known hardware issue.** Heavy dual USB traffic can stall Wi-Fi and the
+onboard LED while USB keeps working. Check `wifi status` on the USB console.
+If it reports `wifi=stalled`, save your work and use `reboot` on the console.
+This interrupts both UARTs. Keep BOOTSEL accessible and see the
+[test record](docs-dev/wireless.md) for recovery behavior and limits.
+
+USB works out of the box. Wi-Fi is optional. Install the normal image first.
+Pair on a trusted computer over USB for a private 2.4 GHz WPA2 Personal LAN.
+Close the USB ports, remote sessions and diagnostics before pairing.
+
+```sh
+./probe pair --port "$PORT"
+# Enter the network name and passphrase when prompted. Use the reported name or IP.
+HOST=probe-example.local
+./probe terminal --host "$HOST" --uart 0
+```
+
+Pair once. The Wi-Fi profile survives reboot and normal firmware updates.
+On Linux with NetworkManager, add `--current wlan0` to `pair` to transfer
+the active interface's saved credentials. Substitute your actual interface.
+`wifi status` on the console shows connection progress, IPv4 and mDNS name.
+Once configured, the probe can start Wi-Fi on power alone.
+
+The browser terminal runs on the client computer. Only that computer needs
+the CLI and keys. There is no gateway beside the probe. Use `--monitor` to
+see target output without taking control. To use an existing pySerial app,
+leave this running and open `rfc2217://127.0.0.1:7001` in the app.
+
+```sh
+./probe tunnel --host "$HOST" --uart 1 --local 7001
+```
+
+Each UART admits one USB or wireless writer and a separate read-only
+monitor. A busy USB open must close and reopen after the writer leaves.
+Allow time for transmission before closing or changing settings.
+Remote traffic uses RFC 2217 over authenticated TLS. The local tunnel
+trusts programs on your computer. Keep the browser link private and
+never forward the ports to the internet.
+
+Protect the four keys in `.probe/private/` and the board itself. Anyone
+with flash access could read the Wi-Fi profile and keys. Back up the
+keys securely before deleting the workspace. See the [Wi-Fi guide](user-docs/wireless.html)
+for role-specific keys, different computers, rotation and recovery.
 
 ## Development
 
@@ -77,17 +140,20 @@ Disconnect targets before diagnostics. Close other terminals before using
 | `./probe build --guarded` | Build the 60-second recovery variant in `out/guarded/zephyr/` |
 | `./probe test` | Run pytest and native Zephyr tests without hardware |
 | `./probe check` | Check formatting, lint, run tests, analyze C and verify both images |
+| `./probe test-wireless --port "$PORT"` | Exercise paired wireless and mixed USB sessions with targets disconnected |
 | `./probe clean` | Delete only generated `out/` contents, preserving installed tools |
 | `./probe lock` | Resolve fresh Python pins after setup. Review the diff, rerun setup and check |
 
 The former `scripts/*.sh` and standalone serial tests have been replaced by
 `./probe`. GitHub Actions runs only through **Actions → Verify Pico W → Run workflow**.
-It publishes the normal UF2 and checksum as run artifacts. A push does not
-start a build or release.
+It verifies the normal UF2 checksum. To keep the embedded vendor firmware
+out of shared artifacts, build the installable files locally. A push does
+not start a build or release.
 
 The illustrated [user guide](user-docs/index.html) covers wiring, terminals,
-the console and troubleshooting. Preview it with
+the console, the loopback LED and troubleshooting. Preview it with
 `python3 -m http.server --directory user-docs`. Developer notes are in `docs-dev/`.
 
 Read [AGENTS.md](AGENTS.md), [firmware contracts](docs-dev/architecture.md),
-[hardware validation](docs-dev/hardware.md) and the [modernization record](docs-dev/modernization.md).
+[hardware validation](docs-dev/hardware.md), the [modernization record](docs-dev/modernization.md),
+[LED validation](docs-dev/led-blink.md) and [wireless validation](docs-dev/wireless.md).

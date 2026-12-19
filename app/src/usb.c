@@ -11,7 +11,12 @@ USBD_DESC_PRODUCT_DEFINE(product, CONFIG_PROBE_PRODUCT);
 USBD_DESC_SERIAL_NUMBER_DEFINE(serial);
 USBD_DESC_CONFIG_DEFINE(description, "Console and two UARTs");
 USBD_CONFIGURATION_DEFINE(config, 0, 50, &description);
-static atomic_t configured;
+static atomic_t configured, usb_seen;
+
+bool probe_usb_seen(void)
+{
+	return atomic_get(&usb_seen);
+}
 
 bool probe_configured(void)
 {
@@ -24,6 +29,14 @@ static void notify(struct usbd_context *ctx, const struct usbd_msg *msg)
 	case USBD_MSG_VBUS_READY:
 		(void)usbd_enable(ctx);
 		break;
+	case USBD_MSG_SUSPEND:
+		/* A separately powered Pico W can see suspend instead of VBUS loss.
+		 * Stop jumper transmissions but preserve USB configuration for resume.
+		 */
+		if (bridge_snapshot(0, false).mode == EXTERNAL) {
+			(void)bridge_mode(LIVE);
+		}
+		break;
 	case USBD_MSG_VBUS_REMOVED:
 		(void)usbd_disable(ctx);
 		__fallthrough;
@@ -34,6 +47,7 @@ static void notify(struct usbd_context *ctx, const struct usbd_msg *msg)
 		bridge_disconnect();
 		break;
 	case USBD_MSG_CONFIGURATION:
+		atomic_set(&usb_seen, 1);
 		atomic_set(&configured, msg->status != 0);
 		if (!msg->status) {
 			bridge_disconnect();

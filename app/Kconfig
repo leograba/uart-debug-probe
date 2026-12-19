@@ -4,6 +4,7 @@ source "Kconfig.zephyr"
 
 config PROBE_GUARDED
 	bool "Return to ROM after 60 seconds for unattended validation"
+	select WATCHDOG
 
 config PROBE_VID
 	hex "USB vendor ID"
@@ -20,3 +21,9 @@ config PROBE_MANUFACTURER
 config PROBE_PRODUCT
 	string "USB product"
 	default "UART Debug Probe"
+
+config PROBE_RANDOM
+	bool
+	default y
+	select ENTROPY_GENERATOR
+	select ENTROPY_HAS_DRIVER

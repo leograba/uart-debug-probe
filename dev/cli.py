@@ -65,6 +65,8 @@ def doctor():
 
 
 def setup():
+    import assets
+
     doctor()
     uv = CACHE / "bootstrap/bin/uv"
     if not uv.exists():
@@ -78,12 +80,24 @@ def setup():
         run(uv, "python", "install", "--no-bin", PYTHON)
         run(uv, "venv", "--python", PYTHON, BIN.parent)
     run(uv, "pip", "sync", "--require-hashes", "--python", BIN / "python", "requirements.lock")
+    assets.setup(CACHE / "terminal")
     # A nested workspace prevents west from modifying a parent checkout.
     (WS / ".west").mkdir(parents=True, exist_ok=True)
     (WS / "manifest").mkdir(exist_ok=True)
     (WS / ".west/config").write_text("[manifest]\npath = manifest\n")
     shutil.copyfile("west.yml", WS / "manifest/west.yml")
     run("west", "update", "--narrow", "-o=--depth=1", cwd=WS)
+    # The Pico W uses the CYW43439 firmware and Murata 1YN regulatory data.
+    run(
+        "west",
+        "blobs",
+        "fetch",
+        "hal_infineon",
+        "--allow-regex",
+        r"img/whd/resources/(firmware/COMPONENT_43439/43439A0\.bin|"
+        r"clm/COMPONENT_43439/COMPONENT_MURATA-1YN/43439A0\.clm_blob)$",
+        cwd=WS,
+    )
     if (
         not (SDK / ".installed").exists()
         or not (SDK / "gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc").exists()
@@ -205,6 +219,10 @@ def main():
             sub.add_argument(
                 "--wired", action="store_true", help="Both TX/RX jumpers are installed"
             )
+    if (BIN / "west").exists():
+        import wireless
+
+        wireless.arguments(commands)
     args = parser.parse_args()
     os.environ.update(
         PATH=f"{BIN}:{os.environ['PATH']}",
@@ -225,6 +243,8 @@ def main():
             shutil.rmtree(OUT)
     elif not (BIN / "west").exists():
         parser.error("Run ./probe setup first")
+    elif args.cmd in ("pair", "tunnel", "terminal", "test-wireless"):
+        wireless.dispatch(args)
     elif args.cmd == "lock":
         run(
             "uv",

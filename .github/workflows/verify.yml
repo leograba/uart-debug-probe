@@ -23,10 +23,3 @@ jobs:
       - name: Verify artifact checksum
         working-directory: out/normal/zephyr
         run: sha256sum -c zephyr.uf2.sha256
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: uart-debug-probe-pico-w-${{ github.sha }}
-          path: |
-            out/normal/zephyr/zephyr.uf2
-            out/normal/zephyr/zephyr.uf2.sha256
-          if-no-files-found: error

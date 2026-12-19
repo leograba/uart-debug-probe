@@ -199,3 +199,26 @@ def test_flash_checks_boot_after_sync_disconnect(tmp_path, monkeypatch, revision
     else:
         with pytest.raises(RuntimeError, match="differs"):
             hw.flash(tmp_path, "2-1", False)
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        "mode=external",
+        "led=unknown pulses=7 errors=1 rc=-5",
+        "led=on pulses=7 errors=1 rc=0",
+        "led=off pulses=7 errors=0 rc=-5",
+    ],
+)
+def test_led_errors_are_never_a_success(status):
+    with pytest.raises(RuntimeError, match="LED"):
+        hw.led_state(status)
+
+
+def test_blink_requires_repeat_and_both_levels(monkeypatch):
+    reports = ["on pulses=20", "on pulses=21", "off pulses=21", "on pulses=22"]
+    read = Mock(side_effect=[f"led={r} errors=0 rc=0" for r in reports])
+    monkeypatch.setattr(hw, "command", read)
+    monkeypatch.setattr(hw.time, "sleep", Mock())
+    hw.check_blink(Mock(), 14)
+    assert read.call_count == 4

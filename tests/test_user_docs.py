@@ -49,6 +49,7 @@ def test_pages_share_navigation_and_resolve_local_references():
             if re.match(r"https?://", link):
                 continue
             target, _, anchor = link.partition("#")
+            target = target or name
             assert target in pages, f"{name}: {link}"
             assert not anchor or anchor in pages[target].ids, f"{name}: {link}"
 

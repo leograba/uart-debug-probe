@@ -18,20 +18,21 @@
           <li><a href="get-started.html">Get started</a></li>
           <li><a href="wiring.html">Wiring</a></li>
           <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="wireless.html">Using Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 1.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
 <div class="hero">
-  <p class="eyebrow">Raspberry Pi Pico W · USB to UART</p>
+  <p class="eyebrow">Raspberry Pi Pico W · USB and Wi-Fi to UART</p>
   <h1>Two serial adapters and a console from one Pico W</h1>
-  <p class="lede">UART Debug Probe is firmware that turns a Raspberry Pi Pico W into two independent USB serial bridges. Plug in one cable and talk to two boards at once, each at its own baud rate.</p>
+  <p class="lede">UART Debug Probe is firmware that turns a Raspberry Pi Pico W into two independent serial bridges. Talk to two boards over USB, <a href="wireless.html">Wi-Fi</a> or one of each, with a separate baud rate for each board.</p>
   <div class="actions">
     <a class="button primary" href="get-started.html">Get started</a>
     <a class="button" href="wiring.html">See the wiring</a>
@@ -47,7 +48,7 @@
 <ul class="grid two">
   <li class="card"><p class="tag">Bridge</p><h3>Two independent UARTs</h3><p>UART0 and UART1 each have their own baud rate, framing and session. Opening or closing one never disturbs the other.</p></li>
   <li class="card"><p class="tag">Console</p><h3>A management shell</h3><p>A third serial port reports version, link state and byte counters. It can stay closed while the bridges work.</p></li>
-  <li class="card"><p class="tag">Diagnostics</p><h3>Built-in self-checks</h3><p>An internal loopback and a jumper test tell a probe fault apart from a wiring fault.</p></li>
+  <li class="card"><p class="tag">Diagnostics</p><h3>Built-in self-checks</h3><p>An internal loopback and a jumper test tell a probe fault apart from a wiring fault. The onboard LED blinks while the jumper test runs.</p></li>
   <li class="card"><p class="tag">Recovery</p><h3>A way back</h3><p>One command returns the board to its USB bootloader, ready for new firmware.</p></li>
 </ul>
 
@@ -55,7 +56,7 @@
 <div class="table"><table>
   <thead><tr><th>Item</th><th>Notes</th></tr></thead>
   <tbody>
-    <tr><td>Raspberry Pi Pico W</td><td>The original RP2040 Pico W. Other Pico models are not supported by this firmware.</td></tr>
+    <tr><td>Raspberry Pi Pico W</td><td>The original RP2040 Pico W. Other Pico models are not supported by this firmware. Its LED shows <a href="diagnostics.html#led">jumper tests</a> and optional <a href="wireless.html#led">Wi-Fi status</a>.</td></tr>
     <tr><td>USB data cable</td><td>Micro-USB. Charge-only cables will not enumerate.</td></tr>
     <tr><td>Jumper wires</td><td>Three per target: transmit, receive and ground.</td></tr>
     <tr><td>Linux computer</td><td>Ubuntu 24.04 on x86-64 is the tested host for building and flashing.</td></tr>

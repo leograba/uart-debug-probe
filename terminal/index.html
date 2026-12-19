@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UART Debug Probe</title>
+<link rel="stylesheet" href="/xterm.css">
+<link rel="stylesheet" href="/terminal.css">
+<script defer src="/xterm.js"></script>
+<script defer src="/addon-fit.js"></script>
+<script defer src="/terminal.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="8" fill="#65e6bf"/>
+    <path d="M4 20h6v-9h6v9h6v-9h6" stroke="#122521" stroke-width="2.5" fill="none"/>
+  </svg>UART Debug Probe</div>
+  <span class="state" role="status" id="state">Connecting…</span>
+</header>
+<main>
+  <div class="bar">
+    <h1 id="port">Serial console</h1><span id="mode"></span>
+    <div class="tools">
+      <button id="clear">Clear</button><button id="save">Save log</button>
+      <button id="toggle" disabled>Disconnect</button>
+    </div>
+  </div>
+  <div id="screen" aria-label="UART terminal"></div>
+  <footer><span id="rx">RX 0 B</span><span id="tx">TX 0 B</span><span id="hint">Waiting for the probe</span></footer>
+</main>
+</body>
+</html>

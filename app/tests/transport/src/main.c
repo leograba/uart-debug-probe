@@ -1,5 +1,6 @@
 #include <zephyr/ztest.h>
 #include "transport.h"
+#include "radio_health.h"
 
 static struct transport a, b;
 static uint8_t payload[QUEUE_BYTES];
@@ -148,3 +149,70 @@ ZTEST(transport, test_framing)
 	zassert_false(valid_line(&cfg));
 }
 ZTEST_SUITE(transport, NULL, NULL, reset, NULL, NULL);
+
+ZTEST(transport, test_wireless_claim_survives_usb_dtr_changes)
+{
+	zassert_true(transport_claim(&a));
+	zassert_false(transport_claim(&a));
+	a.active = true;
+	ring_buf_put(&a.to_host, payload, 23);
+	zassert_false(transport_dtr(&a, true));
+	transport_dtr(&a, false);
+	zassert_true(a.active && a.remote);
+	zassert_equal(ring_buf_size_get(&a.to_host), 23);
+	zassert_true(transport_dtr(&b, true));
+	zassert_false(transport_claim(&b));
+	transport_dtr(&b, false);
+	zassert_true(transport_claim(&b));
+}
+
+ZTEST(transport, test_denied_usb_open_cannot_lock_out_next_writer)
+{
+	zassert_true(transport_claim(&a));
+	zassert_false(transport_dtr(&a, true));
+	zassert_true(a.usb_denied);
+	transport_stop(&a);
+	a.remote = false;
+	zassert_true(transport_claim(&a));
+	a.remote = false;
+	zassert_false(transport_dtr(&a, true));
+	zassert_true(a.usb_denied);
+	transport_dtr(&a, false);
+	zassert_true(transport_dtr(&a, true));
+	zassert_false(a.usb_denied);
+	zassert_false(transport_claim(&a));
+}
+
+ZTEST(transport, test_controller_recovery_excludes_usb_and_requires_consecutive_failures)
+{
+	struct radio_health h = {0};
+
+	for (int i = 0; i < 10; i++) {
+		zassert_false(radio_sample(&h, false, false));
+	}
+	zassert_equal(h.failures, FAILED_CHECKS);
+	zassert_false(radio_sample(&h, true, true));
+	zassert_false(radio_sample(&h, false, true));
+	zassert_false(radio_sample(&h, false, true));
+	zassert_false(radio_sample(&h, true, true));
+	zassert_equal(h.failures, 0);
+	zassert_false(radio_sample(&h, false, true));
+	zassert_false(radio_sample(&h, false, true));
+	zassert_true(radio_sample(&h, false, true));
+	zassert_true(h.recovery_used);
+}
+
+ZTEST(transport, test_controller_restart_budget_survives_reset_and_rearms_after_health)
+{
+	struct radio_health h = {.recovery_used = true};
+
+	for (int i = 0; i < 300; i++) {
+		zassert_false(radio_sample(&h, false, true));
+	}
+	for (int i = 0; i < HEALTHY_CHECKS - 1; i++) {
+		zassert_false(radio_sample(&h, true, true));
+	}
+	zassert_true(h.recovery_used);
+	zassert_false(radio_sample(&h, true, true));
+	zassert_false(h.recovery_used);
+}

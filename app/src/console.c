@@ -2,8 +2,7 @@
 #include <zephyr/app_version.h>
 #include <zephyr/kernel.h>
 #include <zephyr/shell/shell.h>
-#include <zephyr/sys/reboot.h>
-#include <pico/bootrom.h>
+#include "indicator.h"
 #include "probe.h"
 
 static K_MUTEX_DEFINE(diagnostics);
@@ -20,6 +19,10 @@ static int status(const struct shell *sh, size_t argc, char **argv)
 	shell_print(sh, "usb=%s uptime_ms=%u mode=%s",
 		    probe_configured() ? "configured" : "offline", k_uptime_get_32(),
 		    modes[bridge_snapshot(0, false).mode]);
+	struct indicator_status led = indicator_snapshot();
+	shell_print(sh, "led=%s pulses=%u errors=%u rc=%d",
+		    led.result ? "unknown" : (led.on ? "on" : "off"), led.pulses, led.errors,
+		    led.result);
 	for (unsigned int i = 0; i < LINK_COUNT; i++) {
 		struct snapshot s = bridge_snapshot(i, false);
 		shell_print(sh, "UART%u dtr=%u active=%u baud=%u format=%u%c%u", i, s.dtr, s.active,
@@ -28,7 +31,7 @@ static int status(const struct shell *sh, size_t argc, char **argv)
 	}
 	return 0;
 }
-SHELL_CMD_ARG_REGISTER(status, NULL, "Show version, USB and UART state", status, 1, 0);
+SHELL_CMD_ARG_REGISTER(status, NULL, "Show version, USB, LED and UART state", status, 1, 0);
 
 static int stats(const struct shell *sh, size_t argc, char **argv)
 {
@@ -125,10 +128,7 @@ static int restart(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(sh);
 	ARG_UNUSED(argc);
-	if (!strcmp(argv[0], "bootsel")) {
-		reset_usb_boot(0, 0);
-	}
-	sys_reboot(SYS_REBOOT_COLD);
+	probe_restart(!strcmp(argv[0], "bootsel"));
 	return 0;
 }
 SHELL_CMD_ARG_REGISTER(bootsel, NULL, "Enter RP2040 USB ROM bootloader", restart, 1, 0);

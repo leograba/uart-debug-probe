@@ -18,12 +18,22 @@ in the application Kconfig and the host discovery checks together.
 ## Forwarding and ownership
 
 1. The main thread initializes the links and their callbacks before enabling
-   USB. The shell does not gate startup. The guarded image first arms a one-shot
-   kernel timer to call the RP2040 ROM loader from the clock interrupt.
+   USB. Pairing storage and boot seed rotation run before USB
+   accepts data. Network association runs on a separate worker.
+   The shell and network connection do not gate USB startup. Both images arm a one-shot
+   timer at POST_KERNEL priority 0, before AIROC device initialization.
+   The clock interrupt calls the RP2040 ROM loader after 60 seconds.
+   Normal firmware cancels this timer after successful USB startup.
+   Guarded builds also arm the hardware watchdog for seven seconds and
+   feed it from a separate one-second clock callback. The ROM itself uses
+   a watchdog reset after a UF2 upload. Only a timer reset with the armed
+   marker in watchdog scratch register 1 requests ROM entry before starting
+   the radio. Intentional resets clear that marker. This protects against a stopped
+   kernel clock after arming. A live timer cannot detect a hung USB thread.
    Initialization errors and faults reaching Zephyr's fatal handler
    enter ROM in either image to avoid reboot loops.
 2. USB control messages run synchronously on the USB stack thread. DTR opens
-   and closes each session. A line-coding change reconfigures only that link.
+   and closes each USB session on a free link. A line-coding change reconfigures only that link.
    Identical settings leave queues intact. An unsupported setting stops that
    link until a valid configuration arrives. `status` shows the last applied
    configuration. `stats` counts rejected settings.
@@ -38,8 +48,9 @@ in the application Kconfig and the host discovery checks together.
    bytes. This avoids the synchronous callback loop in Zephyr 4.5.1's
    PL011 TX-enable path. Review this integration when changing Zephyr.
 5. A single-core build assertion and short IRQ-locked transitions protect
-   link ownership and the queues. Session end, mode change and USB reset
-   clear application queues. The discarded counter includes bytes removed
+   link ownership and the queues. Session end and mode changes
+   clear the affected application queues. A USB reset ends USB sessions
+   and diagnostics while live wireless writers keep their queues. The discarded counter includes bytes removed
    from both rings and host bytes drained while inactive. Bytes already
    accepted by a physical or USB FIFO may complete. There is no boot-log
    capture or replay.
@@ -47,8 +58,45 @@ in the application Kconfig and the host discovery checks together.
 Line coding accepts 300–3,000,000 baud, 5–8 data bits, none/odd/even parity
 and one or two stop bits. These are configuration bounds. See the validation
 record for measured rates. Counters are unsigned 32-bit values. TX counts
-bytes accepted by the UART FIFO, RX counts bytes accepted by CDC, and
-sessions counts DTR rising edges.
+bytes accepted by the UART FIFO, RX counts
+bytes passed to CDC or staged for a wireless writer, and sessions counts
+USB starts and new wireless writer claims. Neither counter confirms
+delivery to the application.
+
+## Wireless sessions
+
+The [wireless validation record](wireless.md) covers the security boundary
+and tests. The USB shell alone manages the station and diagnostic mode.
+The network worker owns DHCP progress, socket lifetime and the active
+profile. Each UART grants one writer and one passive copy of incoming
+data. A denied USB open stays denied until DTR falls. USB writes while
+denied are counted as discarded. Monitor settings are virtual. A monitor
+can listen alone at the last applied settings. A 1 KiB monitor queue
+per UART isolates slow readers. Check `sessions` for monitor losses.
+
+The worker visits four nonblocking TLS listeners and clients in a fixed
+order with a 2 ms sleep between rounds. Each connection owns its parser,
+256-byte input and 512-byte output. A full UART queue retains the input
+offset and Telnet escape state. The worker retries blocked TLS sends
+with the same buffer. The negotiation deadline is four seconds. Pending
+output has a ten-second deadline. TCP keepalive uses a 15-second idle
+period, five-second interval and three probes. A missing address or
+network disconnect revokes all remote claims before retry.
+
+A separate thread checks local radio command responses at 15-second
+intervals while paired and enabled. A failed access point join alone
+does not count. Three consecutive controller errors override the
+reported association state with `wifi=stalled`. In normal firmware
+without a USB host since startup, this allows one restart. Watchdog
+scratch register 2 records the attempt across warm resets. Twenty
+successful checks in a row rearm recovery. A configured USB host at
+any time in this boot suppresses automatic restart. Guarded builds
+never restart in response to these checks.
+
+A writer excludes entry into diagnostics. Opening a writer after starting
+`selftest` permits an internal wireless test. Exiting that mode revokes
+the writer before restoring live pins. External diagnostic mode excludes
+all remote sessions. Switching modes drops monitors.
 
 ## Diagnostics
 
@@ -65,6 +113,46 @@ Stop the active diagnostic before switching to another. Disabling it
 reapplies each open link's requested settings. Console DTR loss and USB
 reset also return to live mode. Never attach an external target while
 running diagnostics.
+
+## External loopback indicator
+
+The `led0` alias maps to active-high WL_GPIO0 on the CYW43439. GP25 is
+the SPI chip select. Zephyr's [Pico W LED sample](https://docs.zephyrproject.org/latest/samples/boards/raspberrypi/pico_w_wifi_led/README.html)
+shows the upstream GPIO path. The board selects CYW43439, extra heap for the AIROC driver. The application uses a 6 KiB main stack. The network shell is disabled.
+The USB command `wifi led-on` enables additional status pulses until
+reboot. The [Wi-Fi guide](../user-docs/wireless.html#led) describes them.
+External diagnostics always override the network light.
+
+GP24 alternates between PIO SPI data and the active-low radio wake signal.
+Zephyr masks its edge interrupt during transfers. The probe samples GP24
+only in GPIO mode every 100 ms. Two low samples in a row prompt another
+notification to the WHD worker. No SPI transaction happens in the timer
+callback. The `wakes` field counts extra notifications, which may also
+occur during normal traffic. Recheck the polarity, pin sharing and WHD
+internals on every upgrade. This build selects
+WHD's worldwide XX country setting. Check the appropriate radio
+configuration for the intended deployment.
+
+USB suspend ends external diagnostics while preserving configuration for
+resume. The bridge notifies the indicator thread on external mode transitions.
+A binary semaphore interrupts any pulse or pause. The latest requested
+state wins, including a quick off/on, which restarts the sequence.
+Only the indicator thread makes blocking GPIO calls. A write already in
+progress can finish after cancellation. The worker then sets the output
+inactive before applying the latest requested pattern. After an error it tries to restore the off state and backs off
+for a second before retrying.
+
+Each short pulse lasts 120 ms with 120 ms off. Each long pulse lasts
+350 ms with 300 ms off. After the third long pulse, add 600 ms off.
+One nominal cycle takes 3.27 s plus GPIO latency and scheduler rounding.
+It runs independently of the five-second UART diagnostic interval.
+
+In `status`, `led` is the last successful output or `unknown` while
+initializing or after a failure. `rc` is the most recent GPIO result.
+`pulses` counts successful on writes and `errors` counts failed operations
+since boot. Both are unsigned 32-bit counters independent of `stats reset`.
+The [upstream driver](https://github.com/zephyrproject-rtos/zephyr/blob/v4.5.1/drivers/gpio/gpio_cyw43.c)
+caches its output, so reading that value cannot confirm light emission.
 
 ## Upgrade procedure
 
