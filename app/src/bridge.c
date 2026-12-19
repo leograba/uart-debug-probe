@@ -29,6 +29,32 @@ static struct link links[LINK_COUNT] = {
 	{.cdc = DEV(cdc_acm_uart2), .uart = DEV(uart1), .hw = uart1_hw},
 };
 static enum probe_mode current;
+static bool storing;
+
+/* RP2040 flash operations can stall execution from XIP. Reserve both
+ * links for the write, without holding an IRQ lock while NVS runs. */
+bool bridge_storage_begin(void)
+{
+	unsigned int key = irq_lock();
+	bool idle = current == LIVE && !storing;
+	for (size_t i = 0; i < LINK_COUNT; i++) {
+		struct link *link = &links[i];
+		idle &= !link->io.dtr && !link->io.remote && !link->observing;
+	}
+	if (idle) {
+		storing = true;
+	}
+	irq_unlock(key);
+	return idle;
+}
+
+void bridge_storage_end(void)
+{
+	unsigned int key = irq_lock();
+	storing = false;
+	irq_unlock(key);
+}
+
 static const struct uart_config diagnostic = {
 	.baudrate = 115200,
 	.data_bits = UART_CFG_DATA_BITS_8,
@@ -268,6 +294,9 @@ void bridge_line_changed(const struct device *cdc, bool control)
 		if (control) {
 			uint32_t dtr = 0;
 			bool open = !uart_line_ctrl_get(cdc, UART_LINE_CTRL_DTR, &dtr) && dtr;
+			if (storing && open) {
+				link->io.usb_denied = true;
+			}
 			link->stats.sessions += transport_dtr(&link->io, open);
 		}
 		if (current != EXTERNAL && !link->io.remote) {
@@ -408,7 +437,7 @@ int bridge_acquire(unsigned int index, bool observer)
 	struct link *link = &links[index];
 	unsigned int key = irq_lock();
 	int rc = -EBUSY;
-	if (current != EXTERNAL) {
+	if (!storing && current != EXTERNAL) {
 		if (observer && !link->observing) {
 			ring_buf_reset(&link->monitor);
 			link->observing = true;

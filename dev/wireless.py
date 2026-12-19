@@ -114,9 +114,10 @@ def pair(args):
             "mode=live" in status and status.count("dtr=0 active=0") == 2,
             "Close USB data sessions and stop diagnostics before pairing",
         )
+        sessions = hw.command(console, "sessions", "UART1 owner=")
         hw.require(
-            "owner=wifi" not in hw.command(console, "sessions", "UART1 owner="),
-            "Stop remote sessions before pairing",
+            sessions.count("owner=none monitor=0") == 2,
+            "Stop remote sessions and monitors before pairing",
         )
         hw.require(
             not any(key_path(args.keys, i % 2, i >= 2).exists() for i in range(4)),

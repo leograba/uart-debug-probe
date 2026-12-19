@@ -37,3 +37,6 @@ bool bridge_owned(unsigned int index, bool observer);
 int bridge_write(unsigned int index, const uint8_t *bytes, size_t len);
 int bridge_read(unsigned int index, bool observer, uint8_t *bytes, size_t len);
 uint32_t bridge_control(unsigned int index, uint8_t command, uint32_t value);
+
+bool bridge_storage_begin(void);
+void bridge_storage_end(void);

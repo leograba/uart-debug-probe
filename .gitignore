@@ -22,3 +22,6 @@ out/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# Wireless endpoint secrets in custom pairing directories
+*.key

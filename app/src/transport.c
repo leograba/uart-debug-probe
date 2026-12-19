@@ -18,7 +18,7 @@ bool transport_claim(struct transport *t)
 
 bool transport_dtr(struct transport *t, bool open)
 {
-	bool started = open && !t->dtr && !t->remote;
+	bool started = open && !t->dtr && !t->remote && !t->usb_denied;
 	/* A busy USB open must close and reopen to claim the UART. */
 	t->usb_denied = open && (t->remote || t->usb_denied);
 	t->dtr = open;

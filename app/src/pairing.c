@@ -7,6 +7,7 @@
 #include <mbedtls/platform_util.h>
 #include <mbedtls/private/hmac_drbg.h>
 #include "pairing.h"
+#include "probe.h"
 
 BUILD_ASSERT(sizeof(struct profile) == 274);
 BUILD_ASSERT(!IS_ENABLED(CONFIG_TEST_RANDOM_GENERATOR));
@@ -41,6 +42,20 @@ DEVICE_DT_DEFINE(DT_NODELABEL(probe_rng), NULL, NULL, NULL, NULL, PRE_KERNEL_1,
 
 static bool valid(const struct profile *p)
 {
+	const uint8_t zero[sizeof(p->seed)] = {0};
+	if (!memcmp(p->seed, zero, sizeof(p->seed))) {
+		return false;
+	}
+	for (int i = 0; i < ENDPOINTS; i++) {
+		if (!memcmp(p->keys[i], zero, KEY_BYTES)) {
+			return false;
+		}
+		for (int j = 0; j < i; j++) {
+			if (!memcmp(p->keys[i], p->keys[j], KEY_BYTES)) {
+				return false;
+			}
+		}
+	}
 	return p->version == 1 && p->ssid_len && p->ssid_len <= sizeof(p->ssid) &&
 	       p->pass_len >= 8 && p->pass_len <= sizeof(p->pass);
 }
@@ -79,7 +94,12 @@ int pairing_load(struct profile *p)
 
 int pairing_forget(void)
 {
-	return store.ready ? nvs_clear(&store) : -EIO;
+	if (!bridge_storage_begin()) {
+		return -EBUSY;
+	}
+	int rc = store.ready ? nvs_clear(&store) : -EIO;
+	bridge_storage_end();
+	return rc;
 }
 
 /* The secret payload never goes through shell parsing, echo or history.
@@ -106,7 +126,12 @@ static void receive_profile(const struct shell *sh, uint8_t *data, size_t len, v
 		    hex2bin(input, used, raw, sizeof(raw)) == sizeof(raw) &&
 		    crc32_ieee(raw, sizeof(struct profile)) ==
 			    sys_get_le32(raw + sizeof(struct profile))) {
-			rc = save((const struct profile *)raw);
+			if (bridge_storage_begin()) {
+				rc = save((const struct profile *)raw);
+				bridge_storage_end();
+			} else {
+				rc = -EBUSY;
+			}
 		}
 		mbedtls_platform_zeroize(raw, sizeof(raw));
 		mbedtls_platform_zeroize(input, sizeof(input));
