@@ -1,33 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280"><style>
-:root{--bg:#fff;--panel:#f3f5f8;--line:#cfd6e0;--ink:#1b2330;--muted:#5d6877;
---pcb:#1f7a4d;--pcb2:#17603c;--pad:#d8a23a;--hole:#5b4a1e;--chip:#22272e;
---metal:#b9c0c9;--metal2:#8d96a1;--tgt:#34487a;--tgt2:#263760;
---tx:#e8590c;--rx:#1971c2;--gnd:#495057;--usb:#2b3340;--accent:#0c8f6b;
---ok:#2b8a3e;--bad:#d6336c;--jump:#7048e8;--term:#11161d;--termink:#d7dee8}
-@media (prefers-color-scheme:dark){:root{--bg:#161b22;--panel:#1e2530;
---line:#394352;--ink:#e6eaf0;--muted:#9aa5b4;--pcb:#23875a;--pcb2:#1b6c47;
---chip:#0d1014;--metal:#aab2bd;--metal2:#7c8591;--tgt:#3d5490;--tgt2:#2c3f70;
---tx:#ff922b;--rx:#4dabf7;--gnd:#adb5bd;--usb:#8793a3;--accent:#38d9a9;
---ok:#51cf66;--bad:#f783ac;--jump:#9775fa;--term:#0b0e13}}
-text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+:root{--bg:#fff;--panel:#f2f2f2;--line:#ccc;--ink:#191919;--muted:#666;
+--pcb:#1a7749;--pcb2:#085c36;--pad:#daa500;--hole:#533d00;--chip:#262626;
+--metal:#b3b3b3;--metal2:#808080;--tgt:#01396a;--tgt2:#001f3f;
+--tx:#a85800;--rx:#007b6e;--gnd:#4d4d4d;--usb:#333;--accent:#0173cb;
+--ok:#1a7749;--bad:#cc3234;--jump:#754ad4;--led:#2c925e;--glow:#c7f1d5;--term:#191919;--termink:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#262626;
+--line:#4d4d4d;--ink:#f2f2f2;--muted:#b3b3b3;--pcb:#1a7749;--pcb2:#085c36;
+--chip:#0d0d0d;--metal:#999;--metal2:#666;--tgt:#015599;--tgt2:#01396a;
+--tx:#ff9e4f;--rx:#58c6b6;--gnd:#b3b3b3;--usb:#999;--accent:#4dacff;
+--ok:#50cc89;--bad:#fa6c65;--jump:#9e7dfd;--led:#50cc89;--term:#0d0d0d}}
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
 fill:var(--ink);font-size:14px}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
 .b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
 .muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
 .bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
 .pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
 .chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
-.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f1f3f5;stroke:#868e96}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f2f2f2;stroke:#808080}
 .wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
 .thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dash{stroke-dasharray:5 6}
 .s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
 .s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
-.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}.s-led{stroke:var(--led)}
 .s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
 .f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
 .f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
-.f-jump{fill:var(--jump)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.f-jump{fill:var(--jump)}.f-led{fill:var(--led)}.glow{fill:var(--glow)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
 .term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
 </style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="280" rx="14" class="bg"/><rect x="24.0" y="20.0" width="292.0" height="240.0" rx="14" class="panel" /><g transform="translate(58 54)"><circle r="14" class="f-ok"/><path d="M-6 0 -2 5 7-5" fill="none" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><text x="84.0" y="60.0" class="b l" text-anchor="start">3.3 V logic UART</text><path d="M86 108v84" class="thin s-line" /><path d="M86 180h210" class="thin s-line dash" /><path d="M0 50h30v-34h30v34h30v-34h50v34h30v-34h30" class="thin s-ok" transform="translate(90 120)" style="stroke-width:3"/><text x="78.0" y="128.0" class="muted xs" text-anchor="end">3.3 V</text><text x="78.0" y="180.0" class="muted xs" text-anchor="end">0 V</text><text x="170.0" y="234.0" class="b" text-anchor="middle">Connect directly</text><rect x="334.0" y="20.0" width="292.0" height="240.0" rx="14" class="panel" /><g transform="translate(368 54)"><circle r="14" class="f-bad"/><path d="M-5-5 5 5M5-5-5 5" fill="none" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><text x="394.0" y="60.0" class="b l" text-anchor="start">5 V or 1.8 V logic</text><path d="M396 108v84" class="thin s-line" /><path d="M396 180h210" class="thin s-line dash" /><path d="M0 50h30v-46h30v46h30v-46h50v46h30v-46h30" class="thin s-bad" transform="translate(400 120)" style="stroke-width:3"/><text x="388.0" y="128.0" class="muted xs" text-anchor="end">5 V</text><text x="388.0" y="180.0" class="muted xs" text-anchor="end">0 V</text><text x="480.0" y="234.0" class="" text-anchor="middle">Add a level shifter</text><rect x="644.0" y="20.0" width="292.0" height="240.0" rx="14" class="panel" /><g transform="translate(678 54)"><circle r="14" class="f-bad"/><path d="M-5-5 5 5M5-5-5 5" fill="none" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g><text x="704.0" y="60.0" class="b l" text-anchor="start">RS-232 port</text><path d="M706 108v84" class="thin s-line" /><path d="M706 150h210" class="thin s-line dash" /><path d="M0 4h30v52h30v-52h30v52h50v-52h30v52h30" class="thin s-bad" transform="translate(710 120)" style="stroke-width:3"/><text x="698.0" y="128.0" class="muted xs" text-anchor="end">+V</text><text x="698.0" y="180.0" class="muted xs" text-anchor="end">−V</text><text x="790.0" y="234.0" class="" text-anchor="middle">Add an RS-232 transceiver</text></svg>
