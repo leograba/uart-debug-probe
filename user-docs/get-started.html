@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Get started · UART Debug Probe</title>
   <meta name="description" content="Build the firmware and install it on a Pico W.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="UART Debug Probe">
+  <meta property="og:title" content="Get started · UART Debug Probe">
+  <meta property="og:description" content="Build the firmware and install it on a Pico W.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -38,6 +42,19 @@ You need Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 7 GiB of free di
 
 <div class="note warn"><span class="ico">!</span><div><strong>Setup downloads vendor firmware for the wireless chip</strong>
 The Pico W's LED is wired to its CYW43439 wireless chip, so the probe needs that chip's firmware to drive the LED. <code>./probe setup</code> fetches it and both images embed it. Read the <a href="https://github.com/zephyrproject-rtos/hal_infineon/blob/eae914ed1ad0b54af28191d13da9b8e98fb5cb2b/zephyr/blobs/license.txt">Infineon terms</a> before you run setup. Joining a network requires <a href="wireless.html#pair">USB pairing</a>. Bluetooth stays off.</div></div>
+
+<h2 id="need">What you need</h2>
+<div class="table"><table>
+  <thead><tr><th>Item</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>Raspberry Pi Pico W</td><td>The original RP2040 Pico W. Other Pico models are not supported by this firmware. Its LED shows <a href="diagnostics.html#led">jumper tests</a> and optional <a href="wireless.html#led">Wi-Fi status</a>.</td></tr>
+    <tr><td>USB data cable</td><td>Micro-USB. Charge-only cables will not enumerate.</td></tr>
+    <tr><td>Jumper wires</td><td>Three per target: transmit, receive and ground.</td></tr>
+    <tr><td>Linux computer</td><td>Ubuntu 24.04 on x86-64 is the tested host for building and flashing.</td></tr>
+    <tr><td>A Wi-Fi network, optional</td><td>Private, 2.4 GHz, WPA2 Personal. Only needed for <a href="wireless.html">wireless use</a>.</td></tr>
+    <tr><td>A target with a 3.3 V UART</td><td>Other voltage levels need a converter. See <a href="wiring.html#voltage">voltage levels</a>.</td></tr>
+  </tbody>
+</table></div>
 
 <h2 id="build">Build the firmware</h2>
 <ol class="steps">
@@ -87,7 +104,7 @@ The installer does not keep a backup. If the current contents matter, save them 
 <div class="note"><span class="ico">i</span><div><strong>Updating later</strong>
 A running probe can return to the bootloader by itself, with no button press: <code>./probe bootsel --port "$PORT"</code>, then flash again. Close every serial terminal first.</div></div>
         <nav class="pager" aria-label="Pages"><a class="prev" href="index.html"><small>Previous</small>Overview</a><a class="next" href="wiring.html"><small>Next</small>Wiring</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
   </div>

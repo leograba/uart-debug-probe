@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UART Debug Probe</title>
   <meta name="description" content="Two USB serial adapters and a console from one Pico W.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="UART Debug Probe">
+  <meta property="og:title" content="UART Debug Probe">
+  <meta property="og:description" content="Two USB serial adapters and a console from one Pico W.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -27,47 +31,27 @@
       <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
-    <main>
-      <article class="content">
-<div class="hero">
+    <main class="cover">
+      <article>
+        <header class="band"><div class="content hero">
   <p class="eyebrow">Raspberry Pi Pico W · USB and Wi-Fi to UART</p>
-  <h1>Two serial adapters and a console from one Pico W</h1>
-  <p class="lede">UART Debug Probe is firmware that turns a Raspberry Pi Pico W into two independent serial bridges. Talk to two boards over USB, <a href="wireless.html">Wi-Fi</a> or one of each, with a separate baud rate for each board.</p>
+  <h1>Two serial adapters and a console from <span>one Pico W</span></h1>
+  <p class="lede">Firmware that turns a Raspberry Pi Pico W into two independent UART bridges. Talk to two boards at once over USB, Wi-Fi or one of each.</p>
   <div class="actions">
     <a class="button primary" href="get-started.html">Get started</a>
-    <a class="button" href="wiring.html">See the wiring</a>
+    <a class="button on-brand" href="wiring.html">See the wiring</a>
   </div>
-  <ul class="facts">
-    <li>2 UART bridges</li><li>300 to 3,000,000 baud</li><li>3.3 V logic</li><li>No driver needed on Linux</li>
-  </ul>
-</div>
+        </div></header>
+        <div class="content">
+<figure class="cover-figure"><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>The whole setup.</b> Each target needs three wires. The computer sees three serial ports over a single USB cable.</figcaption></figure>
 
-<figure><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>The whole setup.</b> Each target needs three wires. The computer sees three serial ports over a single USB cable.</figcaption></figure>
-
-<h2>What you get</h2>
-<ul class="grid two">
-  <li class="card"><p class="tag">Bridge</p><h3>Two independent UARTs</h3><p>UART0 and UART1 each have their own baud rate, framing and session. Opening or closing one never disturbs the other.</p></li>
-  <li class="card"><p class="tag">Console</p><h3>A management shell</h3><p>A third serial port reports version, link state and byte counters. It can stay closed while the bridges work.</p></li>
-  <li class="card"><p class="tag">Diagnostics</p><h3>Built-in self-checks</h3><p>An internal loopback and a jumper test tell a probe fault apart from a wiring fault. The onboard LED blinks while the jumper test runs.</p></li>
-  <li class="card"><p class="tag">Wi-Fi</p><h3>Wireless when you want it</h3><p>Pair once over USB, then open either UART from a browser or a pySerial program on your network. Traffic is encrypted and each role has its own key.</p></li>
-  <li class="card"><p class="tag">Monitor</p><h3>A second pair of eyes</h3><p>Each UART allows one read-only monitor beside its writer, so a colleague can watch a target without being able to type.</p></li>
-  <li class="card"><p class="tag">Recovery</p><h3>A way back</h3><p>One command returns the board to its USB bootloader, ready for new firmware.</p></li>
+<ul class="highlights">
+  <li><h2>Two independent bridges</h2><p>Each UART has its own baud rate, framing and session, from 300 to 3,000,000 baud at 3.3 V. No driver is needed on Linux.</p></li>
+  <li><h2>USB or Wi-Fi</h2><p>Three serial ports over one cable, or <a href="wireless.html">pair once</a> and open a UART from a browser, with a read-only monitor for a colleague.</p></li>
+  <li><h2>Built-in checks</h2><p>A management console with counters, a self-test and a jumper test tell a probe fault apart from a <a href="diagnostics.html">wiring fault</a>.</p></li>
 </ul>
 
-<h2>What you need</h2>
-<div class="table"><table>
-  <thead><tr><th>Item</th><th>Notes</th></tr></thead>
-  <tbody>
-    <tr><td>Raspberry Pi Pico W</td><td>The original RP2040 Pico W. Other Pico models are not supported by this firmware. Its LED shows <a href="diagnostics.html#led">jumper tests</a> and optional <a href="wireless.html#led">Wi-Fi status</a>.</td></tr>
-    <tr><td>USB data cable</td><td>Micro-USB. Charge-only cables will not enumerate.</td></tr>
-    <tr><td>Jumper wires</td><td>Three per target: transmit, receive and ground.</td></tr>
-    <tr><td>Linux computer</td><td>Ubuntu 24.04 on x86-64 is the tested host for building and flashing.</td></tr>
-    <tr><td>A Wi-Fi network, optional</td><td>Private, 2.4 GHz, WPA2 Personal. Only needed for <a href="wireless.html">wireless use</a>.</td></tr>
-    <tr><td>A target with a 3.3 V UART</td><td>Other voltage levels need a converter. See <a href="wiring.html#voltage">voltage levels</a>.</td></tr>
-  </tbody>
-</table></div>
-
-<h2>Follow the guide</h2>
+<h2 class="section">Follow the guide</h2>
 <div class="grid">
   <a class="card" href="get-started.html"><h3>1. Get started</h3><p>Build the firmware and install it on the board.</p><span class="go">Install →</span></a>
   <a class="card" href="wiring.html"><h3>2. Wiring</h3><p>Pinout, cable setup for one or two targets and voltage rules.</p><span class="go">Connect →</span></a>
@@ -78,7 +62,8 @@
   <a class="card" href="troubleshooting.html"><h3>7. Troubleshooting</h3><p>Start from the symptom and find the fix.</p><span class="go">Fix →</span></a>
 </div>
         <nav class="pager" aria-label="Pages"><a class="next" href="get-started.html"><small>Next</small>Get started</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+        </div>
       </article>
     </main>
   </div>

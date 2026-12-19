@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Diagnostics · UART Debug Probe</title>
   <meta name="description" content="Check the probe with the self-test and jumper loopback.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="UART Debug Probe">
+  <meta property="og:title" content="Diagnostics · UART Debug Probe">
+  <meta property="og:description" content="Check the probe with the self-test and jumper loopback.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -110,7 +114,7 @@ If the three-short, three-long pattern is running, the probe is still sending te
 <span class="p">$ </span>./probe test-hardware --wired --port "$PORT"    <span class="c"># both loopback jumpers fitted</span></code></pre>
 <p>Without <code>--wired</code>, the suite expects the jumper test to time out, which confirms that the probe reports a missing connection. With <code>--wired</code>, it requires both jumper tests to pass and checks a live echo through each bridge.</p>
         <nav class="pager" aria-label="Pages"><a class="prev" href="console.html"><small>Previous</small>Console</a><a class="next" href="troubleshooting.html"><small>Next</small>Troubleshooting</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
   </div>
