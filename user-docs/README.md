@@ -10,9 +10,15 @@ system fonts apply.
 python3 -m http.server --directory user-docs 8000   # then open http://localhost:8000
 ```
 
+The guide is published at <https://leograba.github.io/uart-debug-probe/>.
+A push to `main` that changes this folder runs
+[`pages.yml`](../.github/workflows/pages.yml), which checks the links and
+publishes the pages and `assets/`. This file and `tools/` are not published.
+The site lives under `/uart-debug-probe/`, so keep every link relative.
+
 | Path | Contents |
 | --- | --- |
-| `index.html` and the other pages | Hand-edited HTML. Each page repeats the same sidebar. |
+| `index.html` and the other pages | Hand-edited HTML. Each page repeats the same sidebar. `index.html` is the cover. |
 | `assets/site.css`, `assets/site.js` | Styles and the optional copy button. Pages read fine without JavaScript. |
 | `assets/img/*.svg` | Generated illustrations. Do not edit them by hand. |
 | `tools/illustrations.py` | Draws every illustration with one palette and one Pico W outline. |

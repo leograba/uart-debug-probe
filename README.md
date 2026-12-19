@@ -4,6 +4,9 @@ Turn one Raspberry Pi Pico W (RP2040) into two independent UART bridges
 and a USB management console. Use USB, Wi-Fi or one of each. Watch either
 target with a separate read-only connection. The console can stay closed.
 
+Read the illustrated [user guide](https://leograba.github.io/uart-debug-probe/)
+for wiring, terminals, Wi-Fi and troubleshooting.
+
 | USB interface | Linux interface label | Pico TX | Pico RX |
 | --- | --- | --- | --- |
 | 00 | Probe console | — | — |
@@ -145,13 +148,15 @@ for role-specific keys, different computers, rotation and recovery.
 | `./probe lock` | Resolve fresh Python pins after setup. Review the diff, rerun setup and check |
 
 The former `scripts/*.sh` and standalone serial tests have been replaced by
-`./probe`. GitHub Actions runs only through **Actions → Verify Pico W → Run workflow**.
+`./probe`. Firmware verification runs only through **Actions → Verify Pico W → Run workflow**.
 It verifies the normal UF2 checksum. To keep the embedded vendor firmware
 out of shared artifacts, build the installable files locally. A push does
-not start a build or release.
+not start a build or release. A push to `main` that changes `user-docs/`
+republishes the user guide and nothing else.
 
-The illustrated [user guide](user-docs/index.html) covers wiring, terminals,
-Wi-Fi pairing and sessions, the console, the LED and troubleshooting. Preview it with
+The [user guide](https://leograba.github.io/uart-debug-probe/) is published from
+[`user-docs/`](user-docs/README.md). It covers wiring, terminals, Wi-Fi pairing and
+sessions, the console, the LED and troubleshooting. Preview changes with
 `python3 -m http.server --directory user-docs`. Developer notes are in `docs-dev/`.
 
 Read [AGENTS.md](AGENTS.md), [firmware contracts](docs-dev/architecture.md),
