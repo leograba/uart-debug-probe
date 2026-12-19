@@ -3,66 +3,105 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Using the bridges · UART Debug Probe</title>
-  <meta name="description" content="Find the ports, open a terminal and exchange data.">
+  <title>Terminal · tznprobe</title>
+  <meta name="description" content="Open either UART in the tznprobe terminal or desktop app.">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="UART Debug Probe">
-  <meta property="og:title" content="Using the bridges · UART Debug Probe">
-  <meta property="og:description" content="Find the ports, open a terminal and exchange data.">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Terminal · tznprobe">
+  <meta property="og:description" content="Open either UART in the tznprobe terminal or desktop app.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
   <div class="shell">
     <header class="side">
-      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
-          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="usage.html" aria-current="page">Using the bridges</a></li>
-          <li><a href="wireless.html">Using Wi-Fi</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="usage.html" aria-current="page">Terminal</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 3</p>
-<h1>Using the bridges</h1>
-<p class="lede">Open a bridge port in any serial terminal, pick the target's baud rate and start typing. This page covers finding the right port and what the probe does with your bytes.</p>
+<p class="eyebrow">Step 4</p>
+<h1>Terminal</h1>
+<p class="lede">Open either UART from the command line or the desktop app. The same commands work over USB and Wi-Fi, and a second window can watch a target without being able to type into it.</p>
 
-<h2 id="find">Find the ports</h2>
-<p>From the project folder, list the probe and its three ports. Nothing is opened or transmitted.</p>
-<pre data-copy><code><span class="p">$ </span>./probe devices
-<span class="o">3-3.4.1 Probe (console, UART0, UART1): /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2</span></code></pre>
-<p>Device numbers can change on every reconnect, so read them again after replugging. Most Linux systems also provide stable names that end in the USB interface number:</p>
-<pre data-copy><code><span class="p">$ </span>ls /dev/serial/by-id/ | grep UART_Debug_Probe</code></pre>
+<h2 id="open">Open a UART</h2>
+<p>Name the probe, pick the UART and start typing. UART0 at 115200 8N1 is the default.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 0
+Connected. Ctrl+] to exit.</code></pre></div>
+<p>Press <kbd>Ctrl</kbd>+<kbd>]</kbd> to leave. Every other key, including <kbd>Ctrl</kbd>+<kbd>C</kbd>, goes to the target. To work on two targets, open UART1 in a second window. Each UART keeps its own settings.</p>
+<pre data-copy><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 1 --baud 9600 --format 7E1</code></pre>
 <div class="table"><table>
-  <thead><tr><th>Port</th><th>USB interface</th><th>Name ends in</th><th>Pins</th></tr></thead>
+  <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
   <tbody>
-    <tr><td>Probe console</td><td>00</td><td><code>-if00</code></td><td>None</td></tr>
-    <tr><td>Probe UART0</td><td>02</td><td><code>-if02</code></td><td>GP0 transmit, GP1 receive</td></tr>
-    <tr><td>Probe UART1</td><td>04</td><td><code>-if04</code></td><td>GP8 transmit, GP9 receive</td></tr>
+    <tr><td><code>--probe NAME</code></td><td>The saved name or the USB serial number. Optional when only one probe is known.</td></tr>
+    <tr><td><code>--uart 0</code> or <code>1</code></td><td>Which bridge to open. The default is 0.</td></tr>
+    <tr><td><code>--via auto</code>, <code>usb</code> or <code>wifi</code></td><td>Which link to use. See <a href="#via">USB or Wi-Fi</a>.</td></tr>
+    <tr><td><code>--baud RATE</code></td><td>Baud rate. The default is 115200.</td></tr>
+    <tr><td><code>--format 8N1</code></td><td>Data bits, parity (<code>N</code>, <code>O</code> or <code>E</code>) and stop bits.</td></tr>
+    <tr><td><code>--monitor</code></td><td>Read-only. See <a href="#monitor">watching</a>.</td></tr>
+    <tr><td><code>--verbose</code></td><td>Prints the probe, UART and link that were chosen.</td></tr>
   </tbody>
 </table></div>
-<div class="note"><span class="ico">i</span><div><strong>Permission denied?</strong>
-On Ubuntu, serial ports belong to the <code>dialout</code> group. Add yourself with <code>sudo usermod -aG dialout "$USER"</code>, then log out and back in.</div></div>
+<p>The probe does not record output while no session is open. To catch a target's boot messages, open the terminal first and then power or reset the target.</p>
 
-<h2 id="open">Open a terminal</h2>
-<p>Any terminal program works as long as it raises DTR when it opens the port, which most do by default, and has hardware flow control off. The examples use UART0 at 115200 baud, 8 data bits, no parity, 1 stop bit.</p>
-<div class="term"><div class="bar"><i></i><i></i><i></i><span>picocom</span></div>
-<pre data-copy><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM1
-<span class="c"># leave with Ctrl-A then Ctrl-X</span></code></pre></div>
-<div class="term"><div class="bar"><i></i><i></i><i></i><span>tio</span></div>
-<pre data-copy><code><span class="p">$ </span>tio -b 115200 /dev/ttyACM1
-<span class="c"># leave with Ctrl-T then Q</span></code></pre></div>
-<p>To watch two targets, open UART0 and UART1 in two terminal windows. Each keeps its own settings.</p>
+<h2 id="app">The desktop app</h2>
+<p>Start <code>tznprobe-gui</code>, or open the tznprobe app. It shares the saved probes and the session rules with the command line, so a UART opened in one is shown as busy in the other.</p>
+<figure><div class="frame"><img src="assets/img/app.svg" width="960" height="520" alt="The tznprobe desktop window. A sidebar lists the probe named bench with its two UARTs, then the connection choices Auto, USB and Wi-Fi, fields for baud rate, format and line ending, a read-only monitor checkbox, an Open terminal button, a USB management console button and three collapsed panels. The main area has two terminal tabs, a toolbar with Disconnect, byte counters, Hex, Timestamps, Copy screen, Save log, Clear and Find in log, and a terminal showing a boot prompt."></div><figcaption><b>The serial workspace.</b> Numbers match the list below. The drawing shows the layout, not a screenshot.</figcaption></figure>
+<ol>
+  <li><b>Pick a probe and a UART.</b> The list refreshes every few seconds and shows what already holds each UART.</li>
+  <li><b>Choose the connection.</b> Auto, USB or Wi-Fi, the baud rate, the format and what <kbd>Enter</kbd> sends: CR, LF or CRLF. Tick <b>Read-only monitor</b> to watch only. Then press <b>Open terminal</b>.</li>
+  <li><b>Work in tabs.</b> Each terminal is a tab. <b>Split</b> shows the current tab and the next one side by side, which suits two targets.</li>
+  <li><b>Use the toolbar.</b> <b>Disconnect</b> and <b>Reconnect</b> release and reopen the session. <b>Hex</b> and <b>Timestamps</b> change how new data is shown. <b>Save log</b> writes the raw bytes received, up to the last 4 MiB, and <b>Find in log</b> shows the latest matching line.</li>
+</ol>
+<p><b>USB management console</b> opens the probe's <a href="console.html">console</a> in a tab, with buttons for <code>status</code>, <code>sessions</code>, <code>stats</code> and the Wi-Fi commands. The three panels at the bottom start a <a href="automation.html#app">local RFC 2217 listener</a>, attach a <a href="serial-apps.html#app">virtual serial port</a> and <a href="wireless.html#app">pair or import</a> a probe.</p>
+<div class="note"><span class="ico">i</span><div><strong>Logs can hold secrets</strong>
+A saved log contains everything the target printed, which may include passwords or keys typed at its console. Keep logs private, and review them before attaching one to a bug report.</div></div>
+
+<h2 id="monitor">Watch without taking control</h2>
+<p>A monitor shows what the target sends and cannot transmit. What you type in a monitor is discarded.</p>
+<pre data-copy><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 0 --monitor</code></pre>
+<ul>
+  <li><b>Over USB</b>, a monitor copies the output of a tznprobe writer that is already open on the same computer and user account. Up to four can watch one writer. Without such a writer the monitor is refused.</li>
+  <li><b>Over Wi-Fi</b>, the probe itself serves one monitor per UART, alongside the writer, to anyone who holds that UART's <a href="wireless.html#owners">monitor key</a>. This is how a colleague watches from another computer.</li>
+  <li>A monitor follows the writer's line settings and cannot change them.</li>
+</ul>
+
+<h2 id="via">USB or Wi-Fi</h2>
+<p>With <code>--via auto</code>, the default, a writer uses USB when the probe is plugged into this computer and Wi-Fi otherwise. A monitor uses USB when a local writer is open and Wi-Fi otherwise. <code>--via usb</code> and <code>--via wifi</code> force one link.</p>
+<pre data-copy><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 1 --via wifi</code></pre>
+<p>The link is chosen when the session opens and never changes during it. If the cable is pulled or the network drops, the session ends and nothing is resent. Open it again to continue, on either link. Wi-Fi needs a <a href="wireless.html">paired probe</a>.</p>
+
+<h2 id="scripts">Send and capture from a script</h2>
+<p>When input or output is redirected, the terminal passes bytes through unchanged. After the input ends it keeps reading until the target has been quiet for one second, then exits.</p>
+<pre data-copy><code><span class="p">$ </span>printf 'version\r' | tznprobe terminal --probe bench --uart 0 &gt; reply.bin</code></pre>
+<p>For anything longer than a one-off exchange, use the <a href="automation.html">tunnel</a>. It lets a program change the baud rate and reconnect without restarting tznprobe.</p>
+
+<h2 id="status">See what is open</h2>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
+<pre><code><span class="p">$ </span>tznprobe status
+bench  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi probe-example.local  UART0 usb terminal  UART1 wifi tunnel</code></pre></div>
+<p>Each line names a probe, its USB ports or <code>offline</code>, its saved Wi-Fi name or <code>unconfigured</code>, and what tznprobe on this computer has open on each UART: a <code>terminal</code>, a <code>tunnel</code> or an <code>attach</code> with its port and dropped-byte count. A saved Wi-Fi name does not mean the probe is online.</p>
+<ul>
+  <li><code>tznprobe info --probe bench</code> asks a probe on USB for its own view: firmware <code>status</code>, <code>sessions</code> and <code>wifi status</code>, as described on the <a href="console.html">console page</a>.</li>
+  <li><code>tznprobe doctor</code> checks that the console answers and that the saved Wi-Fi name resolves to an address. It cannot tell whether a key on another computer still works.</li>
+</ul>
 
 <h2 id="settings">Supported settings</h2>
 <div class="table"><table>
@@ -77,8 +116,9 @@ On Ubuntu, serial ports belong to the <code>dialout</code> group. Add yourself w
 </table></div>
 <p>These are the limits the firmware accepts. Project testing so far has transferred data at 9600, 38400, 115200 and 230400 baud. If you ask for a setting outside the limits, that bridge stops forwarding until you choose a valid one, and the <code>rejected</code> counter on the <a href="console.html#stats">console</a> goes up.</p>
 
-<h2 id="sessions">USB sessions follow DTR</h2>
-<p>Raising DTR on a free port starts a USB session. If a <a href="wireless.html#owners">wireless writer</a> already owns that UART, what you type is discarded: close the USB port and reopen it after the wireless session ends. <code>sessions</code> on the console shows who owns each UART.</p>
+<h2 id="sessions">One writer per UART</h2>
+<p>A UART has one writer at a time, on USB or Wi-Fi, whichever opened first. A second writer started with tznprobe on the same computer stops with <code>UART already in use</code>. One from another computer over Wi-Fi is refused by the probe. Close the first session, or use a <a href="#monitor">monitor</a>.</p>
+<p>Over USB, a session lasts while the port is open. Opening raises a signal called DTR, and the probe forwards in both directions until it drops.</p>
 
 <figure><div class="frame"><img src="assets/img/session.svg" width="960" height="314" alt="A timeline. DTR is low, rises when the port is opened and falls when it is closed. The bridge forwards in both directions only while DTR is high. Changing baud or format mid-session reconfigures only that UART. Closing the port discards pending bytes."></div><figcaption><b>Life of a session.</b> Closing the port, or changing its settings, drops bytes that were still waiting inside the probe.</figcaption></figure>
 
@@ -95,8 +135,24 @@ If a script writes and closes immediately, the tail of the data can be discarded
   <li><b>Target to computer:</b> if your program reads too slowly during a long burst, the queue can overflow and bytes are lost. The <code>overflow</code> counter records it.</li>
 </ul>
 <p>The probe does not capture output while no session is open. To catch a target's boot messages, open the port first and then power or reset the target.</p>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="wiring.html"><small>Previous</small>Wiring</a><a class="next" href="wireless.html"><small>Next</small>Using Wi-Fi</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+
+<h2 id="find">Without tznprobe: the three USB ports</h2>
+<p>The probe is a standard USB serial device, so any serial terminal can open its ports directly. This is what tznprobe does for you over USB.</p>
+<div class="table"><table>
+  <thead><tr><th>Port</th><th>USB interface</th><th>Name ends in</th><th>Pins</th></tr></thead>
+  <tbody>
+    <tr><td>Probe console</td><td>00</td><td><code>-if00</code></td><td>None</td></tr>
+    <tr><td>Probe UART0</td><td>02</td><td><code>-if02</code></td><td>GP0 transmit, GP1 receive</td></tr>
+    <tr><td>Probe UART1</td><td>04</td><td><code>-if04</code></td><td>GP8 transmit, GP9 receive</td></tr>
+  </tbody>
+</table></div>
+<p><code>tznprobe list</code> prints the three device names in that order. They can change on every reconnect, so read them again after replugging. Linux also provides stable names that end in the interface number:</p>
+<pre data-copy><code><span class="p">$ </span>ls /dev/serial/by-id/ | grep -e tznprobe -e UART_Debug_Probe</code></pre>
+<p>The program must raise DTR when it opens the port, which most do by default, and have hardware flow control off.</p>
+<pre data-copy><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM1   <span class="c"># leave with Ctrl-A then Ctrl-X</span></code></pre>
+<p>A port opened this way is invisible to tznprobe's own session list, although the probe still enforces one writer. If a <a href="wireless.html#owners">wireless writer</a> already owns the UART, what you type is discarded until you close the port and open it again after that session ends.</p>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="install.html"><small>Previous</small>Install tznprobe</a><a class="next" href="automation.html"><small>Next</small>Lab automation</a></nav>
+        <footer>tznprobe user guide. tznprobe is an unofficial project, not a Toradex or Torizon product. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
   </div>

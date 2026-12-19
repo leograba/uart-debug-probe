@@ -1,6 +1,6 @@
 # User guide website
 
-A static site for people who use the probe. Developer notes are in
+A static site for people who use tznprobe: the probe and its two apps. Developer notes are in
 [`docs-dev/`](../docs-dev/). There is no build step and no dependency. The
 pages work from the file system, from any static host and offline. The only
 external request is for the Inter and Roboto Mono fonts. Without them the
@@ -10,11 +10,30 @@ system fonts apply.
 python3 -m http.server --directory user-docs 8000   # then open http://localhost:8000
 ```
 
-The guide is published at <https://leograba.github.io/uart-debug-probe/>.
-A push to `main` that changes this folder runs
-[`pages.yml`](../.github/workflows/pages.yml), which checks the links and
-publishes the pages and `assets/`. This file and `tools/` are not published.
-The site lives under `/uart-debug-probe/`, so keep every link relative.
+The guide is published at <https://leograba.github.io/uart-debug-probe/>
+from the latest stable release tag, not from `main`. After a successful
+tag build, or a manual run, [`pages.yml`](../.github/workflows/pages.yml)
+checks out that tag, redraws the figures and runs `dev/release.py guide`,
+which checks the links and publishes the pages and `assets/`. A push to
+`main` and a prerelease do not change the site. This file and `tools/` are
+not published. The site lives under `/uart-debug-probe/`, so keep every
+link relative.
+
+The release build edits the pages, so keep these in place:
+
+- `<p class="meta">` in every sidebar. The build puts a link to that
+  version's downloads in front of it.
+- `</article>` on `index.html`. The build inserts
+  `<section id="release-downloads">` before it, which is why the cover's
+  pager and footer sit after the article. `assets/site.css` styles it.
+- No version number of the apps and no download list in the source. Link
+  to the releases page when a page needs downloads.
+- The cover must name tznprobe and labgrid, and the guide must cover
+  pySerial, Miniterm, gensio, Linux, macOS, Windows and `tznprobe attach`.
+  A stable release fails without them.
+
+Preview the result of the build, with a release manifest in `dist/`, using
+`python3 dev/release.py preview TAG`.
 
 | Path | Contents |
 | --- | --- |
@@ -25,20 +44,27 @@ The site lives under `/uart-debug-probe/`, so keep every link relative.
 
 ## Editing
 
-- Describe the firmware on this branch. Take command output, counters and
-  limits from `app/src/` and `dev/`, and state what has been tested.
+- Describe the firmware and apps on this branch. Take command output,
+  counters and limits from `app/src/` and `crates/`, and state what has
+  been tested. [`docs-dev/tznprobe.md`](../docs-dev/tznprobe.md) records the evidence.
+- The apps' commands, messages and defaults come from
+  `crates/tznprobe-cli/src/main.rs` and `crates/tznprobe-core/`. The
+  desktop app figure follows `crates/tznprobe-gui/`: redraw it when the
+  window changes. `./probe` and the browser terminal are developer tools
+  and stay out of the guide, except for building and flashing.
+- Use made-up names in examples: `bench`, `0123456789abcdef`,
+  `probe-example.local`, `Example SSID`.
 - The LED figures take their timings from `app/src/indicator.c`. Update both together.
-- The Wi-Fi page follows `app/src/wireless.c`, `dev/wireless.py` and
-  `dev/terminal.py` for states, messages and options.
+- The Wi-Fi page follows `app/src/wireless.c` for states and
+  `crates/tznprobe-core/src/profiles.rs` for pairing, import and keys.
 - When adding or renaming a page, update the sidebar in every page and the
   pager links. `./probe test` fails on broken links, missing anchors,
   missing images and sidebars that differ.
 - To change a figure, edit `tools/illustrations.py` and regenerate. Check
   the result in light and dark mode. Colors follow `prefers-color-scheme`,
   and `assets/site.css` uses the same palette.
-  The publishing workflow redraws every figure before it deploys, so the
-  site always shows the generator's output. Commit the regenerated files
-  anyway: a clone reads the committed ones.
+  The publishing workflow redraws every figure before it deploys. Commit
+  the regenerated files anyway: a clone reads the committed ones.
 - The look follows Leo's Unofficial Torizon Design System. In
   `assets/site.css`, style with its semantic tokens (`--color-text-*`,
   `--color-bg-*`, `--color-status-*`), not raw colors. Figures may use the

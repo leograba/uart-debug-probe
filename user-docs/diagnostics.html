@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Diagnostics · UART Debug Probe</title>
+  <title>Diagnostics · tznprobe</title>
   <meta name="description" content="Check the probe with the self-test and jumper loopback.">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="UART Debug Probe">
-  <meta property="og:title" content="Diagnostics · UART Debug Probe">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Diagnostics · tznprobe">
   <meta property="og:description" content="Check the probe with the self-test and jumper loopback.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
@@ -15,25 +15,28 @@
 <body>
   <div class="shell">
     <header class="side">
-      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
-          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="usage.html">Using the bridges</a></li>
-          <li><a href="wireless.html">Using Wi-Fi</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html" aria-current="page">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 6</p>
+<p class="eyebrow">Reference</p>
 <h1>Diagnostics</h1>
 <p class="lede">Two built-in checks tell you whether a problem is in the probe or in the wiring to your target. Both are started from the console.</p>
 
@@ -52,7 +55,7 @@ Diagnostics transmit test data on both UARTs. Unplug every target before you sta
 <pre><code><span class="p">uart:~$ </span>selftest on
 selftest enabled</code></pre></li>
   <li><h3>Type into a bridge port</h3>
-    <p>Open UART0 or UART1 in another terminal. Every character you type should be echoed back.</p></li>
+    <p>Open UART0 or UART1 in another terminal, for example with <code>tznprobe terminal --uart 0</code>. Every character you type should be echoed back.</p></li>
   <li><h3>Turn it off</h3>
 <pre><code><span class="p">uart:~$ </span>selftest off
 selftest disabled</code></pre></li>
@@ -72,7 +75,7 @@ selftest disabled</code></pre></li>
 loopback enabled
 UART0: UART Debug Probe Loopback
 UART1: UART Debug Probe Loopback</code></pre>
-    <p>The two result lines repeat every five seconds, and the LED starts its <a href="#led">blink pattern</a>.</p></li>
+    <p>The message keeps the firmware's earlier name, UART Debug Probe. The two result lines repeat every five seconds, and the LED starts its <a href="#led">blink pattern</a>.</p></li>
   <li><h3>Stop and remove the jumpers</h3>
 <pre><code><span class="p">uart:~$ </span>loopback off
 loopback disabled</code></pre></li>
@@ -109,12 +112,12 @@ If the three-short, three-long pattern is running, the probe is still sending te
 <p>While this test runs, the bridges pause and both UARTs are set to 115200 8N1. Turning it off restores the settings of any open port. Closing the console also ends a diagnostic and returns to <code>live</code>.</p>
 
 <h2 id="suite">Automated hardware test</h2>
-<p>The project includes a test suite that drives a running probe from your computer. It changes port settings, transfers data through the self-test and checks the counters. It also confirms that the LED is off in <code>live</code> and self-test, that the wireless chip accepts the blink commands during jumper loopback, and that the pattern stops afterwards. Run <code>wifi led-off</code>, close all serial sessions and disconnect targets first.</p>
+<p>The project includes a developer test suite, for Linux, that drives a running probe from the project folder. It changes port settings, transfers data through the self-test and checks the counters. It also confirms that the LED is off in <code>live</code> and self-test, that the wireless chip accepts the blink commands during jumper loopback, and that the pattern stops afterwards. Run <code>wifi led-off</code>, close all serial sessions and disconnect targets first.</p>
 <pre data-copy><code><span class="p">$ </span>./probe test-hardware --port "$PORT"            <span class="c"># nothing connected to the pins</span>
 <span class="p">$ </span>./probe test-hardware --wired --port "$PORT"    <span class="c"># both loopback jumpers fitted</span></code></pre>
 <p>Without <code>--wired</code>, the suite expects the jumper test to time out, which confirms that the probe reports a missing connection. With <code>--wired</code>, it requires both jumper tests to pass and checks a live echo through each bridge.</p>
         <nav class="pager" aria-label="Pages"><a class="prev" href="console.html"><small>Previous</small>Console</a><a class="next" href="troubleshooting.html"><small>Next</small>Troubleshooting</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+        <footer>tznprobe user guide. tznprobe is an unofficial project, not a Toradex or Torizon product. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
   </div>

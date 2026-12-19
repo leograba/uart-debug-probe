@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Troubleshooting · UART Debug Probe</title>
+  <title>Troubleshooting · tznprobe</title>
   <meta name="description" content="Symptoms, causes and recovery steps.">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="UART Debug Probe">
-  <meta property="og:title" content="Troubleshooting · UART Debug Probe">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Troubleshooting · tznprobe">
   <meta property="og:description" content="Symptoms, causes and recovery steps.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
@@ -15,51 +15,90 @@
 <body>
   <div class="shell">
     <header class="side">
-      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
-          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="usage.html">Using the bridges</a></li>
-          <li><a href="wireless.html">Using Wi-Fi</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 7</p>
+<p class="eyebrow">Reference</p>
 <h1>Troubleshooting</h1>
-<p class="lede">Start from what you see. Two console commands answer most questions: <code>status</code> shows whether a bridge is open and active, and <code>stats</code> shows where bytes went.</p>
+<p class="lede">Start from what you see. Messages from <code>tznprobe</code> are quoted as printed. On the probe's console, <code>status</code> shows whether a bridge is open and active, <code>sessions</code> shows who owns it and <code>stats</code> shows where bytes went.</p>
 
 <h2 id="symptoms">Symptoms and fixes</h2>
+<h3 id="apps">Finding the probe and opening sessions</h3>
 <div class="table"><table>
   <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
   <tbody>
-    <tr><td>No serial ports appear</td><td>Charge-only cable, or the board is in bootloader mode</td><td>Try a known data cable. Run <code>./probe devices</code>. If it says <code>RP2040 BOOTSEL</code>, <a href="get-started.html#flash">install the firmware</a>.</td></tr>
-    <tr><td>Permission denied opening a port</td><td>Your user is not in the serial group</td><td>Add yourself to <code>dialout</code>, then log out and in. See <a href="usage.html#find">finding the ports</a>.</td></tr>
-    <tr><td>Nothing received from the target</td><td>TX and RX swapped, missing ground, or the wrong port</td><td>Recheck the <a href="wiring.html#crossover">crossover</a>. Confirm <code>dtr=1 active=1</code> for that UART in <code>status</code>.</td></tr>
+    <tr><td><code>No probes found</code>, or the probe is missing from <code>tznprobe list</code></td><td>Charge-only cable, the board is in bootloader mode, or no permission to read serial ports</td><td>Try a known data cable. On Linux, join the <code>dialout</code> group as in <a href="install.html#linux">Install on Linux</a>. If an <code>RPI-RP2</code> drive appeared, <a href="get-started.html#flash">install the firmware</a>.</td></tr>
+    <tr><td><code>select a unique probe with --probe</code></td><td>More than one probe or profile matches</td><td>Add <code>--probe</code> with a name or serial number from <code>tznprobe list</code>.</td></tr>
+    <tr><td><code>no matching probe</code></td><td>The name is not saved on this computer and no such probe is on USB</td><td>Check the spelling against <code>tznprobe list</code>.</td></tr>
+    <tr><td><code>UART already in use</code></td><td>Another tznprobe terminal, tunnel or virtual port on this computer holds that UART</td><td>Run <code>tznprobe status</code>. Close that session, or run <code>tznprobe detach</code> for a virtual port.</td></tr>
+    <tr><td><code>UART busy or not granted</code></td><td>The probe gave the UART to someone else: a wireless writer or a diagnostic</td><td>Check <code>sessions</code> and <code>status</code> on the <a href="console.html">console</a>. See the <a href="wireless.html#owners">handoff rules</a>.</td></tr>
+    <tr><td><code>local monitor requires a tznprobe USB writer</code></td><td>A USB monitor copies a writer that tznprobe has open on this computer, and there is none</td><td>Open the writer first, or add <code>--via wifi</code> to use the probe's own <a href="usage.html#monitor">monitor</a>.</td></tr>
+    <tr><td><code>USB mapping changed, refresh the probe list</code></td><td>The probe was replugged and its device names moved</td><td>Run the command again. In the desktop app, wait for the list to refresh and select the probe again.</td></tr>
+    <tr><td><code>opening serial device (check permissions and other owners)</code></td><td>No permission, or another program has the port open</td><td>Close other serial programs. On Linux, check the group as above.</td></tr>
+    <tr><td><code>profile already exists</code> or <code>pending profile exists</code></td><td>Profiles are never overwritten</td><td>Choose another name. For a pending folder, follow <a href="wireless.html#pending">If pairing is interrupted</a>.</td></tr>
+    <tr><td>macOS or Windows warns before the first start</td><td>The builds are not notarized or code-signed</td><td>Verify the checksum, then approve that one program. See <a href="install.html#verify">Install tznprobe</a>.</td></tr>
+    <tr><td>labgrid, pySerial or another client cannot connect to the tunnel</td><td>The tunnel is not running, the port differs, or another client is still connected</td><td>Compare the address the tunnel printed with the one the client opens. A tunnel serves <a href="automation.html#tunnel">one client at a time</a>.</td></tr>
+    <tr><td>The tunnel prints <code>session ended: negotiation timeout</code></td><td>The client does not speak RFC 2217, for example plain Telnet or netcat</td><td>Use an RFC 2217 client such as those on the <a href="automation.html">automation page</a>.</td></tr>
+    <tr><td>An attached port vanished, or its app stopped receiving</td><td>The worker ended because the cable was pulled, the network dropped or the computer restarted</td><td>Run <code>tznprobe attach</code> again and reopen the port.</td></tr>
+    <tr><td>Output is missing in an app on an attached port</td><td>The app read too slowly or was closed for a while</td><td>Check <code>drops=</code> in <code>tznprobe status</code>. See <a href="serial-apps.html#rules">how an attached port behaves</a>.</td></tr>
+    <tr><td>Changing the baud rate inside picocom, tio or Minicom has no effect</td><td>A virtual port does not forward it</td><td>Detach and attach again with <code>--baud</code>, or use the tunnel.</td></tr>
+    <tr><td><code>select an installed virtual COM pair first</code> on Windows</td><td>No pair has been given for that probe and UART</td><td>Pass <code>--com-pair</code> with both ends. See <a href="serial-apps.html#windows">Windows ports</a>.</td></tr>
+  </tbody>
+</table></div>
+<h3 id="data">Data and wiring</h3>
+<div class="table"><table>
+  <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>Nothing received from the target</td><td>TX and RX swapped, missing ground, or the wrong UART</td><td>Recheck the <a href="wiring.html#crossover">crossover</a>. Confirm <code>active=1</code> for that UART in <code>status</code>.</td></tr>
     <tr><td>Garbled characters</td><td>Baud rate or format mismatch</td><td>Match the target's settings. A growing <code>framing</code> counter confirms it.</td></tr>
-    <tr><td>Target ignores what you type</td><td>Probe TX not on target RX, or the target expects flow control</td><td>Check <code>tx</code> grows in <code>stats</code>. Turn off hardware flow control on the target.</td></tr>
+    <tr><td>Target ignores what you type</td><td>Probe TX not on target RX, the target expects flow control, or the session is a monitor</td><td>Check <code>tx</code> grows in <code>stats</code>. Turn off hardware flow control on the target.</td></tr>
     <tr><td>Bytes missing in long bursts</td><td>The computer read too slowly</td><td>Check <code>overflow</code>. Use a faster reader or a lower baud rate.</td></tr>
-    <tr><td>End of a sent file is missing</td><td>The port was closed before the data left</td><td>Check <code>discarded</code>. <a href="usage.html#sessions">Keep the port open</a> until the transfer time has passed.</td></tr>
-    <tr><td>Port opens but nothing flows, <code>active=0</code></td><td>Unsupported baud rate or format</td><td>Pick a <a href="usage.html#settings">supported setting</a>. <code>rejected</code> counts the attempts.</td></tr>
-    <tr><td>The wrong device answers</td><td><code>ttyACM</code> numbers changed after replugging</td><td>Run <code>./probe devices</code> again or use the stable names.</td></tr>
+    <tr><td>End of a sent file is missing</td><td>The session was closed before the data left</td><td>Check <code>discarded</code>. <a href="usage.html#sessions">Keep the session open</a> until the transfer time has passed.</td></tr>
+    <tr><td>A port opened directly shows nothing, <code>active=0</code></td><td>Unsupported baud rate or format</td><td>Pick a <a href="usage.html#settings">supported setting</a>. <code>rejected</code> counts the attempts.</td></tr>
+    <tr><td>A port opened directly accepts typing but nothing reaches the target</td><td>A wireless writer owns the UART</td><td>Check <code>sessions</code> and follow the <a href="wireless.html#owners">handoff rules</a>.</td></tr>
+    <tr><td>The wrong device answers on a port opened directly</td><td>Device numbers changed after replugging</td><td>Read them again with <code>tznprobe list</code>, or use the <a href="usage.html#find">stable names</a>.</td></tr>
     <tr><td>Bridges forward nothing and <code>status</code> shows <code>mode=internal</code> or <code>external</code></td><td>A diagnostic is still on</td><td>Run <code>selftest off</code> or <code>loopback off</code>.</td></tr>
-    <tr><td>USB opens but writes do nothing</td><td>A wireless writer may own the port</td><td>Check <code>sessions</code> and follow the <a href="wireless.html#owners">handoff steps</a>.</td></tr>
-    <tr><td><code>./probe pair</code> stops with "Close USB data sessions" or "Stop remote sessions"</td><td>A port, a wireless session or a diagnostic is still open</td><td>Close every terminal on the probe, run <code>selftest off</code> or <code>loopback off</code>, then pair again.</td></tr>
-    <tr><td><code>./probe pair</code> stops with "Keys already exist"</td><td>This computer already holds keys from an earlier pairing</td><td>Keep using them, or pair with <code>--keys</code> and a new, empty folder. See <a href="wireless.html#forget">changing keys</a>.</td></tr>
-    <tr><td>Pairing is saved but <code>wifi status</code> stays at <code>joining</code>, <code>dhcp</code> or <code>retry</code></td><td>Wrong passphrase, a 5 GHz-only or WPA3-only network, or no DHCP</td><td>Use a 2.4 GHz WPA2 Personal network. Pair again with a new key folder to correct the passphrase.</td></tr>
-    <tr><td>The <code>.local</code> name does not resolve</td><td>Your network or computer does not pass local name lookups</td><td>Use the <code>ip</code> value from <code>wifi status</code> as <code>--host</code>.</td></tr>
-    <tr><td>The browser terminal or tunnel cannot connect while <code>wifi=online</code></td><td>Client isolation on the network, keys from another pairing, or the UART already has a writer</td><td>Use a network where devices can reach each other. Check the <code>--keys</code> folder. Look at <code>sessions</code> and follow the <a href="wireless.html#owners">handoff rules</a>.</td></tr>
-    <tr><td>A monitor shows nothing, or disconnects when you type</td><td>Monitors are receive-only and a keystroke ends the session</td><td>Reconnect and only watch. Check <code>drops</code> in <code>sessions</code> if output is missing.</td></tr>
+  </tbody>
+</table></div>
+<h3 id="wifi">Wi-Fi</h3>
+<div class="table"><table>
+  <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>tznprobe pair</code> stops with <code>close sessions and diagnostics</code></td><td>A session or a diagnostic is still open on the probe</td><td>Close every terminal, tunnel and virtual port, run <code>selftest off</code> or <code>loopback off</code>, then pair again.</td></tr>
+    <tr><td>Pairing ends with <code>pending keys retained</code> or <code>pairing saved but offline</code></td><td>The probe did not confirm, did not restart in time, or could not join the network</td><td>Keep the pending folder and follow <a href="wireless.html#pending">If pairing is interrupted</a>.</td></tr>
+    <tr><td><code>wifi status</code> stays at <code>joining</code>, <code>dhcp</code> or <code>retry</code></td><td>Wrong passphrase, a 5 GHz-only or WPA3-only network, or no DHCP</td><td>Use a 2.4 GHz WPA2 Personal network. Pair again under a new name to correct the passphrase.</td></tr>
+    <tr><td><code>no wireless profile</code> or <code>endpoint key unavailable</code></td><td>The selected profile has no Wi-Fi name, or no key for that role</td><td><a href="wireless.html#pair">Pair</a> or <a href="wireless.html#import">import the keys</a>. A monitor needs the monitor key, a writer the writer key.</td></tr>
+    <tr><td><code>keys need mode 600</code> or <code>private directory required (chmod 700)</code></td><td>Key files or their folder are readable by other users</td><td>Run <code>chmod 700</code> on the folder and <code>chmod 600</code> on the key files.</td></tr>
+    <tr><td>The <code>.local</code> name does not resolve, or <code>tznprobe doctor</code> says <code>resolution failed</code></td><td>Your network or computer does not pass local name lookups</td><td>Add <code>--host</code> with the <code>ip</code> value from <code>wifi status</code> to the command.</td></tr>
+    <tr><td><code>TLS authentication failed or endpoint busy</code> while <code>wifi=online</code></td><td>Keys from another pairing, or that role is already connected from elsewhere</td><td>Check <code>sessions</code> on the console. If the UART is free, the keys do not match the probe: import the right ones.</td></tr>
+    <tr><td>A Wi-Fi session times out while <code>wifi=online</code></td><td>Client isolation on the network, or the computer is on another network</td><td>Use a network where devices can reach each other.</td></tr>
+    <tr><td>A monitor shows nothing</td><td>The target is silent, or no monitor key matches</td><td>Reconnect. Check <code>monitor=1</code> and <code>drops</code> in <code>sessions</code>.</td></tr>
     <tr><td><code>wifi status</code> shows <code>wifi=stalled</code>, or Wi-Fi and the LED stop while USB still works</td><td>The wireless chip stopped answering, a <a href="wireless.html#reconnect">known issue</a> under heavy USB traffic</td><td>Save your work and run <code>reboot</code> on the console.</td></tr>
-    <tr><td>Wireless sessions drop together</td><td>The network was interrupted, or the probe was restarted or disabled</td><td>Wait for <code>wifi=online</code>, then start the terminal or tunnel again.</td></tr>
+    <tr><td>Wireless sessions drop together</td><td>The network was interrupted, or the probe was restarted or disabled</td><td>Wait for <code>wifi=online</code>, then open the sessions again.</td></tr>
+  </tbody>
+</table></div>
+<h3 id="board">LED and firmware</h3>
+<div class="table"><table>
+  <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
+  <tbody>
     <tr><td>The LED never lights</td><td>Normal. It is not a power light</td><td>By default it blinks while <a href="diagnostics.html#led">jumper loopback</a> is on. Use <code>status</code> to confirm the probe is running.</td></tr>
     <tr><td>The LED repeats three short and three long flashes and the bridges are silent</td><td>Jumper loopback is still on</td><td>Run <code>loopback off</code>, then check <code>mode=live</code> in <code>status</code>.</td></tr>
     <tr><td><code>loopback on</code> works but the LED stays dark, or <code>status</code> shows <code>led=unknown</code> or a growing <code>errors</code> next to it</td><td>The wireless chip that drives the LED is not answering</td><td>Run <code>reboot</code> and try again. The jumper test results on the console are still valid. If it persists, report it with the <code>status</code> output.</td></tr>
@@ -70,13 +109,13 @@
 <h2 id="isolate">Probe or wiring?</h2>
 <p>When a target stays silent, split the problem in three checks. Disconnect the target for the first two.</p>
 <ol class="steps">
-  <li><h3>Run the self-test</h3><p><code>selftest on</code>, then type into the bridge port. An echo proves USB and the firmware. <a href="diagnostics.html#selftest">Details</a>.</p></li>
+  <li><h3>Run the self-test</h3><p><code>selftest on</code>, then type into a terminal on that UART. An echo proves USB and the firmware. <a href="diagnostics.html#selftest">Details</a>.</p></li>
   <li><h3>Run the jumper loopback</h3><p>Fit the jumpers and run <code>loopback on</code>. A pass proves the pins. <a href="diagnostics.html#loopback">Details</a>.</p></li>
   <li><h3>Suspect the link to the target</h3><p>If both pass, the probe is working. Recheck the crossover, the ground wire, the <a href="wiring.html#voltage">voltage level</a> and the target's baud rate.</p></li>
 </ol>
 
 <h2 id="recover">Recover an unresponsive probe</h2>
-<p>If the console answers, <code>bootsel</code> restarts the board into its bootloader. If it does not, use the button. The bootloader is in ROM and is always available.</p>
+<p>If the console answers, <code>bootsel</code> restarts the board into its bootloader. If it does not, use the button. The bootloader is in ROM and is always available. Installing firmware uses the project's Linux tools, as in <a href="get-started.html#flash">Set up the probe</a>.</p>
 
 <figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels: hold the BOOTSEL button, plug in the USB cable while still holding, and release once the RPI-RP2 drive appears."></div><figcaption><b>Manual recovery.</b> Unplug the board, then follow the three steps and flash again.</figcaption></figure>
 
@@ -95,10 +134,14 @@
   <li>Over Wi-Fi only transmit and receive are carried. Break and modem signals are not.</li>
   <li>Wireless keys are lab credentials. Anyone with the board can read them and the Wi-Fi passphrase from its flash.</li>
   <li>The firmware uses a prototype USB identity (<code>2e8a:0004</code>) that is not exclusively assigned to this project. Another device could use the same numbers.</li>
-  <li>Building, flashing and the test tools are Linux-only.</li>
+  <li>A virtual serial port does not forward baud rate changes, break or modem lines, and drops output that its app does not read.</li>
+  <li>The local tunnel has no password. It trusts every program on the computer that runs it.</li>
+  <li>Virtual serial ports on Windows need a separately installed COM port pair driver.</li>
+  <li>The apps have been tested with a probe on Linux x86-64 only. The macOS, Windows and Linux ARM64 builds are untested on real hardware.</li>
+  <li>Building and flashing the firmware, and the project's test tools, need Linux. No firmware image is offered for download.</li>
 </ul>
         <nav class="pager" aria-label="Pages"><a class="prev" href="diagnostics.html"><small>Previous</small>Diagnostics</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+        <footer>tznprobe user guide. tznprobe is an unofficial project, not a Toradex or Torizon product. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
   </div>

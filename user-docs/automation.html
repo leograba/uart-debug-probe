@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab automation · tznprobe</title>
+  <meta name="description" content="Drive a UART from labgrid, pySerial and other RFC 2217 clients.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Lab automation · tznprobe">
+  <meta property="og:description" content="Drive a UART from labgrid, pySerial and other RFC 2217 clients.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="automation.html" aria-current="page">Lab automation</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Step 5</p>
+<h1>Lab automation</h1>
+<p class="lede">A tunnel turns one UART into a local RFC 2217 address. labgrid, pySerial, Miniterm, gensio and any other RFC 2217 client can open it, and the same address works whether the probe is on USB or Wi-Fi.</p>
+
+<figure><div class="frame"><img src="assets/img/tunnel.svg" width="960" height="300" alt="labgrid, pySerial, Miniterm or gensio open the local address rfc2217://127.0.0.1:7000. The tznprobe tunnel command keeps running, serves one client at a time and opens the UART for each client. It reaches the Pico W over a USB cable or an encrypted Wi-Fi link."></div><figcaption><b>One address, either link.</b> Your test only ever sees the local address. The tunnel takes care of the cable or the encrypted Wi-Fi session.</figcaption></figure>
+
+<h2 id="tunnel">Start a tunnel</h2>
+<p>Run the tunnel on the computer that runs your tests and leave it running.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe tunnel --probe bench --uart 0 --local 7000
+rfc2217://127.0.0.1:7000</code></pre></div>
+<ul>
+  <li><b>One tunnel per UART.</b> Start a second one with <code>--uart 1 --local 7001</code> for the other target.</li>
+  <li><b>USB and Wi-Fi are interchangeable.</b> Add <code>--via wifi</code> or <code>--via usb</code> to force a link. The address your client opens stays the same. See <a href="usage.html#via">how the link is chosen</a>.</li>
+  <li><b>One client at a time.</b> The tunnel opens the UART when a client connects and releases it when the client leaves, so an idle tunnel does not block the UART. Each new client starts a fresh session.</li>
+  <li><b>The client sets the line.</b> Baud rate, data bits, parity and stop bits can be changed over RFC 2217 at any time, within the <a href="usage.html#settings">supported settings</a>. <code>--baud</code> and <code>--format</code> give the starting values.</li>
+  <li><b>Only data is carried.</b> Break, RTS, DTR and modem status requests are answered but have no effect on the target.</li>
+  <li><b>Stop it</b> with <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
+</ul>
+<p>Leave <code>--local</code> out to let the system pick a free port. A script can read the address from the first line of output, or as JSON:</p>
+<pre data-copy><code><span class="p">$ </span>tznprobe tunnel --probe bench --uart 0 --json
+<span class="o">{"url":"rfc2217://127.0.0.1:40123"}</span></code></pre>
+
+<div class="note danger"><span class="ico">!</span><div><strong>The local address has no password</strong>
+The tunnel listens on <code>127.0.0.1</code> only, but any program or user on that computer can connect to it. Run it on a machine you trust and never forward the port to another host or to the internet. To reach a probe from another computer, run tznprobe there with a <a href="wireless.html#import">Wi-Fi profile</a>.</div></div>
+
+<h2 id="labgrid">labgrid</h2>
+<p>In labgrid, the tunnel is a <code>NetworkSerialPort</code> resource and the standard <code>SerialDriver</code> binds to it. No exporter and no tznprobe-specific driver are needed on the computer that runs the tunnel.</p>
+<ol class="steps">
+  <li><h3>Install labgrid</h3>
+    <p>Use a Python virtual environment. tznprobe itself does not need Python.</p>
+<pre data-copy><code><span class="p">$ </span>python3 -m venv venv
+<span class="p">$ </span>venv/bin/pip install labgrid</code></pre></li>
+  <li><h3>Describe the target</h3>
+    <p>Save this as <code>lab.yaml</code>. The port is the one you gave to <code>--local</code>.</p>
+<pre data-copy><code>targets:
+  main:
+    resources:
+      NetworkSerialPort:
+        host: 127.0.0.1
+        port: 7000
+        speed: 115200
+        protocol: rfc2217
+    drivers:
+      SerialDriver: {}</code></pre></li>
+  <li><h3>Use the console in a test</h3>
+    <p>Save this as <code>test_console.py</code>. It sends a newline and expects the target to answer.</p>
+<pre data-copy><code>def test_console_answers(target):
+    console = target.get_driver("SerialDriver")
+    console.write(b"\n")
+    assert console.read(size=1, timeout=5)</code></pre></li>
+  <li><h3>Run it with the tunnel open</h3>
+<pre data-copy><code><span class="p">$ </span>venv/bin/pytest --lg-env lab.yaml test_console.py</code></pre></li>
+</ol>
+<p>For two targets, start a tunnel for each UART and add a second target to the file with the other port. Higher-level labgrid drivers that sit on a console, such as the shell and U-Boot drivers, bind to this <code>SerialDriver</code> like to any other.</p>
+<div class="note warn"><span class="ico">!</span><div><strong>Tests write to a real board</strong>
+Everything a test sends reaches the target's console. Point a new environment file at a board you can afford to interrupt, and check the wiring and the port number before the first run.</div></div>
+
+<h2 id="pyserial">pySerial</h2>
+<p>Install it with <code>venv/bin/pip install pyserial</code> and open the tunnel's address with <code>serial_for_url</code>. This example reads up to 128 bytes from a connected target.</p>
+<pre data-copy><code>import serial
+
+with serial.serial_for_url("rfc2217://127.0.0.1:7000", baudrate=115200, timeout=5) as uart:
+    print(uart.read(128))</code></pre>
+<p>Setting <code>uart.baudrate</code> while the port is open changes the target's baud rate through the tunnel.</p>
+
+<h2 id="miniterm">Miniterm</h2>
+<p>pySerial's own terminal works on the same address. Leave it with <kbd>Ctrl</kbd>+<kbd>]</kbd>.</p>
+<pre data-copy><code><span class="p">$ </span>venv/bin/python -m serial.tools.miniterm --raw rfc2217://127.0.0.1:7000 115200</code></pre>
+
+<h2 id="gensio">gensio</h2>
+<p>With <code>gensiot</code>, from the <code>gensio-bin</code> package on Ubuntu, stack RFC 2217 on a TCP connection to the tunnel:</p>
+<pre data-copy><code><span class="p">$ </span>gensiot 'telnet(rfc2217=true),tcp,127.0.0.1,7000'</code></pre>
+
+<h2 id="app">From the desktop app</h2>
+<p>Select the probe, the UART and the connection in the sidebar, open <b>Local RFC 2217</b>, set a port, or leave 0 for a free one, and press <b>Start</b>. The listener appears as a button showing its address: press it to copy the address, and press <b>Stop</b> to end it. Listeners end when the app closes.</p>
+
+<h2 id="tested">What has been tested</h2>
+<p>On Linux, with a probe in <a href="diagnostics.html#selftest">self-test</a> so that it echoes, pySerial 3.5 and labgrid 26.1 exchanged binary data through the tunnel, and Miniterm and gensio echoed text, over both USB and Wi-Fi. The pytest example above and runs against an external target have not been part of that testing.</p>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Terminal</a><a class="next" href="serial-apps.html"><small>Next</small>Existing serial apps</a></nav>
+        <footer>tznprobe user guide. tznprobe is an unofficial project, not a Toradex or Torizon product. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

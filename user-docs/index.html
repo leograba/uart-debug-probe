@@ -3,68 +3,77 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UART Debug Probe</title>
-  <meta name="description" content="Two USB serial adapters and a console from one Pico W.">
+  <title>tznprobe</title>
+  <meta name="description" content="Two debug UARTs from one Pico W, over USB or Wi-Fi, ready for labgrid.">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="UART Debug Probe">
-  <meta property="og:title" content="UART Debug Probe">
-  <meta property="og:description" content="Two USB serial adapters and a console from one Pico W.">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="tznprobe">
+  <meta property="og:description" content="Two debug UARTs from one Pico W, over USB or Wi-Fi, ready for labgrid.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
   <div class="shell">
     <header class="side">
-      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html" aria-current="page">Overview</a></li>
-          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="usage.html">Using the bridges</a></li>
-          <li><a href="wireless.html">Using Wi-Fi</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main class="cover">
       <article>
-        <header class="band"><div class="content hero">
-  <p class="eyebrow">Raspberry Pi Pico W · USB and Wi-Fi to UART</p>
-  <h1>Two serial adapters and a console from <span>one Pico W</span></h1>
-  <p class="lede">Firmware that turns a Raspberry Pi Pico W into two independent UART bridges. Talk to two boards at once over USB, Wi-Fi or one of each.</p>
+<header class="band"><div class="content hero">
+  <p class="eyebrow">tznprobe · Raspberry Pi Pico W</p>
+  <h1>Two debug UARTs from one Pico W, <span>ready for labgrid</span></h1>
+  <p class="lede">tznprobe turns a Raspberry Pi Pico W into two independent UART bridges, with a command-line tool and a desktop app for Linux, macOS and Windows. Reach either UART over USB or Wi-Fi.</p>
   <div class="actions">
     <a class="button primary" href="get-started.html">Get started</a>
-    <a class="button on-brand" href="wiring.html">See the wiring</a>
+    <a class="button on-brand" href="automation.html#labgrid">Use it with labgrid</a>
   </div>
         </div></header>
         <div class="content">
-<figure class="cover-figure"><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>The whole setup.</b> Each target needs three wires. The computer sees three serial ports over a single USB cable.</figcaption></figure>
+<figure class="cover-figure"><div class="frame"><img src="assets/img/paths.svg" width="960" height="400" alt="Three ways in on the left: a terminal, lab automation with labgrid, pySerial and gensio, and existing serial apps such as picocom, tio and Minicom. Each goes through one tznprobe command on your computer: terminal, tunnel or attach. From there a USB cable or an encrypted Wi-Fi link reaches the Pico W and its two UARTs."></div><figcaption><b>Three ways in, two links.</b> Pick how you work, then pick USB or Wi-Fi for each session.</figcaption></figure>
 
-<ul class="highlights">
-  <li><h2>Two independent bridges</h2><p>Each UART has its own baud rate, framing and session, from 300 to 3,000,000 baud at 3.3 V. No driver is needed on Linux.</p></li>
-  <li><h2>USB or Wi-Fi</h2><p>Three serial ports over one cable, or <a href="wireless.html">pair once</a> and open a UART from a browser, with a read-only monitor for a colleague.</p></li>
-  <li><h2>Built-in checks</h2><p>A management console with counters, a self-test and a jumper test tell a probe fault apart from a <a href="diagnostics.html">wiring fault</a>.</p></li>
-</ul>
-
-<h2 class="section">Follow the guide</h2>
+<h2 class="section" id="ways">Choose how you work</h2>
 <div class="grid">
-  <a class="card" href="get-started.html"><h3>1. Get started</h3><p>Build the firmware and install it on the board.</p><span class="go">Install →</span></a>
-  <a class="card" href="wiring.html"><h3>2. Wiring</h3><p>Pinout, cable setup for one or two targets and voltage rules.</p><span class="go">Connect →</span></a>
-  <a class="card" href="usage.html"><h3>3. Using the bridges</h3><p>Find the ports, open a terminal and understand sessions.</p><span class="go">Use →</span></a>
-  <a class="card" href="wireless.html"><h3>4. Using Wi-Fi</h3><p>Pair over USB, open a browser terminal or a tunnel, and share a read-only view.</p><span class="go">Go wireless →</span></a>
-  <a class="card" href="console.html"><h3>5. Console</h3><p>Every command, with sample output and counter meanings.</p><span class="go">Inspect →</span></a>
-  <a class="card" href="diagnostics.html"><h3>6. Diagnostics</h3><p>Self-test, jumper loopback and the hardware test suite.</p><span class="go">Verify →</span></a>
-  <a class="card" href="troubleshooting.html"><h3>7. Troubleshooting</h3><p>Start from the symptom and find the fix.</p><span class="go">Fix →</span></a>
+  <a class="card" href="usage.html"><p class="tag">USB or Wi-Fi</p><h3>Terminal</h3><p>Open a UART with <code>tznprobe terminal</code> or in the desktop app, with tabs, logs and a read-only monitor.</p><span class="go">Open a terminal →</span></a>
+  <a class="card" href="automation.html"><p class="tag">USB or Wi-Fi</p><h3>Lab automation</h3><p>Give labgrid, pySerial, Miniterm or gensio a local RFC 2217 address. The labgrid setup is a few lines of YAML.</p><span class="go">Automate with labgrid →</span></a>
+  <a class="card" href="serial-apps.html"><p class="tag">USB or Wi-Fi</p><h3>Existing serial apps</h3><p>Attach a virtual serial port and keep using picocom, tio, Minicom or your own tool.</p><span class="go">Attach a port →</span></a>
 </div>
-        <nav class="pager" aria-label="Pages"><a class="next" href="get-started.html"><small>Next</small>Get started</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+
+<h2 class="section">Set it up</h2>
+<div class="grid">
+  <a class="card" href="get-started.html"><h3>1. Set up the probe</h3><p>Build the firmware and install it on the board.</p><span class="go">Flash →</span></a>
+  <a class="card" href="wiring.html"><h3>2. Wiring</h3><p>Three wires per target, the pinout and the voltage rules.</p><span class="go">Connect →</span></a>
+  <a class="card" href="install.html"><h3>3. Install tznprobe</h3><p>Download the apps, verify them and name your probe.</p><span class="go">Install →</span></a>
+</div>
+
+<h2 class="section">Go further</h2>
+<div class="grid">
+  <a class="card" href="wireless.html"><h3>Wi-Fi</h3><p>Pair once over USB, share a read-only key and recover a lost connection.</p><span class="go">Go wireless →</span></a>
+  <a class="card" href="diagnostics.html"><h3>Console and diagnostics</h3><p>Counters, a self-test and a jumper test tell a probe fault from a wiring fault.</p><span class="go">Verify →</span></a>
+  <a class="card" href="troubleshooting.html"><h3>Troubleshooting</h3><p>Start from the symptom and find the fix.</p><span class="go">Fix →</span></a>
+</div>
         </div>
       </article>
+      <div class="content">
+        <nav class="pager" aria-label="Pages"><a class="next" href="get-started.html"><small>Next</small>Set up the probe</a></nav>
+        <footer>tznprobe user guide. tznprobe is an unofficial project, not a Toradex or Torizon product. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+      </div>
     </main>
   </div>
   <script src="assets/site.js" defer></script>

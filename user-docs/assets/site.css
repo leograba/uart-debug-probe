@@ -1,4 +1,4 @@
-/* UART Debug Probe user docs. No build step.
+/* tznprobe user docs. No build step.
    Styled with Leo's Unofficial Torizon Design System: its tokens keep their
    names below, and rules use the semantic ones. tools/illustrations.py draws
    the figures from the same ramps so they sit flush in cards.
@@ -242,7 +242,7 @@ img { max-width: 100%; height: auto; display: block; }
 
 main { padding: var(--space-layout-md) clamp(1rem, 5vw, var(--space-page-padding)) var(--space-layout-lg); min-width: 0; }
 .content { max-width: 55rem; margin: 0 auto; }
-.content > :is(p, ul:not(.grid, .facts), ol:not(.steps)), .steps p, .hero > p { max-width: var(--layout-measure); }
+.content > :is(p, ul:not(.grid), ol:not(.steps)), .steps p, .hero > p { max-width: var(--layout-measure); }
 
 @media (max-width: 991.98px) {
   .shell { display: block; }
@@ -259,7 +259,7 @@ main { padding: var(--space-layout-md) clamp(1rem, 5vw, var(--space-page-padding
     font-size: .875rem; line-height: 1.25rem; /* label-sm */
   }
   .side li a[aria-current="page"] { border-color: var(--color-border-focus); }
-  .side .meta { display: none; }
+  .side .meta { margin-top: var(--space-component-xs); padding-top: var(--space-component-xs); }
   main { padding-top: var(--space-layout-sm); }
 }
 
@@ -430,15 +430,17 @@ td code { white-space: nowrap; }
 .button.primary:active { background: var(--color-action-primary-bg-pressed); }
 .button:focus-visible { border-radius: var(--radius-control); }
 
-/* Cover page: a navy band, the overview figure across its lower edge, three highlights */
+/* Cover page: a navy band, a figure across its lower edge, then card groups.
+   The release build appends section#release-downloads inside the article. */
 main.cover { padding: 0; }
 .cover .band {
   background: var(--color-bg-brand); color: var(--color-text-on-brand);
   padding: var(--space-layout-lg) clamp(1rem, 5vw, var(--space-page-padding)) calc(var(--space-layout-md) + var(--overlap));
   --overlap: clamp(4rem, 14vw, 11rem);
 }
-.cover .band + .content { padding: 0 clamp(1rem, 5vw, var(--space-page-padding)) var(--space-layout-lg); max-width: none; }
-.cover .band + .content > * { max-width: 55rem; margin-left: auto; margin-right: auto; }
+.cover article > .content, .cover > .content { padding: 0 clamp(1rem, 5vw, var(--space-page-padding)); max-width: none; }
+.cover > .content { padding-bottom: var(--space-layout-lg); }
+.cover article > .content > *, .cover > .content > * { max-width: 55rem; margin-left: auto; margin-right: auto; }
 .cover .hero { margin-bottom: 0; }
 .cover .hero .eyebrow, .cover .hero .lede { color: var(--color-text-on-brand-subtle); }
 .cover .hero h1 { max-width: 20ch; }
@@ -453,16 +455,13 @@ main.cover { padding: 0; }
 .cover .band :focus-visible { outline-color: var(--color-text-on-brand); }
 figure.cover-figure { margin-top: calc(-1 * clamp(4rem, 14vw, 11rem)); margin-bottom: var(--space-layout-md); }
 .cover-figure .frame { box-shadow: var(--elevation-1-raised); }
-.highlights {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-component-xl);
-  list-style: none; padding: 0; margin-top: 0; margin-bottom: var(--space-layout-md);
-}
-.highlights h2 { font-size: 1.125rem; line-height: 1.875rem; margin: 0 0 var(--space-component-2xs); } /* heading-6 */
-.highlights p { margin: 0; color: var(--color-text-secondary); }
-.cover h2.section { margin-top: 0; }
-.cover .grid > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
-@media (max-width: 767.98px) {
-  .highlights { grid-template-columns: 1fr; gap: var(--space-component-lg); }
+.cover h2.section { margin-top: var(--space-layout-sm); }
+.cover h2.section:first-of-type { margin-top: 0; }
+.cover .grid { margin-top: var(--space-component-md); }
+#release-downloads ul {
+  list-style: none; padding: 0; margin-top: var(--space-component-md);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(21rem, 1fr)); gap: var(--space-component-xs) var(--grid-gutter);
+  font: 400 .875rem/1.5rem var(--font-mono); overflow-wrap: anywhere;
 }
 
 /* Pager and footer */

@@ -228,7 +228,7 @@ def overview():
     parts.append(board(bx, by))
     parts.append(laptop(650, 104))
     parts.append(text(780, 318, "Your computer", "b", "middle"))
-    parts.append(text(480, 430, "UART Debug Probe (Pico W)", "b", "middle"))
+    parts.append(text(480, 430, "tznprobe (Pico W)", "b", "middle"))
     parts.append(legend(60, 372, WIRES))
     return 960, 450, parts
 
@@ -403,7 +403,7 @@ def bootsel():
 
 def interfaces():
     parts = [rect(50, 110, 230, 110, "pcb", 12)]
-    parts.append(text(165, 158, "UART Debug Probe", "white b", "middle"))
+    parts.append(text(165, 158, "tznprobe", "white b", "middle"))
     parts.append(text(165, 180, "one USB device", "dim s", "middle"))
     rows = (
         ("Probe console", "00", "muted", "Management shell: status, counters, diagnostics"),
@@ -585,13 +585,13 @@ def wifi_overview():
         text(480, 330, "Wi-Fi carries the two UARTs. The console stays on USB.", "muted", "middle")
     ]
     parts.append(rect(30, 70, 290, 220, "panel", 12) + text(46, 100, "Your computer", "b"))
-    for i, label in enumerate(("Browser terminal", "pySerial or another RFC 2217 app")):
+    for i, label in enumerate(("Terminal or desktop app", "Tunnel or virtual serial port")):
         y = 116 + i * 46
         parts.append(rect(46, y, 258, 36, "bg", 8, 'stroke="var(--line)"'))
         parts.append(text(60, y + 23, label, "s"))
-    parts.append(pill(46, 232, "./probe terminal", "accent")[0])
-    parts.append(pill(187, 232, "./probe tunnel", "accent")[0])
-    parts.append(text(46, 272, "Four private keys in .probe/private/", "muted s"))
+    parts.append(pill(46, 232, "tznprobe", "accent")[0])
+    parts.append(text(132, 236, "opens the session", "muted s"))
+    parts.append(text(46, 272, "Four private keys in ~/.tznprobe/", "muted s"))
     # Access point
     parts.append(path("M462 172V150M498 172V150", "thin s-usb", 'style="stroke-width:3"'))
     parts.append(rect(440, 170, 80, 26, "f-usb", 6))
@@ -610,8 +610,7 @@ def wifi_overview():
     for n in (0, 1):
         px, py = pin(1 + 10 * n, bx, by, s)
         parts.append(pill(px - 14, py + PITCH * s, f"UART{n}", "ink", "end")[0])
-    parts.append(text(826, 150, "UART Debug", "b"))
-    parts.append(text(826, 170, "Probe", "b"))
+    parts.append(text(826, 170, "Pico W", "b"))
     parts.append(text(826, 192, "Joins after", "muted s"))
     parts.append(text(826, 208, "USB pairing", "muted s"))
     parts.append(text(462, 76, "USB: pairing and the management console", "muted s", "middle"))
@@ -697,6 +696,159 @@ def wifi_led():
     return 960, 330, parts
 
 
+def links(parts, x0, bx, by, s, usb_y, wifi_y):
+    """USB and Wi-Fi links from x0 to a board at bx, by, with its two UART labels."""
+    mid = (x0 + bx) / 2
+    parts.append(wire(f"M{x0} {usb_y}H{bx - 4}", "usb"))
+    parts.append(
+        path(
+            f"M{x0 + 6} {wifi_y}H{bx - 10}",
+            "thin s-accent dash",
+            'marker-start="url(#a-accent)" marker-end="url(#a-accent)"',
+        )
+    )
+    parts.append(text(mid, usb_y - 12, "USB", "b s", "middle"))
+    parts.append(text(mid, wifi_y - 12, "Wi-Fi", "b s", "middle"))
+    parts.append(text(mid, wifi_y + 20, "encrypted", "muted xs", "middle"))
+    parts.append(board(bx, by, s))
+    for n in (0, 1):
+        px, py = pin(1 + 10 * n, bx, by, s)
+        parts.append(pill(px - 14, py + PITCH * s, f"UART{n}", "ink", "end")[0])
+
+
+def paths():
+    parts = [text(480, 386, "Every path works over USB or Wi-Fi", "muted", "middle")]
+    rows = (
+        ("Terminal", "CLI or desktop app", "terminal"),
+        ("Lab automation", "labgrid · pySerial · gensio", "tunnel"),
+        ("Existing serial apps", "picocom · tio · Minicom", "attach"),
+    )
+    parts.append(rect(330, 36, 200, 318, "panel", 12))
+    parts.append(text(430, 66, "tznprobe", "b l", "middle"))
+    parts.append(text(430, 86, "on your computer", "muted s", "middle"))
+    for i, (title, detail, command) in enumerate(rows):
+        y = 104 + i * 84
+        parts.append(rect(30, y, 240, 66, "bg", 12, 'stroke="var(--line)"'))
+        parts.append(text(48, y + 29, title, "b"))
+        parts.append(text(48, y + 49, detail, "muted s"))
+        parts.append(path(f"M278 {y + 33}H352", "thin s-accent", 'marker-end="url(#a-accent)"'))
+        parts.append(pill(430, y + 33, command, "accent", "middle")[0])
+    links(parts, 538, 716, 60, 0.8, 150, 262)
+    parts.append(text(832, 150, "Pico W", "b"))
+    parts.append(text(832, 170, "two 3.3 V", "muted s"))
+    parts.append(text(832, 186, "UARTs", "muted s"))
+    return 960, 400, parts
+
+
+def local_port(kind):
+    tunnel = kind == "tunnel"
+    parts = [rect(30, 70, 250, 150, "panel", 12)]
+    parts.append(text(50, 102, "Your test or tool" if tunnel else "Your serial app", "b"))
+    names = (
+        ("labgrid", "pySerial", "Miniterm", "gensio")
+        if tunnel
+        else ("picocom", "tio", "Minicom", "pySerial")
+    )
+    for i, name in enumerate(names):
+        x, y = 50 + (i % 2) * 112, 122 + (i // 2) * 44
+        parts.append(rect(x, y, 100, 32, "bg", 8, 'stroke="var(--line)"'))
+        parts.append(text(x + 50, y + 21, name, "s", "middle"))
+    both = 'marker-start="url(#a-accent)" marker-end="url(#a-accent)"'
+    parts.append(path("M290 145H400", "thin s-accent", both))
+    parts.append(text(345, 132, "RFC 2217" if tunnel else "virtual port", "b s", "middle"))
+    parts.append(text(345, 166, "local only", "muted xs", "middle"))
+    parts.append(rect(410, 70, 200, 150, "bg", 12, 'stroke="var(--line)"'))
+    parts.append(pill(510, 104, f"tznprobe {kind}", "accent", "middle")[0])
+    notes = (
+        ("keeps running", "one client at a time", "opens the UART per client")
+        if tunnel
+        else ("runs in the background", "holds the UART", "until tznprobe detach")
+    )
+    for i, note in enumerate(notes):
+        parts.append(text(510, 142 + i * 22, note, "muted s", "middle"))
+    address = "rfc2217://127.0.0.1:7000" if tunnel else "~/.tznprobe/ports/bench/uart0"
+    parts.append(text(320, 262, address, "mono s", "middle"))
+    parts.append(
+        text(
+            320,
+            282,
+            "the address your client opens" if tunnel else "the port your app opens",
+            "muted xs",
+            "middle",
+        )
+    )
+    links(parts, 618, 760, 40, 0.72, 118, 215)
+    return 960, 300, parts
+
+
+def app():
+    line = 'stroke="var(--line)"'
+    parts = [rect(20, 20, 920, 480, "bg", 12, line), rect(20, 20, 270, 480, "panel", 12)]
+    parts.append(rect(40, 40, 28, 28, "pcb", 7))
+    parts.append(path("M46 50h5l8 8h5M46 58h5l8-8h5", "thin", 'stroke="#fff"'))
+    parts.append(text(78, 62, "tznprobe", "b l"))
+    parts.append(text(40, 100, "PROBES", "muted xs b"))
+    parts.append(
+        rect(40, 110, 230, 28, "f-accent", 6)
+        + text(52, 129, "bench   USB  Wi-Fi saved", "onpill b s")
+    )
+    parts.append(text(52, 156, "probe-example.local", "muted xs"))
+    parts.append(
+        rect(40, 164, 230, 26, "bg", 6, line) + text(52, 182, "UART0    usb terminal", "s")
+    )
+    parts.append(text(52, 208, "UART1    –", "s"))
+    parts.append(text(40, 240, "CONNECTION", "muted xs b"))
+    for i, name in enumerate(("Auto", "USB", "Wi-Fi")):
+        x = 40 + i * 62
+        parts.append(
+            rect(x, 250, 56, 26, "f-accent" if i == 0 else "bg", 6, "" if i == 0 else line)
+        )
+        parts.append(text(x + 28, 268, name, "onpill b s" if i == 0 else "s", "middle"))
+    for x, w, value in ((40, 84, "115200"), (130, 50, "8N1"), (186, 60, "CR ▾")):
+        parts.append(rect(x, 286, w, 26, "bg", 6, line) + text(x + 10, 304, value, "mono s"))
+    parts.append(rect(40, 324, 14, 14, "bg", 3, line) + text(62, 336, "Read-only monitor", "s"))
+    parts.append(
+        rect(40, 350, 230, 32, "f-accent", 8)
+        + text(155, 371, "Open terminal", "onpill b", "middle")
+    )
+    parts.append(
+        rect(40, 390, 176, 26, "bg", 6, line) + text(52, 408, "USB management console", "s")
+    )
+    for i, name in enumerate(("Local RFC 2217", "Virtual serial port", "Pair or import")):
+        parts.append(text(40, 440 + i * 20, f"▸ {name}", "s"))
+    # Tabs, toolbar and the terminal
+    parts.append(
+        rect(306, 36, 178, 28, "panel", 6) + text(318, 55, "bench · UART0 · Usb   ×", "b s")
+    )
+    parts.append(text(500, 55, "bench · UART1 · Wifi · monitor   ×", "muted s"))
+    parts.append(rect(760, 44, 14, 14, "bg", 3, line) + text(782, 56, "Split", "s"))
+    parts.append(path("M306 74H924", "thin s-line"))
+    parts.append(text(306, 98, "bench · UART0 · Usb", "b s"))
+    parts.append(rect(446, 82, 92, 24, "bg", 6, line) + text(492, 99, "Disconnect", "s", "middle"))
+    parts.append(text(550, 99, "Connected", "muted s"))
+    parts.append(text(306, 130, "RX 2048   TX 16", "mono s"))
+    x = 420
+    for name in ("Hex", "Timestamps"):
+        parts.append(rect(x, 119, 14, 14, "bg", 3, line) + text(x + 20, 131, name, "s"))
+        x += 30 + len(name) * 6.5
+    for name in ("Copy screen", "Save log", "Clear"):
+        w = len(name) * 6.5 + 18
+        parts.append(rect(x, 114, w, 24, "bg", 6, line) + text(x + w / 2, 131, name, "s", "middle"))
+        x += w + 6
+    parts.append(
+        rect(x, 114, 924 - x, 24, "bg", 6, line) + text(x + 10, 131, "Find in log", "muted s")
+    )
+    parts.append(rect(306, 150, 618, 310, "term", 8))
+    for i, row in enumerate(
+        ("U-Boot 2024.07", "", "Hit any key to stop autoboot:  0", "=> version", "=> _")
+    ):
+        parts.append(text(322, 178 + i * 22, row, "termink mono s"))
+    parts.append(text(306, 484, "Ready", "muted s"))
+    for n, (x, y) in enumerate(((282, 124), (282, 263), (860, 51), (700, 94)), start=1):
+        parts.append(badge(x, y, str(n)))
+    return 960, 520, parts
+
+
 FIGURES = {
     "overview": overview,
     "pinout": pinout,
@@ -714,6 +866,10 @@ FIGURES = {
     "wifi-overview": wifi_overview,
     "wifi-sessions": wifi_sessions,
     "wifi-led": wifi_led,
+    "paths": paths,
+    "tunnel": lambda: local_port("tunnel"),
+    "attach": lambda: local_port("attach"),
+    "app": app,
 }
 
 

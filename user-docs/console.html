@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Console · UART Debug Probe</title>
+  <title>Console · tznprobe</title>
   <meta name="description" content="Inspect and control the probe from its management shell.">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="UART Debug Probe">
-  <meta property="og:title" content="Console · UART Debug Probe">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Console · tznprobe">
   <meta property="og:description" content="Inspect and control the probe from its management shell.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
@@ -15,32 +15,40 @@
 <body>
   <div class="shell">
     <header class="side">
-      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
-          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="usage.html">Using the bridges</a></li>
-          <li><a href="wireless.html">Using Wi-Fi</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html" aria-current="page">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 5</p>
+<p class="eyebrow">Reference</p>
 <h1>Console</h1>
 <p class="lede">The first of the three ports is a small command shell. Use it to see what the probe is doing, read the byte counters and run diagnostics. The bridges work whether or not it is open.</p>
 
 <h2 id="open">Open the console</h2>
-<p>Open the console port like any other, then press <kbd>Enter</kbd> to get the prompt.</p>
+<p>The console is always on USB. There are three ways in:</p>
+<ul>
+  <li><b>Desktop app:</b> select the probe and press <b>USB management console</b>. The tab has buttons for the common commands.</li>
+  <li><b>Command line:</b> <code>tznprobe info --probe bench</code> prints <code>status</code>, <code>sessions</code> and <code>wifi status</code> in one go.</li>
+  <li><b>Any serial terminal:</b> open the first of the <a href="usage.html#find">three USB ports</a> and press <kbd>Enter</kbd> to get the prompt.</li>
+</ul>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Probe console</span></div>
-<pre><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM0
+<pre><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM0   <span class="c"># the first port from tznprobe list</span>
 <span class="p">uart:~$ </span>help</code></pre></div>
 
 <h2 id="commands">Commands</h2>
@@ -67,11 +75,12 @@
 <h2 id="status">Reading <code>status</code></h2>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
 <pre><code><span class="p">uart:~$ </span>status
-UART Debug Probe 2.0.0 rev=8334fd9e8e06 image=normal
+tznprobe 2.0.1 rev=8334fd9e8e06 image=normal
 usb=configured uptime_ms=184532 mode=live
 led=off pulses=0 errors=0 rc=0
 UART0 dtr=1 active=1 baud=115200 format=8N1
 UART1 dtr=0 active=0 baud=115200 format=8N1</code></pre></div>
+<p>Firmware 2.0.0 starts the first line with <code>UART Debug Probe</code>. Everything else is the same.</p>
 <div class="table"><table>
   <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
   <tbody>
@@ -116,7 +125,7 @@ wifi=online ip=192.168.1.42 host=probe-example.local rc=0 wakes=3 radio_failures
   <tbody>
     <tr><td><code>wifi</code></td><td>The connection state: <code>unpaired</code>, <code>starting</code>, <code>joining</code>, <code>dhcp</code>, <code>online</code>, <code>retry</code>, <code>disabled</code>, <code>stalled</code> or <code>fault</code>. See <a href="wireless.html#reconnect">what each state means</a>.</td></tr>
     <tr><td><code>ip</code></td><td>The IPv4 address from your network. <code>0.0.0.0</code> until the probe is online.</td></tr>
-    <tr><td><code>host</code></td><td>The probe's unique name on the local network. Use it, or the address, as <code>--host</code>.</td></tr>
+    <tr><td><code>host</code></td><td>The probe's unique name on the local network. tznprobe saves it with the profile. Use it, or the address, as <code>--host</code> on <a href="wireless.html#share">another computer</a>.</td></tr>
     <tr><td><code>rc</code></td><td>Result code of the last connection step. 0 is healthy. <code>-5</code> accompanies <code>stalled</code>.</td></tr>
     <tr><td><code>wakes</code></td><td>Extra wake-ups sent to the wireless chip. It can grow during normal traffic.</td></tr>
     <tr><td><code>radio_failures</code></td><td>Failed chip checks in a row, from 0 to 3. Checks run every 15 seconds while Wi-Fi is on. At 3 the state becomes <code>stalled</code>.</td></tr>
@@ -138,12 +147,12 @@ UART1 owner=usb monitor=0 drops=0 baud=9600</code></pre></div>
     <tr><td><code>baud</code></td><td>The baud rate last applied to that UART.</td></tr>
   </tbody>
 </table></div>
-<p><code>sessions close 0</code> disconnects the wireless writer and monitor of UART0 and prints the list again. It does not close a USB session: close that in the program that opened it.</p>
+<p><code>sessions close 0</code> disconnects the wireless writer and monitor of UART0 and prints the list again. It does not close a USB session: close that in the program that opened it, or with <code>tznprobe detach</code> for a virtual port.</p>
 
 <div class="note"><span class="ico">i</span><div><strong>The console never mixes with your data</strong>
 Messages from the probe appear only on the console port. Bytes on UART0 and UART1 are exactly what the target and your program sent.</div></div>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="wireless.html"><small>Previous</small>Using Wi-Fi</a><a class="next" href="diagnostics.html"><small>Next</small>Diagnostics</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="wireless.html"><small>Previous</small>Wi-Fi</a><a class="next" href="diagnostics.html"><small>Next</small>Diagnostics</a></nav>
+        <footer>tznprobe user guide. tznprobe is an unofficial project, not a Toradex or Torizon product. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
   </div>

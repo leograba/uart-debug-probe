@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Get started · UART Debug Probe</title>
+  <title>Set up the probe · tznprobe</title>
   <meta name="description" content="Build the firmware and install it on a Pico W.">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="UART Debug Probe">
-  <meta property="og:title" content="Get started · UART Debug Probe">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Set up the probe · tznprobe">
   <meta property="og:description" content="Build the firmware and install it on a Pico W.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
@@ -15,30 +15,35 @@
 <body>
   <div class="shell">
     <header class="side">
-      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
-          <li><a href="get-started.html" aria-current="page">Get started</a></li>
+          <li><a href="get-started.html" aria-current="page">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="usage.html">Using the bridges</a></li>
-          <li><a href="wireless.html">Using Wi-Fi</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
 <p class="eyebrow">Step 1</p>
-<h1>Get started</h1>
-<p class="lede">Build the firmware on your computer, put the Pico W in bootloader mode and install the image.</p>
+<h1>Set up the probe</h1>
+<p class="lede">The probe is a Raspberry Pi Pico W running the tznprobe firmware. Build the firmware on a Linux computer, put the Pico W in bootloader mode and install the image. You do this once per board.</p>
 
-<div class="note"><span class="ico">i</span><div><strong>Before you begin</strong>
-You need Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 7 GiB of free disk space. Everything is installed inside the project folder under <code>.probe/</code>. Nothing is added to your system Python or to any other Zephyr workspace.</div></div>
+<figure><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>What you are building.</b> Each target needs three wires. The computer sees three serial ports over a single USB cable, and Wi-Fi can replace the cable later.</figcaption></figure>
+
+<div class="note"><span class="ico">i</span><div><strong>Building needs Linux, using the probe does not</strong>
+The firmware is not offered as a download, so one Linux computer has to build and flash it. Afterwards the probe works with the <a href="install.html">tznprobe apps</a> on Linux, macOS and Windows. To build you need Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 7 GiB of free disk space. Everything is installed inside the project folder under <code>.probe/</code>. Nothing is added to your system Python or to any other Zephyr workspace.</div></div>
 
 <div class="note warn"><span class="ico">!</span><div><strong>Setup downloads vendor firmware for the wireless chip</strong>
 The Pico W's LED is wired to its CYW43439 wireless chip, so the probe needs that chip's firmware to drive the LED. <code>./probe setup</code> fetches it and both images embed it. Read the <a href="https://github.com/zephyrproject-rtos/hal_infineon/blob/eae914ed1ad0b54af28191d13da9b8e98fb5cb2b/zephyr/blobs/license.txt">Infineon terms</a> before you run setup. Joining a network requires <a href="wireless.html#pair">USB pairing</a>. Bluetooth stays off.</div></div>
@@ -50,7 +55,7 @@ The Pico W's LED is wired to its CYW43439 wireless chip, so the probe needs that
     <tr><td>Raspberry Pi Pico W</td><td>The original RP2040 Pico W. Other Pico models are not supported by this firmware. Its LED shows <a href="diagnostics.html#led">jumper tests</a> and optional <a href="wireless.html#led">Wi-Fi status</a>.</td></tr>
     <tr><td>USB data cable</td><td>Micro-USB. Charge-only cables will not enumerate.</td></tr>
     <tr><td>Jumper wires</td><td>Three per target: transmit, receive and ground.</td></tr>
-    <tr><td>Linux computer</td><td>Ubuntu 24.04 on x86-64 is the tested host for building and flashing.</td></tr>
+    <tr><td>Linux computer</td><td>Ubuntu 24.04 on x86-64 is the tested host for building and flashing. Any computer that runs <a href="install.html">tznprobe</a> can use the probe afterwards.</td></tr>
     <tr><td>A Wi-Fi network, optional</td><td>Private, 2.4 GHz, WPA2 Personal. Only needed for <a href="wireless.html">wireless use</a>.</td></tr>
     <tr><td>A target with a 3.3 V UART</td><td>Other voltage levels need a converter. See <a href="wiring.html#voltage">voltage levels</a>.</td></tr>
   </tbody>
@@ -99,12 +104,15 @@ The installer does not keep a backup. If the current contents matter, save them 
     <p>The ports are always listed in the order console, UART0, UART1. The <code>ttyACM</code> numbers can change each time you reconnect.</p></li>
 </ol>
 
-<figure><div class="frame"><img src="assets/img/interfaces.svg" width="960" height="330" alt="One box labeled UART Debug Probe, one USB device, fans out into three serial ports: Probe console on interface 00, Probe UART0 on interface 02 bridging GP0 and GP1, and Probe UART1 on interface 04 bridging GP8 and GP9."></div><figcaption><b>One device, three ports.</b> The interface labels stay the same even when the device numbers change.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/interfaces.svg" width="960" height="330" alt="One box labeled tznprobe, one USB device, fans out into three serial ports: Probe console on interface 00, Probe UART0 on interface 02 bridging GP0 and GP1, and Probe UART1 on interface 04 bridging GP8 and GP9."></div><figcaption><b>One device, three ports.</b> The interface labels stay the same even when the device numbers change.</figcaption></figure>
+
+<div class="note"><span class="ico">i</span><div><strong>Already running firmware 2.0.0?</strong>
+A probe that still identifies itself as UART Debug Probe works with the tznprobe apps as it is. Updating only changes the name it reports, and an existing Wi-Fi pairing is kept.</div></div>
 
 <div class="note"><span class="ico">i</span><div><strong>Updating later</strong>
 A running probe can return to the bootloader by itself, with no button press: <code>./probe bootsel --port "$PORT"</code>, then flash again. Close every serial terminal first.</div></div>
         <nav class="pager" aria-label="Pages"><a class="prev" href="index.html"><small>Previous</small>Overview</a><a class="next" href="wiring.html"><small>Next</small>Wiring</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+        <footer>tznprobe user guide. tznprobe is an unofficial project, not a Toradex or Torizon product. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
   </div>

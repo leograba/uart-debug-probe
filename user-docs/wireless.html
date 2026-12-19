@@ -3,114 +3,102 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Using Wi-Fi · UART Debug Probe</title>
-  <meta name="description" content="Pair over USB, open a wireless terminal and share a UART.">
+  <title>Wi-Fi · tznprobe</title>
+  <meta name="description" content="Pair the probe, manage its keys and recover the connection.">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="UART Debug Probe">
-  <meta property="og:title" content="Using Wi-Fi · UART Debug Probe">
-  <meta property="og:description" content="Pair over USB, open a wireless terminal and share a UART.">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Wi-Fi · tznprobe">
+  <meta property="og:description" content="Pair the probe, manage its keys and recover the connection.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
   <div class="shell">
     <header class="side">
-      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
-          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="usage.html">Using the bridges</a></li>
-          <li><a href="wireless.html" aria-current="page">Using Wi-Fi</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li><a href="wireless.html" aria-current="page">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 4</p>
-<h1>Using Wi-Fi</h1>
-<p class="lede">Wi-Fi is optional. Pair the probe once over USB, then reach either UART from a browser or a serial program on the same network. Each UART has one writer and one read-only monitor. The management console stays on USB.</p>
+<p class="eyebrow">Step 7</p>
+<h1>Wi-Fi</h1>
+<p class="lede">Wi-Fi is optional. Pair the probe once over USB and every tznprobe command also works without the cable. Each UART has one writer and one read-only monitor, each with its own key. The management console stays on USB.</p>
 
-<figure><div class="frame"><img src="assets/img/wifi-overview.svg" width="960" height="350" alt="A computer runs a browser terminal or an RFC 2217 application through the probe terminal and probe tunnel commands, with four private keys. A dashed link labelled RFC 2217 inside TLS goes through a 2.4 GHz WPA2 Personal Wi-Fi network to the Pico W and its two UARTs. A USB cable between the computer and the probe is used for pairing and the management console."></div><figcaption><b>How the pieces connect.</b> The <code>./probe</code> commands run on your computer and hold the keys. There is no gateway or cloud service between the computer and the probe.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/wifi-overview.svg" width="960" height="350" alt="A computer runs the tznprobe terminal, desktop app, tunnel or virtual serial port, with four private keys in its tznprobe folder. A dashed link labelled RFC 2217 inside TLS goes through a 2.4 GHz WPA2 Personal Wi-Fi network to the Pico W and its two UARTs. A USB cable between the computer and the probe is used for pairing and the management console."></div><figcaption><b>How the pieces connect.</b> tznprobe runs on your computer and holds the keys. There is no gateway or cloud service between the computer and the probe.</figcaption></figure>
 
 <h2 id="need">What you need</h2>
 <div class="table"><table>
   <thead><tr><th>Item</th><th>Notes</th></tr></thead>
   <tbody>
-    <tr><td>The normal image, installed</td><td>Finish <a href="get-started.html">Get started</a> first. USB keeps working with or without Wi-Fi.</td></tr>
-    <tr><td>A private Wi-Fi network</td><td>2.4 GHz, WPA2 Personal, with DHCP. Guest networks that isolate clients from each other will not work.</td></tr>
-    <tr><td>A trusted computer</td><td>The one where you ran <code>./probe setup</code>. Its local programs can reach the terminal and tunnel, so do not use a shared machine.</td></tr>
-    <tr><td>A USB cable, once</td><td>Pairing and all Wi-Fi management happen on the USB console.</td></tr>
+    <tr><td>A probe with firmware 2.0.x</td><td>Finish <a href="get-started.html">Set up the probe</a> and <a href="install.html">Install tznprobe</a> first. USB keeps working with or without Wi-Fi.</td></tr>
+    <tr><td>A private Wi-Fi network</td><td>2.4 GHz, WPA2 Personal, with DHCP. The network name has 1 to 32 bytes and the passphrase 8 to 63. Guest networks that isolate clients from each other will not work.</td></tr>
+    <tr><td>A trusted computer</td><td>It will hold the keys, and its local programs can use an open tunnel. Do not use a shared machine.</td></tr>
+    <tr><td>A USB cable, once</td><td>Pairing and all Wi-Fi management happen over USB.</td></tr>
   </tbody>
 </table></div>
 
 <h2 id="pair">Pair over USB</h2>
+<div class="note warn"><span class="ico">!</span><div><strong>Pairing replaces everything</strong>
+It stores a new network and four new keys on the probe and restarts it. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
 <ol class="steps">
   <li><h3>Free the probe</h3>
-    <p>Close the three USB serial ports and any wireless session, and stop diagnostics. Pairing refuses to start otherwise, because it writes to flash while both UARTs are reserved.</p></li>
-  <li><h3>Find the board's USB path</h3>
-<pre data-copy><code><span class="p">$ </span>./probe devices
-<span class="o">3-3.4.1 Probe (console, UART0, UART1): /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2</span></code></pre></li>
-  <li><h3>Pair</h3>
-    <p>Use your own path. Type the network name and the passphrase when asked. The passphrase is not shown.</p>
+    <p>Close every terminal, tunnel and virtual port on both UARTs, on USB and Wi-Fi, and turn diagnostics off. Pairing refuses to start otherwise, because it writes to flash while both UARTs are reserved.</p></li>
+  <li><h3>Pair and name the probe</h3>
+    <p>Give the probe's USB serial number from <code>tznprobe list</code>, a new name and your network name. The passphrase is asked for and not shown. It is never a command-line argument.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
-<pre><code><span class="p">$ </span>./probe pair --port 3-3.4.1
-Network name: lab-2g
-WPA2 passphrase:
-Pairing saved. Rebooting the probe.
-wifi=joining ip=0.0.0.0 host=probe-example.local rc=0 wakes=0 radio_failures=0
-wifi=online ip=192.168.1.42 host=probe-example.local rc=0 wakes=0 radio_failures=0
-Keep the four private endpoint keys in .probe/private</code></pre></div>
-    <p>On Linux with NetworkManager you can add <code>--current wlan0</code>, with the name of your active Wi-Fi interface, to transfer its saved network name and passphrase without typing them.</p></li>
-  <li><h3>Note the name and address</h3>
-    <p>The last status line shows the probe's unique <code>.local</code> name and its IPv4 address. Use either as <code>--host</code> in the commands below. If the name does not resolve on your network, use the address.</p></li>
+<pre><code><span class="p">$ </span>tznprobe pair --probe 0123456789abcdef --alias bench --ssid "Example SSID"
+New Wi-Fi passphrase (replaces pairing and reboots):
+Saved bench</code></pre></div>
+    <p>The command sends the pairing, restarts the probe and waits up to about 40 seconds for it to join the network. It saves the name only after the probe reports that it is online.</p></li>
+  <li><h3>Try it without the cable</h3>
+<pre data-copy><code><span class="p">$ </span>tznprobe list
+<span class="o">bench  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi probe-example.local  UART0 -  UART1 -</span>
+<span class="p">$ </span>tznprobe terminal --probe bench --uart 0 --via wifi</code></pre>
+    <p>The saved Wi-Fi name is the probe's unique <code>.local</code> name. The same <code>bench</code> now selects the probe on both links.</p></li>
 </ol>
-<p>Pair once. The probe stores the network and joins it whenever it has power, even without a computer on USB. The pairing survives reboots and normal firmware updates. If the command ends with <code>Pairing saved, Wi-Fi not online</code>, the pairing is stored: check <code>wifi status</code> on the console before pairing again.</p>
+<p>Pair once. The probe stores the network and joins it whenever it has power, even without a computer on USB. The pairing survives reboots and normal firmware updates.</p>
 
+<h3 id="pending">If pairing is interrupted</h3>
+<p>When the command cannot confirm the result, it says that the pending keys were retained and leaves them in a hidden folder next to your profiles, such as <code>~/.tznprobe/.bench.pending</code>. The probe may already hold those keys, so do not delete the folder.</p>
+<ol>
+  <li>With the probe on USB, check <code>wifi status</code> on the <a href="console.html#wifi">console</a>. If it says <code>unpaired</code>, nothing was stored: remove the pending folder and pair again. Otherwise wait for <code>online</code>, fixing the network if it stays at <code>joining</code> or <code>retry</code>.</li>
+  <li>Import the retained keys under another name: <code>tznprobe import --probe 0123456789abcdef --keys ~/.tznprobe/.bench.pending --alias bench2</code>.</li>
+  <li>Open a Wi-Fi terminal with the new name. If it connects, the probe has the new keys: remove the pending folder. If it is refused, the probe kept its earlier pairing: remove the new profile and the pending folder, then pair again.</li>
+</ol>
+
+<h2 id="import">Use an existing pairing</h2>
+<p>Importing copies keys into a tznprobe profile. It changes nothing on the probe and needs no new pairing.</p>
+<h3>From the project's developer tools</h3>
+<p>If you paired earlier with <code>./probe pair</code>, the keys are in <code>.probe/private/</code> inside the project folder. With the probe on USB, import them. tznprobe reads the probe's <code>.local</code> name from the board, and the original folder stays untouched.</p>
+<pre data-copy><code><span class="p">$ </span>tznprobe import --probe 0123456789abcdef --keys .probe/private --alias bench</code></pre>
+<h3 id="share">On another computer</h3>
+<p>A computer that never sees the probe on USB needs the probe's name or address and only the keys for the roles it should have. Copy those key files through a channel you trust into a private folder, then import them.</p>
+<pre data-copy><code><span class="p">$ </span>chmod 700 keys &amp;&amp; chmod 600 keys/*.key
+<span class="p">$ </span>tznprobe import --host probe-example.local --keys keys --alias remote
+<span class="p">$ </span>tznprobe terminal --probe remote --uart 0 --monitor</code></pre>
+<p>The last command works with <code>monitor0.key</code> alone, which lets a colleague watch UART0 without being able to type. If the <code>.local</code> name does not resolve on that network, give the probe's IPv4 address as <code>--host</code>.</p>
+
+<h2 id="keys">Where the keys live</h2>
+<p>Each saved probe is a folder under <code>~/.tznprobe/</code>, or <code>%LOCALAPPDATA%\.tznprobe\</code> on Windows, holding <code>profile.toml</code> and the key files it was given. Set <code>TZNPROBE_HOME</code> to an absolute path to keep them elsewhere. On Linux and macOS tznprobe insists on a folder only you can enter and key files only you can read.</p>
 <div class="note warn"><span class="ico">!</span><div><strong>Keep the keys and the board private</strong>
-Pairing creates four keys in <code>.probe/private/</code>. Anyone who has a key can use that UART over your network, so back them up securely and never attach them, or a USB capture of pairing, to a bug report. The probe keeps the Wi-Fi passphrase and the keys in its own flash, where anyone holding the board can read them.</div></div>
-
-<h2 id="terminal">Open a browser terminal</h2>
-<p>Replace <code>probe-example.local</code> with the name or address of your probe. The first command opens UART0 at 115200 8N1 as the writer. The second, in another window, watches the same target without taking control.</p>
-<pre data-copy><code><span class="p">$ </span>./probe terminal --host probe-example.local --uart 0 --baud 115200
-<span class="p">$ </span>./probe terminal --host probe-example.local --uart 0 --monitor</code></pre>
-<p>The command prints a private link and opens it in your browser. The page is served by your own computer and works only while the command runs. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop it.</p>
-<div class="table"><table>
-  <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>--host NAME</code></td><td>The probe's <code>.local</code> name or IPv4 address. Required.</td></tr>
-    <tr><td><code>--uart 0</code> or <code>1</code></td><td>Which bridge to open. The default is 0.</td></tr>
-    <tr><td><code>--baud RATE</code></td><td>Baud rate for a writer. The default is 115200.</td></tr>
-    <tr><td><code>--monitor</code></td><td>Read-only. Shows target output at the settings the writer chose.</td></tr>
-    <tr><td><code>--no-open</code></td><td>Print the link without opening a browser.</td></tr>
-    <tr><td><code>--local PORT</code></td><td>Local port for the page. By default a free one is chosen.</td></tr>
-    <tr><td><code>--keys DIR</code></td><td>Folder that holds the keys, if not <code>.probe/private/</code>.</td></tr>
-  </tbody>
-</table></div>
-<p>In the page, <b>Disconnect</b> releases the session and <b>Reconnect</b> starts a fresh one. <b>Save log</b> downloads the last 4 MiB of received bytes, and <b>Clear</b> empties the screen and that recording. The browser terminal sends text as UTF-8. For arbitrary binary data use the tunnel below.</p>
-
-<h2 id="serial">Use your own serial program</h2>
-<p>The tunnel gives programs that speak RFC 2217, such as anything built on pySerial, a local address to open. Leave it running while you work.</p>
-<pre data-copy><code><span class="p">$ </span>./probe tunnel --host probe-example.local --uart 1 --local 7001
-<span class="o">Connect your RFC 2217 client to rfc2217://127.0.0.1:7001</span></code></pre>
-<p>Use a different <code>--local</code> port for each tunnel, and add <code>--monitor</code> for a read-only one. This pySerial example reads up to 80 bytes from the target. Run it with <code>.probe/runtime/bin/python</code> while the tunnel is open.</p>
-<pre data-copy><code>import serial
-
-with serial.serial_for_url("rfc2217://127.0.0.1:7001", 115200, timeout=2) as uart:
-    print(uart.read(80))</code></pre>
-<ul>
-  <li>The program sets baud rate, data bits, parity and stop bits as on a local port, within the <a href="usage.html#settings">supported settings</a>.</li>
-  <li>Only transmit and receive are carried. RTS, DTR, break and modem signals have no effect on the target.</li>
-  <li>The probe itself only accepts RFC 2217 inside authenticated TLS. A plain TCP or Telnet client cannot connect to it directly.</li>
-</ul>
-<div class="note danger"><span class="ico">!</span><div><strong>Keep the tunnel and the link local</strong>
-Any program or user on your computer can use an open tunnel, and anyone with the terminal link can use that page. Keep both on a trusted computer and network, and never forward these ports to the internet.</div></div>
+Anyone who has a key can use that role on your network, so protect the folder and its backups, and never attach a key or a USB capture of pairing to a bug report. The probe keeps the Wi-Fi passphrase and the keys in its own flash, where anyone holding the board can read them.</div></div>
+<p>To remove a saved probe from a computer, delete its folder. A profile is never modified after it is saved: to change one, save it again under a new name.</p>
 
 <h2 id="owners">Writers, monitors and handoff</h2>
 <figure><div class="frame"><img src="assets/img/wifi-sessions.svg" width="960" height="350" alt="UART0 has a writer slot and a monitor slot. A USB serial port and a Wi-Fi writer on port 4000 with uart0.key both point at the writer slot, labelled either one, first to open wins. The monitor slot sends a receive-only copy of target output to a Wi-Fi monitor on port 4100 with monitor0.key. The UART transmits to and receives from a 3.3 volt target. UART1 works the same way with ports 4001 and 4101 and its own two keys."></div><figcaption><b>One writer, one monitor.</b> The two UARTs are independent, so one can be on USB while the other is on Wi-Fi.</figcaption></figure>
@@ -124,11 +112,12 @@ Any program or user on your computer can use an open tunnel, and anyone with the
   </tbody>
 </table></div>
 <ul>
-  <li><b>First writer wins.</b> A UART accepts its first writer, over USB or Wi-Fi. A second Wi-Fi writer is refused. A USB port opened while the UART is busy discards what you type, until you close it and open it again after the writer has left.</li>
-  <li><b>A monitor only listens.</b> It follows the writer's current settings, or the last ones if no writer is connected. Sending bytes through a monitor ends that monitor session. A slow monitor can miss bytes without holding up the writer. The <code>drops</code> value in <code>sessions</code> counts them.</li>
+  <li><b>First writer wins.</b> A UART accepts its first writer, over USB or Wi-Fi. A second writer is refused. Close the first session, then open the next one.</li>
+  <li><b>A monitor only listens.</b> It follows the writer's current settings, or the last ones if no writer is connected. A slow monitor can miss bytes without holding up the writer. The <code>drops</code> value in <code>sessions</code> counts them.</li>
   <li><b>See and end sessions from USB.</b> <code>sessions</code> on the console shows who owns each UART. <code>sessions close 1</code> removes the wireless writer and monitor from UART1. See <a href="console.html#sessions">reading sessions</a>.</li>
   <li><b>Let data finish.</b> Wait for the reply, or for the transmission time, before closing, changing baud rate or starting a diagnostic. Pending bytes can be discarded and nothing is replayed after a disconnect.</li>
-  <li><b>Share one role, not all four.</b> To let a colleague watch UART0, run setup on their computer and send them only <code>monitor0.key</code> through a secure channel. Keep the folder at mode 700 and each key at mode 600, and point the commands at it with <code>--keys DIR</code>.</li>
+  <li><b>Share one role, not all four.</b> Give each computer only the key files it needs, as in <a href="#share">On another computer</a>.</li>
+  <li><b>The probe speaks RFC 2217 inside TLS.</b> Each role authenticates with its key on its own port. A plain Telnet or RFC 2217 client cannot connect to the probe directly: point it at a local <a href="automation.html">tunnel</a>.</li>
 </ul>
 
 <h2 id="reconnect">Connection and recovery</h2>
@@ -142,10 +131,10 @@ Any program or user on your computer can use an open tunnel, and anyone with the
     <tr><td><code>retry</code></td><td>The last attempt failed. The next one starts after 10 seconds</td><td>Check the access point and the passphrase. <code>wifi reconnect</code> retries at once</td></tr>
     <tr><td><code>disabled</code></td><td>Turned off with <code>wifi disable</code> for this boot</td><td><code>wifi enable</code> or <code>reboot</code></td></tr>
     <tr><td><code>stalled</code></td><td>The wireless chip stopped answering</td><td>See the known issue below</td></tr>
-    <tr><td><code>fault</code></td><td>The stored pairing could not be loaded</td><td>Note the <code>rc</code> value, run <code>wifi forget</code>, reboot and pair again with a new key folder</td></tr>
+    <tr><td><code>fault</code></td><td>The stored pairing could not be loaded</td><td>Note the <code>rc</code> value, run <code>wifi forget</code>, reboot and pair again under a new name</td></tr>
   </tbody>
 </table></div>
-<p>After a network interruption every wireless session is closed. Open the terminal or tunnel again once the probe is back <code>online</code>.</p>
+<p>After a network interruption every wireless session is closed. Open the terminal, tunnel or virtual port again once the probe is back <code>online</code>.</p>
 
 <div class="note warn"><span class="ico">!</span><div><strong>Known issue: heavy USB traffic can stall Wi-Fi</strong>
 Under heavy traffic on both USB bridges, the wireless chip can stop responding while USB keeps working. The address may still be shown, but connections and the LED fail. After three failed checks, 15 seconds apart, <code>wifi status</code> reports <code>wifi=stalled</code>. Finish or save your work, then run <code>reboot</code> on the console. This interrupts both UARTs. Keep the BOOTSEL button within reach for <a href="troubleshooting.html#recover">manual recovery</a>.</div></div>
@@ -155,7 +144,14 @@ Under heavy traffic on both USB bridges, the wireless chip can stop responding w
 <ul>
   <li><b>Off until the next boot:</b> <code>wifi disable</code>. <code>wifi enable</code> or a reboot brings it back.</li>
   <li><b>Remove the network and keys from the probe:</b> close all sessions, run <code>wifi disable</code>, wait for <code>wifi=disabled</code>, run <code>wifi forget</code>, then <code>reboot</code>. Do this before you give the board away. Installing new firmware does not remove a pairing.</li>
-  <li><b>New keys or a new network:</b> pair again with <code>--keys</code> pointing at a new, empty folder, then use that folder with your commands. Pairing refuses to overwrite existing keys.</li>
+  <li><b>New keys or a new network:</b> <a href="#pair">pair again</a> under a new name. When it works, delete the old profile folder here and on every other computer, and hand out the new key files.</li>
+</ul>
+
+<h2 id="app">From the desktop app</h2>
+<p>Open <b>Pair or import</b> in the sidebar and type a new profile name.</p>
+<ul>
+  <li><b>Import:</b> select the probe on USB, leave <b>Host override</b> empty and press <b>Import key directory</b>. For a probe that is not on USB, type its name or address as the host override first.</li>
+  <li><b>Pair:</b> select the probe on USB, enter the 2.4 GHz network name and the passphrase, tick <b>Replace all keys and reboot</b> and press <b>Pair selected probe</b>. The tick box is the confirmation and clears after each attempt.</li>
 </ul>
 
 <h2 id="led">Optional status light</h2>
@@ -168,8 +164,11 @@ Under heavy traffic on both USB bridges, the wireless chip can stop responding w
 <tr><td>One short flash each second</td><td>Online with a wireless writer or monitor connected</td></tr>
 <tr><td>Off</td><td>Unpaired, disabled or not enabled with <code>wifi led-on</code></td></tr>
 </tbody></table></div>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Using the bridges</a><a class="next" href="console.html"><small>Next</small>Console</a></nav>
-        <footer>UART Debug Probe user guide. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+
+<div class="note"><span class="ico">i</span><div><strong>The browser terminal is now a developer tool</strong>
+<code>./probe pair</code>, <code>./probe terminal</code> and <code>./probe tunnel</code> from earlier versions of this guide still exist in the repository for development on Linux. The project README describes them.</div></div>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="serial-apps.html"><small>Previous</small>Existing serial apps</a><a class="next" href="console.html"><small>Next</small>Console</a></nav>
+        <footer>tznprobe user guide. tznprobe is an unofficial project, not a Toradex or Torizon product. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
   </div>
