@@ -102,11 +102,15 @@ running diagnostics.
 
 The `led0` alias maps to active-high WL_GPIO0 on the CYW43439. GP25 is
 the SPI chip select. Zephyr's [Pico W LED sample](https://docs.zephyrproject.org/latest/samples/boards/raspberrypi/pico_w_wifi_led/README.html)
-shows the upstream GPIO path. The board selects CYW43439, a 4 KiB main
-stack and extra heap for the AIROC driver. The network shell is disabled.
+shows the upstream GPIO path. The board selects CYW43439, extra heap for the AIROC driver. The application uses a 6 KiB main stack. The network shell is disabled.
 The USB command `wifi led-on` enables additional status pulses until
 reboot. The [Wi-Fi guide](../user-docs/wireless.html#led) describes them.
 External diagnostics always override the network light.
+
+GP24 alternates between SPI data and a radio wake signal.
+The overlay sets a 5 MHz SPI ceiling on this bus. This build selects
+WHD's worldwide XX country setting. Check the appropriate radio
+configuration for the intended deployment.
 
 USB suspend ends external diagnostics while preserving configuration for
 resume. The bridge notifies the indicator thread on external mode transitions.

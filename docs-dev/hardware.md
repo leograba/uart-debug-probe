@@ -13,6 +13,10 @@ writable desktop mount for the RPI-RP2 volume. Close all serial terminals.
 Run `./probe devices` before each operation, especially after changing hubs.
 The physical USB path identifies a socket. Verify which board occupies it.
 The ROM identity alone cannot distinguish Pico W from non-W RP2040 models.
+If desktop automount stops working, inspect `lsblk -o PATH,LABEL,MOUNTPOINT`
+and the resolved sysfs path for the partition in `/sys/class/block/`.
+Only mount the RPI-RP2 partition whose parent matches the selected USB path
+and ROM vendor/product 2e8a:0003. Run `./probe devices` again before flashing.
 
 If the old image matters, use [picotool](https://github.com/raspberrypi/picotool)
 in BOOTSEL before flashing. Identify the bus and address with

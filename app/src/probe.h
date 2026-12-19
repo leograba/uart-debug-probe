@@ -40,6 +40,3 @@ uint32_t bridge_control(unsigned int index, uint8_t command, uint32_t value);
 
 bool bridge_storage_begin(void);
 void bridge_storage_end(void);
-
-void radio_wake_start(void);
-uint32_t radio_notifications(void);

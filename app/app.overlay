@@ -78,3 +78,10 @@
 		};
 	};
 };
+
+/* Keep timing margin on the shared PIO data line during dual USB traffic. */
+&pio0_spi0 {
+	airoc-wifi@0 {
+		spi-max-frequency = <5000000>;
+	};
+};
