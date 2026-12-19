@@ -18,12 +18,13 @@
           <li><a href="get-started.html" aria-current="page">Get started</a></li>
           <li><a href="wiring.html">Wiring</a></li>
           <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="wireless.html">Using Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 1.1.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -36,7 +37,7 @@
 You need Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 7 GiB of free disk space. Everything is installed inside the project folder under <code>.probe/</code>. Nothing is added to your system Python or to any other Zephyr workspace.</div></div>
 
 <div class="note warn"><span class="ico">!</span><div><strong>Setup downloads vendor firmware for the wireless chip</strong>
-The Pico W's LED is wired to its CYW43439 wireless chip, so the probe needs that chip's firmware to drive the LED. <code>./probe setup</code> fetches it and both images embed it. Read the <a href="https://github.com/zephyrproject-rtos/hal_infineon/blob/eae914ed1ad0b54af28191d13da9b8e98fb5cb2b/zephyr/blobs/license.txt">Infineon terms</a> before you run setup. The probe never scans for networks, joins one or turns Bluetooth on.</div></div>
+The Pico W's LED is wired to its CYW43439 wireless chip, so the probe needs that chip's firmware to drive the LED. <code>./probe setup</code> fetches it and both images embed it. Read the <a href="https://github.com/zephyrproject-rtos/hal_infineon/blob/eae914ed1ad0b54af28191d13da9b8e98fb5cb2b/zephyr/blobs/license.txt">Infineon terms</a> before you run setup. Joining a network requires <a href="wireless.html#pair">USB pairing</a>. Bluetooth stays off.</div></div>
 
 <h2 id="build">Build the firmware</h2>
 <ol class="steps">
@@ -44,7 +45,7 @@ The Pico W's LED is wired to its CYW43439 wireless chip, so the probe needs that
 <pre data-copy><code><span class="p">$ </span>sudo apt-get update
 <span class="p">$ </span>sudo apt-get install -y build-essential git curl ca-certificates xz-utils python3-venv</code></pre></li>
   <li><h3>Clone the project</h3>
-<pre data-copy><code><span class="p">$ </span>git clone --branch led-blink-2026 https://github.com/leograba/uart-debug-probe.git
+<pre data-copy><code><span class="p">$ </span>git clone --branch wireless-probe https://github.com/leograba/uart-debug-probe.git
 <span class="p">$ </span>cd uart-debug-probe</code></pre></li>
   <li><h3>Check, set up and build</h3>
     <p><code>doctor</code> inspects your machine, <code>setup</code> downloads the pinned toolchain and <code>check</code> runs the tests and builds the firmware.</p>

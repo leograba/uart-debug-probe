@@ -18,14 +18,16 @@ in the application Kconfig and the host discovery checks together.
 ## Forwarding and ownership
 
 1. The main thread initializes the links and their callbacks before enabling
-   USB. The shell does not gate startup. Both images arm a one-shot
+   USB. Pairing storage and boot seed rotation run before USB
+   accepts data. Network association runs on a separate worker.
+   The shell and network connection do not gate USB startup. Both images arm a one-shot
    timer at POST_KERNEL priority 0, before AIROC device initialization.
    The clock interrupt calls the RP2040 ROM loader after 60 seconds.
    Normal firmware cancels this timer after successful USB startup.
    Initialization errors and faults reaching Zephyr's fatal handler
    enter ROM in either image to avoid reboot loops.
 2. USB control messages run synchronously on the USB stack thread. DTR opens
-   and closes each session. A line-coding change reconfigures only that link.
+   and closes each USB session on a free link. A line-coding change reconfigures only that link.
    Identical settings leave queues intact. An unsupported setting stops that
    link until a valid configuration arrives. `status` shows the last applied
    configuration. `stats` counts rejected settings.
@@ -40,8 +42,9 @@ in the application Kconfig and the host discovery checks together.
    bytes. This avoids the synchronous callback loop in Zephyr 4.5.1's
    PL011 TX-enable path. Review this integration when changing Zephyr.
 5. A single-core build assertion and short IRQ-locked transitions protect
-   link ownership and the queues. Session end, mode change and USB reset
-   clear application queues. The discarded counter includes bytes removed
+   link ownership and the queues. Session end and mode changes
+   clear the affected application queues. A USB reset ends USB sessions
+   and diagnostics while live wireless writers keep their queues. The discarded counter includes bytes removed
    from both rings and host bytes drained while inactive. Bytes already
    accepted by a physical or USB FIFO may complete. There is no boot-log
    capture or replay.
@@ -49,8 +52,35 @@ in the application Kconfig and the host discovery checks together.
 Line coding accepts 300–3,000,000 baud, 5–8 data bits, none/odd/even parity
 and one or two stop bits. These are configuration bounds. See the validation
 record for measured rates. Counters are unsigned 32-bit values. TX counts
-bytes accepted by the UART FIFO, RX counts bytes accepted by CDC, and
-sessions counts DTR rising edges.
+bytes accepted by the UART FIFO, RX counts
+bytes passed to CDC or staged for a wireless writer, and sessions counts
+USB starts and new wireless writer claims. Neither counter confirms
+delivery to the application.
+
+## Wireless sessions
+
+The [wireless validation record](wireless.md) covers the security boundary
+and tests. The USB shell alone manages the station and diagnostic mode.
+The network worker owns DHCP progress, socket lifetime and the active
+profile. Each UART grants one writer and one passive copy of incoming
+data. A denied USB open stays denied until DTR falls. USB writes while
+denied are counted as discarded. Monitor settings are virtual. A monitor
+can listen alone at the last applied settings. A 1 KiB monitor queue
+per UART isolates slow readers. Check `sessions` for monitor losses.
+
+The worker visits four nonblocking TLS listeners and clients in a fixed
+order with a 2 ms sleep between rounds. Each connection owns its parser,
+256-byte input and 512-byte output. A full UART queue retains the input
+offset and Telnet escape state. The worker retries blocked TLS sends
+with the same buffer. The negotiation deadline is four seconds. Pending
+output has a ten-second deadline. TCP keepalive uses a 15-second idle
+period, five-second interval and three probes. A missing address or
+network disconnect revokes all remote claims before retry.
+
+A writer excludes entry into diagnostics. Opening a writer after starting
+`selftest` permits an internal wireless test. Exiting that mode revokes
+the writer before restoring live pins. External diagnostic mode excludes
+all remote sessions. Switching modes drops monitors.
 
 ## Diagnostics
 
@@ -73,9 +103,10 @@ running diagnostics.
 The `led0` alias maps to active-high WL_GPIO0 on the CYW43439. GP25 is
 the SPI chip select. Zephyr's [Pico W LED sample](https://docs.zephyrproject.org/latest/samples/boards/raspberrypi/pico_w_wifi_led/README.html)
 shows the upstream GPIO path. The board selects CYW43439, a 4 KiB main
-stack and extra heap for the AIROC driver. Zephyr networking and IPv4/UDP
-are compiled in for the driver. The application opens no sockets and
-requests no scans or connections. The network shell is disabled.
+stack and extra heap for the AIROC driver. The network shell is disabled.
+The USB command `wifi led-on` enables additional status pulses until
+reboot. The [Wi-Fi guide](../user-docs/wireless.html#led) describes them.
+External diagnostics always override the network light.
 
 USB suspend ends external diagnostics while preserving configuration for
 resume. The bridge notifies the indicator thread on external mode transitions.
@@ -83,7 +114,7 @@ A binary semaphore interrupts any pulse or pause. The latest requested
 state wins, including a quick off/on, which restarts the sequence.
 Only the indicator thread makes blocking GPIO calls. A write already in
 progress can finish after cancellation. The worker then sets the output
-inactive. After an error it tries to restore the off state and backs off
+inactive before applying the latest requested pattern. After an error it tries to restore the off state and backs off
 for a second before retrying.
 
 Each short pulse lasts 120 ms with 120 ms off. Each long pulse lasts

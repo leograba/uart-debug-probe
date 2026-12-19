@@ -90,3 +90,32 @@ three longer flashes followed by a pause. Let it repeat at least once.
 Run `loopback off` during a long flash and check that the light goes out.
 Repeat with a console close instead of the off command. Reopen the console
 and check for `mode=live`, `led=off`, `errors=0` and `rc=0` in `status`.
+
+## Wireless validation
+
+Keep the target pins disconnected. Before either suite, close all writer
+and monitor sessions and turn off optional patterns with `wifi led-off`.
+Do not run diagnostics on production targets. Treat flash backups from a
+paired board as secrets. Never restore a paired flash snapshot verbatim.
+It contains the boot seed and restoring it may repeat random values.
+Exclude the storage partition from restores and pair with fresh secrets.
+
+1. Verify guarded recovery and normal USB operation as above. For a new
+   board, follow [pairing](../user-docs/wireless.html#pair). Keep the
+   existing keys if the board is already paired.
+2. Check `wifi status` on USB for a DHCP address. Resolve the reported
+   hostname with `getent ahostsv4 NAME.local`. Close the console.
+3. Run `./probe test-wireless --port "$PORT"`. It uses the device-reported
+   address, clears UART counters and starts internal loopback. Expect
+   two concurrent 64 KiB transfers, busy USB exclusion, baud changes,
+   both monitor copies, rejection of monitor input, forced revocation
+   and independent wired USB and wireless host connections. The suite
+   exits internal mode. An external UART peer is unnecessary.
+4. For a browser check, keep the USB console open after `selftest on`.
+   Start `./probe terminal --host NAME.local`, type a short phrase,
+   verify the echo, disconnect and reconnect. Exit the terminal, run
+   `selftest off` and verify `mode=live` and free owners in `sessions`.
+5. Request `wifi reconnect` with a USB loopback transfer running. Check
+   that USB data continues, the station rejoins and fresh clients can
+   connect. A power-only setup needs a separate test with the data cable
+   removed. Confirm power before unplugging an unattended device.

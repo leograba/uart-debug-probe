@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Using Wi-Fi · UART Debug Probe</title>
+  <meta name="description" content="Pair over USB, open a wireless terminal and share a UART.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>UART Debug Probe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li><a href="get-started.html">Get started</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="wireless.html" aria-current="page">Using Wi-Fi</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Step 4</p>
+<h1>Using Wi-Fi</h1>
+<p class="lede">Pair once over USB. Then use a browser or an RFC 2217 serial client on your computer. Each UART can have one writer and one read-only listener. The management console stays on USB.</p>
+<h2 id="pair">Pair over USB</h2>
+<p>Run <a href="get-started.html">setup</a> and install the normal image. Choose a private 2.4 GHz WPA2 Personal network with DHCP. Close the three USB ports and all remote sessions. Confirm the physical path with <code>./probe devices</code> and replace the example path below.</p>
+<pre data-copy><code><span class="p">$ </span>./probe pair --port 3-3.4.1</code></pre>
+<p>Enter the network name and the passphrase at the private prompt. On Linux with NetworkManager you can instead add <code>--current wlan0</code> with the name of your active Wi-Fi interface. This reads its saved credentials and transfers them to the probe. Avoid serial capture tools during pairing.</p>
+<p>The probe reboots and tries to join whenever powered. The command prints the address and a unique <code>.local</code> name. You can check both later with <code>wifi status</code> in the USB console. If the name does not resolve, use the current IPv4 address. If joining takes longer than the command waits, check the console before pairing again.</p>
+<div class="note"><span class="ico">i</span><div><strong>Keep the pairing keys private</strong>
+The computer stores four keys in <code>.probe/private/</code>. Back them up securely. For another computer, run setup there and transfer only the required key through a secure channel. Use <code>--keys DIR</code> for a different private directory. Give the directory mode 700 and each file mode 600. The probe stores the Wi-Fi profile and keys in readable onboard flash. Protect the board and any flash backups.</div></div>
+<h2 id="terminal">Open a terminal</h2>
+<p>Replace <code>probe-example.local</code> with the name or address from your probe. The first command opens UART0 at 115200 8N1. Use the second in another window to watch the same target without taking control.</p>
+<pre data-copy><code><span class="p">$ </span>./probe terminal --host probe-example.local --uart 0 --baud 115200
+<span class="p">$ </span>./probe terminal --host probe-example.local --uart 0 --monitor</code></pre>
+<p>Use <code>--uart 1</code> for the other port. The browser opens a private page served on your own computer. Keep the command running, keep the link private and press Ctrl+C when finished. Disconnect releases the session. Reconnect starts a fresh one. Save downloads up to the last 4 MiB of incoming bytes. Clear also clears this recording.</p>
+<h2 id="serial">Use an RFC 2217 application</h2>
+<pre data-copy><code><span class="p">$ </span>./probe tunnel --host probe-example.local --uart 1 --local 7001</code></pre>
+<p>Open <code>rfc2217://127.0.0.1:7001</code> with pySerial or another compatible client while the tunnel runs. Use a different local port for each tunnel. The Pico speaks RFC 2217 inside authenticated TLS. Plain serial TCP clients cannot connect. Both tools rely on a trusted computer because local programs can access the loopback tunnel. Keep these services on a trusted LAN and never forward their ports to the internet.</p>
+<p>For a pySerial example, run the following with <code>.probe/runtime/bin/python</code> while the tunnel is open. This reads up to 80 bytes from the target.</p>
+<pre data-copy><code>import serial
+
+with serial.serial_for_url("rfc2217://127.0.0.1:7001", 115200, timeout=2) as uart:
+    print(uart.read(80))</code></pre>
+<h2 id="owners">Sharing and handoff</h2>
+<ul>
+<li>Each UART accepts its first writer over USB or Wi-Fi. The other UART is independent. A busy Wi-Fi open fails. A USB port opened while busy discards writes until you close and reopen it after the writer leaves.</li>
+<li><code>uart0.key</code> and <code>uart1.key</code> allow writing and changing the line. <code>monitor0.key</code> and <code>monitor1.key</code> allow only target output. A monitor follows the current or last line settings. Sending bytes through a monitor ends its session.</li>
+<li>Run <code>sessions</code> on USB to see the owner, monitor, dropped monitor bytes and baud rate. <code>sessions close 1</code> removes the wireless writer and monitor from UART1. Stop clients before diagnostics.</li>
+<li>Wait for a reply or allow transmission time before closing, changing baud or switching modes. Pending bytes can be discarded. There is no replay after a disconnect. A slow monitor can miss bytes without blocking the writer.</li>
+</ul>
+<h2 id="reconnect">Connection and recovery</h2>
+<p>USB works even when the access point is unavailable. The probe retries failed joins. Check <code>wifi status</code> for <code>online</code> and use <code>wifi reconnect</code> to retry immediately. Reopen clients after a network interruption. Check for client isolation on guest networks.</p>
+<p><code>wifi disable</code> stops wireless access until <code>wifi enable</code> or reboot. To remove the saved profile and keys, close all sessions, disable Wi-Fi, wait for <code>wifi=disabled</code>, run <code>wifi forget</code>, then <code>reboot</code>. Reflashing normally preserves pairing. To rotate keys, pair again using a new directory and use that directory with your clients.</p>
+<h2 id="led">Optional status light</h2>
+<p>Run <code>wifi led-on</code> in the console to see the connection state. <code>wifi led-off</code> or a reboot restores the default. The <a href="diagnostics.html#led">jumper test pattern</a> takes priority.</p>
+<div class="table"><table><thead><tr><th>Pattern</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>One long flash each second</td><td>Joining or waiting for an address</td></tr>
+<tr><td>Two quick flashes every two seconds</td><td>Retrying</td></tr>
+<tr><td>One short flash every five seconds</td><td>Online and idle</td></tr>
+<tr><td>One short flash each second</td><td>Wireless writer or monitor connected</td></tr>
+</tbody></table></div>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Using the bridges</a><a class="next" href="console.html"><small>Next</small>Console</a></nav>
+        <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

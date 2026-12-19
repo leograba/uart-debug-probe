@@ -18,12 +18,13 @@
           <li><a href="get-started.html">Get started</a></li>
           <li><a href="wiring.html">Wiring</a></li>
           <li><a href="usage.html" aria-current="page">Using the bridges</a></li>
+          <li><a href="wireless.html">Using Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 1.1.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -72,8 +73,8 @@ On Ubuntu, serial ports belong to the <code>dialout</code> group. Add yourself w
 </table></div>
 <p>These are the limits the firmware accepts. Project testing so far has transferred data at 9600, 38400, 115200 and 230400 baud. If you ask for a setting outside the limits, that bridge stops forwarding until you choose a valid one, and the <code>rejected</code> counter on the <a href="console.html#stats">console</a> goes up.</p>
 
-<h2 id="sessions">Sessions follow DTR</h2>
-<p>A bridge forwards only while a program holds its port open with DTR raised. That period is a session.</p>
+<h2 id="sessions">USB sessions follow DTR</h2>
+<p>Raising DTR on a free port starts a USB session. If Wi-Fi owns that UART, close the USB port and reopen it after the wireless session ends. Check <code>sessions</code> in the console.</p>
 
 <figure><div class="frame"><img src="assets/img/session.svg" width="960" height="314" alt="A timeline. DTR is low, rises when the port is opened and falls when it is closed. The bridge forwards in both directions only while DTR is high. Changing baud or format mid-session reconfigures only that UART. Closing the port discards pending bytes."></div><figcaption><b>Life of a session.</b> Closing the port, or changing its settings, drops bytes that were still waiting inside the probe.</figcaption></figure>
 
@@ -90,7 +91,7 @@ If a script writes and closes immediately, the tail of the data can be discarded
   <li><b>Target to computer:</b> if your program reads too slowly during a long burst, the queue can overflow and bytes are lost. The <code>overflow</code> counter records it.</li>
 </ul>
 <p>The probe does not capture output while no session is open. To catch a target's boot messages, open the port first and then power or reset the target.</p>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="wiring.html"><small>Previous</small>Wiring</a><a class="next" href="console.html"><small>Next</small>Console</a></nav>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="wiring.html"><small>Previous</small>Wiring</a><a class="next" href="wireless.html"><small>Next</small>Using Wi-Fi</a></nav>
         <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
       </article>
     </main>

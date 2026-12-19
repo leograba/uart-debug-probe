@@ -18,17 +18,18 @@
           <li><a href="get-started.html">Get started</a></li>
           <li><a href="wiring.html">Wiring</a></li>
           <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="wireless.html">Using Wi-Fi</a></li>
           <li><a href="console.html" aria-current="page">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 1.1.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 4</p>
+<p class="eyebrow">Step 5</p>
 <h1>Console</h1>
 <p class="lede">The first of the three ports is a small command shell. Use it to see what the probe is doing, read the byte counters and run diagnostics. The bridges work whether or not it is open.</p>
 
@@ -47,6 +48,8 @@
     <tr><td><code>stats reset</code></td><td>Shows the counters, then sets them to zero.</td></tr>
     <tr><td><code>selftest on</code> / <code>off</code></td><td>Loops both UARTs back inside the chip. See <a href="diagnostics.html#selftest">self-test</a>.</td></tr>
     <tr><td><code>loopback on</code> / <code>off</code></td><td>Tests both UARTs through external jumpers every five seconds and blinks the LED. See <a href="diagnostics.html#loopback">jumper loopback</a>.</td></tr>
+    <tr><td><code>wifi status</code></td><td>Shows the station state, IP, mDNS hostname and result. See <a href="wireless.html#reconnect">connection controls</a> and <a href="wireless.html#led">LED options</a>.</td></tr>
+    <tr><td><code>sessions</code></td><td>Lists each writer, monitor, lost monitor bytes and baud rate. Use <code>sessions close 0</code> or <code>sessions close 1</code> to revoke wireless access for that session.</td></tr>
     <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader, ready for new firmware.</td></tr>
     <tr><td><code>reboot</code></td><td>Restarts the installed firmware.</td></tr>
   </tbody>
@@ -55,7 +58,7 @@
 <h2 id="status">Reading <code>status</code></h2>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
 <pre><code><span class="p">uart:~$ </span>status
-UART Debug Probe 1.1.0 rev=8c2e4b365db0 image=normal
+UART Debug Probe 2.0.0 rev=8334fd9e8e06 image=normal
 usb=configured uptime_ms=184532 mode=live
 led=off pulses=0 errors=0 rc=0
 UART0 dtr=1 active=1 baud=115200 format=8N1
@@ -67,10 +70,10 @@ UART1 dtr=0 active=0 baud=115200 format=8N1</code></pre></div>
     <tr><td><code>image</code></td><td><code>normal</code> for everyday use. <code>guarded</code> is a validation build that returns to the bootloader 60 seconds after start.</td></tr>
     <tr><td><code>mode</code></td><td><code>live</code> forwards to the pins. <code>internal</code> and <code>external</code> are the two <a href="diagnostics.html">diagnostics</a>.</td></tr>
     <tr><td><code>led</code></td><td><code>on</code> or <code>off</code>: the last state the wireless chip accepted. <code>unknown</code> means the last LED command failed. The firmware does not measure the light itself.</td></tr>
-    <tr><td><code>pulses</code></td><td>Flashes started since power-up. It grows only while <a href="diagnostics.html#led">jumper loopback</a> is on.</td></tr>
+    <tr><td><code>pulses</code></td><td>Flashes started since power-up. Includes jumper tests and optional Wi-Fi flashes.</td></tr>
     <tr><td><code>errors</code>, <code>rc</code></td><td>Failed LED commands, and the result code of the latest one. Healthy values are <code>errors=0 rc=0</code>.</td></tr>
-    <tr><td><code>dtr</code></td><td>1 while a program holds that bridge's port open.</td></tr>
-    <tr><td><code>active</code></td><td>1 while the bridge is forwarding. If <code>dtr=1</code> but <code>active=0</code>, the requested settings were rejected.</td></tr>
+    <tr><td><code>dtr</code></td><td>1 while a USB program asserts DTR.</td></tr>
+    <tr><td><code>active</code></td><td>1 while a USB or Wi-Fi writer owns the active bridge. Check <code>sessions</code> to identify the owner.</td></tr>
     <tr><td><code>baud</code>, <code>format</code></td><td>The settings last applied: data bits, parity (N, O or E) and stop bits.</td></tr>
   </tbody>
 </table></div>
@@ -84,20 +87,20 @@ UART1 tx=0 rx=0 overflow=0 framing=0 errors=0 rejected=0 sessions=0 discarded=0<
   <thead><tr><th>Counter</th><th>Counts</th><th>If it grows</th></tr></thead>
   <tbody>
     <tr><td><code>tx</code></td><td>Bytes sent toward the target</td><td>Normal</td></tr>
-    <tr><td><code>rx</code></td><td>Bytes delivered to the computer</td><td>Normal</td></tr>
+    <tr><td><code>rx</code></td><td>Bytes handed to the USB or wireless writer</td><td>Normal</td></tr>
     <tr><td><code>overflow</code></td><td>Bytes from the target that were lost</td><td>Read faster or lower the baud rate</td></tr>
     <tr><td><code>framing</code></td><td>Bytes received with a bad stop bit</td><td>Usually a baud rate mismatch</td></tr>
     <tr><td><code>errors</code></td><td>Parity errors, breaks and internal transfer errors</td><td>Check parity setting and wiring</td></tr>
     <tr><td><code>rejected</code></td><td>Unsupported settings requested</td><td>Choose a <a href="usage.html#settings">supported setting</a></td></tr>
     <tr><td><code>sessions</code></td><td>Times the port was opened</td><td>Normal</td></tr>
-    <tr><td><code>discarded</code></td><td>Queued bytes dropped at close, settings change or USB reset</td><td>Keep the port open until the transfer ends</td></tr>
+    <tr><td><code>discarded</code></td><td>Queued bytes discarded or input ignored while inactive or busy</td><td>Keep the port open until the transfer ends</td></tr>
   </tbody>
 </table></div>
 <p>Counters are 32-bit and wrap around. Use <code>stats reset</code> before a measurement to start from zero.</p>
 
 <div class="note"><span class="ico">i</span><div><strong>The console never mixes with your data</strong>
 Messages from the probe appear only on the console port. Bytes on UART0 and UART1 are exactly what the target and your program sent.</div></div>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Using the bridges</a><a class="next" href="diagnostics.html"><small>Next</small>Diagnostics</a></nav>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="wireless.html"><small>Previous</small>Using Wi-Fi</a><a class="next" href="diagnostics.html"><small>Next</small>Diagnostics</a></nav>
         <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>
       </article>
     </main>

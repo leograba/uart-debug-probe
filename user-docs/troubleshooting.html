@@ -18,17 +18,18 @@
           <li><a href="get-started.html">Get started</a></li>
           <li><a href="wiring.html">Wiring</a></li>
           <li><a href="usage.html">Using the bridges</a></li>
+          <li><a href="wireless.html">Using Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 1.1.0 for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.0 for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 6</p>
+<p class="eyebrow">Step 7</p>
 <h1>Troubleshooting</h1>
 <p class="lede">Start from what you see. Two console commands answer most questions: <code>status</code> shows whether a bridge is open and active, and <code>stats</code> shows where bytes went.</p>
 
@@ -46,8 +47,10 @@
     <tr><td>Port opens but nothing flows, <code>active=0</code></td><td>Unsupported baud rate or format</td><td>Pick a <a href="usage.html#settings">supported setting</a>. <code>rejected</code> counts the attempts.</td></tr>
     <tr><td>The wrong device answers</td><td><code>ttyACM</code> numbers changed after replugging</td><td>Run <code>./probe devices</code> again or use the stable names.</td></tr>
     <tr><td>Bridges forward nothing and <code>status</code> shows <code>mode=internal</code> or <code>external</code></td><td>A diagnostic is still on</td><td>Run <code>selftest off</code> or <code>loopback off</code>.</td></tr>
-    <tr><td>The LED never lights</td><td>Normal. It is not a power light</td><td>It blinks only while <a href="diagnostics.html#led">jumper loopback</a> is on. Use <code>status</code> to confirm the probe is running.</td></tr>
-    <tr><td>The LED keeps blinking and the bridges are silent</td><td>Jumper loopback is still on</td><td>Run <code>loopback off</code>, then check <code>mode=live</code> in <code>status</code>.</td></tr>
+    <tr><td>USB opens but writes do nothing</td><td>A wireless writer may own the port</td><td>Check <code>sessions</code> and follow the <a href="wireless.html#owners">handoff steps</a>.</td></tr>
+    <tr><td>The browser or RFC 2217 client cannot connect</td><td>Network, keys or busy port</td><td>Check <code>wifi status</code>, the endpoint key and <code>sessions</code>. Try the IP shown in the <a href="wireless.html#reconnect">USB console</a>.</td></tr>
+    <tr><td>The LED never lights</td><td>Normal. It is not a power light</td><td>By default it blinks while <a href="diagnostics.html#led">jumper loopback</a> is on. Use <code>status</code> to confirm the probe is running.</td></tr>
+    <tr><td>The LED repeats three short and three long flashes and the bridges are silent</td><td>Jumper loopback is still on</td><td>Run <code>loopback off</code>, then check <code>mode=live</code> in <code>status</code>.</td></tr>
     <tr><td><code>loopback on</code> works but the LED stays dark, or <code>status</code> shows <code>led=unknown</code> or a growing <code>errors</code> next to it</td><td>The wireless chip that drives the LED is not answering</td><td>Run <code>reboot</code> and try again. The jumper test results on the console are still valid. If it persists, report it with the <code>status</code> output.</td></tr>
     <tr><td>An <code>RPI-RP2</code> drive appears instead of serial ports</td><td>A guarded image returned to the bootloader after 60 seconds, or the firmware stopped on a fatal error</td><td>Flash the normal image again. If it keeps happening, report it with the steps that led to it.</td></tr>
   </tbody>
@@ -75,7 +78,7 @@
   <li>No hardware flow control. There are no RTS or CTS wires.</li>
   <li>Nothing is captured while a port is closed, so there is no replay of earlier output.</li>
   <li>Only the original Pico W is supported.</li>
-  <li>The LED shows the mode only. It does not signal power, traffic or test results.</li>
+  <li>The LED shows jumper tests or optional Wi-Fi status. Check the console for test results.</li>
   <li>The firmware uses a prototype USB identity (<code>2e8a:0004</code>) that is not exclusively assigned to this project. Another device could use the same numbers.</li>
   <li>Building, flashing and the test tools are Linux-only.</li>
 </ul>
