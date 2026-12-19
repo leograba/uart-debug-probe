@@ -136,7 +136,7 @@ jobs:
           python3 dev/release.py manifest "$TAG"
           (cd dist && sha256sum -c SHA256SUMS)
           python3 user-docs/tools/illustrations.py
-          if [[ "$STABLE" == true ]]; then
+          if [[ "$STABLE" == true || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             python3 dev/release.py guide "$TAG"
           else
             python3 dev/release.py preview "$TAG"
@@ -182,7 +182,12 @@ jobs:
           if gh release view "$TAG" --json isDraft > release-state.json; then
             test "$(jq -r .isDraft release-state.json)" = true
           else
-            gh release create "$TAG" --verify-tag --draft --generate-notes --title "tznprobe $TAG"
+            gh release create "$TAG" --verify-tag --draft --generate-notes --title "tznprobe $TAG" \
+              --notes 'Download **tznprobe** for the command line or **tznprobe-gui** for the desktop. Both support USB, Wi-Fi, labgrid through RFC 2217 and virtual serial ports.
+
+          Choose the archive matching your operating system and CPU. Check it against **SHA256SUMS**. See the [user guide](https://leograba.github.io/uart-debug-probe/) for installation and pairing.
+
+          These apps work with Pico W firmware 2.0.x. Existing users can import their keys. Firmware is built locally from source. Windows builds are unsigned and macOS builds are ad hoc signed.'
           fi
           gh release upload "$TAG" dist/* --clobber
           if [[ "$STABLE" == true ]]; then

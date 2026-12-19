@@ -79,7 +79,7 @@ Saved bench</code></pre></div>
 <ol>
   <li>With the probe on USB, check <code>wifi status</code> on the <a href="console.html#wifi">console</a>. If it says <code>unpaired</code>, nothing was stored: remove the pending folder and pair again. Otherwise wait for <code>online</code>, fixing the network if it stays at <code>joining</code> or <code>retry</code>.</li>
   <li>Import the retained keys under another name: <code>tznprobe import --probe 0123456789abcdef --keys ~/.tznprobe/.bench.pending --alias bench2</code>.</li>
-  <li>Open a Wi-Fi terminal with the new name. If it connects, the probe has the new keys: remove the pending folder. If it is refused, the probe kept its earlier pairing: remove the new profile and the pending folder, then pair again.</li>
+  <li>Open a Wi-Fi terminal with the new name. If it connects, the probe has the new keys: remove the pending folder. If it fails, keep both sets of keys. A busy UART or a network problem can also prevent a connection. Check <code>sessions</code> and <code>wifi status</code> over USB, then retry. Only discard the pending keys once you have confirmed which pairing works.</li>
 </ol>
 
 <h2 id="import">Use an existing pairing</h2>

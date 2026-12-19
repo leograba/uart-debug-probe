@@ -70,8 +70,8 @@ restores live forwarding. Never run physical mode in CI.
 1. Update the workspace version, refresh Cargo.lock, complete the guide
    and run the checks above. Use the Actions manual rehearsal to test
    the five native runner targets and assemble ten archives without
-   publication. It previews the guide with an RC tag. Stable validation
-   also requires labgrid on the cover and coverage of the supported clients,
+   publication. It tests the guide with an RC tag. Both rehearsal and stable
+   validation require labgrid on the cover and coverage of the supported clients,
    platforms and attachment command.
 2. After review and explicit authorization, a pushed `vX.Y.Z` tag on main
    history runs release.yml. The version must match Cargo.toml. Suffixes
@@ -109,11 +109,18 @@ or notarization service are configured here.
   the board with matching transmit and receive counters. No external
   target, new pairing, flash or firmware 2.0.1 hardware test.
 - [x] Release fixtures test version rejection, unexpected files, checksums,
-  guide gating and generated links. A documentation specialist still
-  needs to update the guide before the first stable tag.
+  guide gating and generated links. The new guide features labgrid on the
+  cover. Its pytest example passed with the simulated TLS probe.
 - [x] Claude Fable 5.2 reviewed the shared core twice and the apps and
   release workflow twice. Corrections include monitor isolation, lease
   locking and stale records, recovery keys, Windows console handling and
   GUI dependencies, split-pane focus, bounded smoke tests, verification
   before attestation and deployment via the default branch. Further
   verification used local builds and tests.
+- [x] First public release review of the new guide, design and packaging
+  by Claude Fable 5.2, one pass. Reproduced ambiguous CLI archive matches
+  and low text selection contrast. The generated guide now uses exact
+  filenames. Added tests of archive references, font hashes, first frame
+  and text selection. Checked both themes under Xvfb. The macOS install
+  creates the destination directory and the app bundle retains notices.
+  Rehearsal on main exercises the full guide check before tagging.

@@ -78,8 +78,8 @@ bench  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi unconfigured  UART0 usb
 <h2 id="paths">Linux and macOS ports</h2>
 <p>The port is a pseudo-terminal behind a stable link in your private tznprobe folder: <code>~/.tznprobe/ports/NAME/uart0</code> and <code>uart1</code>. Only your user can open it.</p>
 <h3 id="dev-links">Optional: ports under <code>/dev</code> on Linux</h3>
-<p>Some tools only list ports under <code>/dev</code>. The Linux command-line archive includes <code>tznprobe-dev-links</code>, a one-time setup for systems that use systemd. Run it as your normal user. It asks for <code>sudo</code> once to register a private folder, <code>/dev/tznprobe/UID</code>, that is recreated at every boot. It installs no service and never touches your keys.</p>
-<pre data-copy><code><span class="p">$ </span>tar -xzf tznprobe-*-linux-x86_64.tar.gz tznprobe-dev-links
+<p>Some tools only list ports under <code>/dev</code>. For ARM64, substitute <code>arm64</code> for <code>x86_64</code> below. The Linux command-line archive includes <code>tznprobe-dev-links</code>, a one-time setup for systems that use systemd. Run it as your normal user. It asks for <code>sudo</code> once to register a private folder, <code>/dev/tznprobe/UID</code>, that is recreated at every boot. It installs no service and never touches your keys.</p>
+<pre data-copy><code><span class="p">$ </span>tar -xzf tznprobe-VERSION-linux-x86_64.tar.gz tznprobe-dev-links
 <span class="p">$ </span>./tznprobe-dev-links</code></pre>
 <p>Later attachments then print a path such as <code>/dev/tznprobe/1000/bench/uart0</code>.</p>
 

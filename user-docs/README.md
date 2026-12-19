@@ -26,8 +26,9 @@ The release build edits the pages, so keep these in place:
 - `</article>` on `index.html`. The build inserts
   `<section id="release-downloads">` before it, which is why the cover's
   pager and footer sit after the article. `assets/site.css` styles it.
-- No version number of the apps and no download list in the source. Link
-  to the releases page when a page needs downloads.
+- Keep the literal `-VERSION-` between the tool and platform in archive
+  names on the installation and serial apps pages. The build substitutes
+  the tag so commands work even when both archives are in the same folder.
 - The cover must name tznprobe and labgrid, and the guide must cover
   pySerial, Miniterm, gensio, Linux, macOS, Windows and `tznprobe attach`.
   A stable release fails without them.

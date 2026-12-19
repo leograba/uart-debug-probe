@@ -84,7 +84,7 @@ A saved log contains everything the target printed, which may include passwords 
 </ul>
 
 <h2 id="via">USB or Wi-Fi</h2>
-<p>With <code>--via auto</code>, the default, a writer uses USB when the probe is plugged into this computer and Wi-Fi otherwise. A monitor uses USB when a local writer is open and Wi-Fi otherwise. <code>--via usb</code> and <code>--via wifi</code> force one link.</p>
+<p>With <code>--via auto</code>, the default, a writer uses USB when the probe is plugged into this computer and Wi-Fi otherwise. A monitor uses USB when a local USB writer is open and Wi-Fi otherwise. <code>--via usb</code> and <code>--via wifi</code> force one link.</p>
 <pre data-copy><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 1 --via wifi</code></pre>
 <p>The link is chosen when the session opens and never changes during it. If the cable is pulled or the network drops, the session ends and nothing is resent. Open it again to continue, on either link. Wi-Fi needs a <a href="wireless.html">paired probe</a>.</p>
 

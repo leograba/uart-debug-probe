@@ -41,7 +41,7 @@
 <p class="lede">Two small native apps talk to the probe: <code>tznprobe</code> for the command line and <code>tznprobe-gui</code> for the desktop. Neither needs Python, a driver for the probe or a background service.</p>
 
 <h2 id="download">Download</h2>
-<p>Each release has one archive per app and platform. On this site, the menu carries a link to the downloads that match the version this guide describes. Every release is also on the <a href="https://github.com/leograba/uart-debug-probe/releases">releases page</a>. The file names contain the version, shown here as <code>VERSION</code>.</p>
+<p>Each release has one archive per app and platform. On this site, the menu carries a link to the downloads that match the version this guide describes. Every release is also on the <a href="https://github.com/leograba/uart-debug-probe/releases">releases page</a>. The table and commands below use <code>VERSION</code>. When reading a source checkout, replace this placeholder with the release tag, including its leading <code>v</code>.</p>
 <div class="table"><table>
   <thead><tr><th>Platform</th><th>Command-line tool</th><th>Desktop app</th></tr></thead>
   <tbody>
@@ -67,27 +67,29 @@ Releases contain the two apps only. Build the probe's firmware from source as de
 <pre data-copy><code><span class="p">&gt; </span>Get-FileHash tznprobe-*.zip -Algorithm SHA256
 <span class="p">&gt; </span>Get-Content SHA256SUMS   <span class="c"># the two values must match</span></code></pre></div>
 <p>The release also carries <code>release.json</code>, which names the tag, the source commit and every archive, and a signed build provenance for each file. With the <a href="https://cli.github.com/">GitHub CLI</a> you can confirm that an archive was built by this repository's release workflow:</p>
-<pre data-copy><code><span class="p">$ </span>gh attestation verify tznprobe-*-linux-x86_64.tar.gz --repo leograba/uart-debug-probe</code></pre>
+<pre data-copy><code><span class="p">$ </span>gh attestation verify tznprobe-VERSION-linux-x86_64.tar.gz --repo leograba/uart-debug-probe</code></pre>
 
 <h2 id="linux">Install on Linux</h2>
+<p>These commands use the x86-64 archives. On ARM64, substitute <code>arm64</code> for <code>x86_64</code>.</p>
 <p>The Linux builds are made on Ubuntu 24.04 and may not start on older distributions. <code>tznprobe</code> uses the system's <code>libudev</code>, which desktop and server installations already have. The desktop app also needs a graphical session.</p>
 <pre data-copy><code><span class="p">$ </span>mkdir -p ~/.local/bin
-<span class="p">$ </span>tar -xzf tznprobe-*-linux-x86_64.tar.gz -C ~/.local/bin tznprobe
-<span class="p">$ </span>tar -xzf tznprobe-gui-*-linux-x86_64.tar.gz -C ~/.local/bin tznprobe-gui
+<span class="p">$ </span>tar -xzf tznprobe-VERSION-linux-x86_64.tar.gz -C ~/.local/bin tznprobe
+<span class="p">$ </span>tar -xzf tznprobe-gui-VERSION-linux-x86_64.tar.gz -C ~/.local/bin tznprobe-gui
 <span class="p">$ </span>tznprobe --version</code></pre>
 <p>If the last command is not found, add <code>~/.local/bin</code> to your <code>PATH</code> and open a new terminal. Serial ports on Ubuntu belong to the <code>dialout</code> group: run <code>sudo usermod -aG dialout "$USER"</code>, then log out and back in.</p>
 
 <h2 id="macos">Install on macOS</h2>
-<pre data-copy><code><span class="p">$ </span>unzip tznprobe-*-macos-arm64.zip -d tznprobe
+<pre data-copy><code><span class="p">$ </span>unzip tznprobe-VERSION-macos-arm64.zip -d tznprobe
+<span class="p">$ </span>sudo mkdir -p /usr/local/bin
 <span class="p">$ </span>sudo cp tznprobe/tznprobe /usr/local/bin/
-<span class="p">$ </span>unzip tznprobe-gui-*-macos-arm64.zip -d tznprobe-gui
+<span class="p">$ </span>unzip tznprobe-gui-VERSION-macos-arm64.zip -d tznprobe-gui
 <span class="p">$ </span>cp -R tznprobe-gui/tznprobe.app /Applications/
 <span class="p">$ </span>tznprobe --version</code></pre>
 <p>Use the <code>x86_64</code> archives on an Intel Mac. The builds carry an ad hoc signature and are not notarized by Apple, so macOS asks you to confirm the first time you open each one. Verify the checksum first, then approve that one program under <b>System Settings › Privacy &amp; Security</b>. Leave Gatekeeper itself on.</p>
 
 <h2 id="windows">Install on Windows</h2>
-<pre data-copy><code><span class="p">&gt; </span>Expand-Archive tznprobe-*-windows-x86_64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\tznprobe"
-<span class="p">&gt; </span>Expand-Archive tznprobe-gui-*-windows-x86_64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\tznprobe" -Force
+<pre data-copy><code><span class="p">&gt; </span>Expand-Archive tznprobe-VERSION-windows-x86_64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\tznprobe"
+<span class="p">&gt; </span>Expand-Archive tznprobe-gui-VERSION-windows-x86_64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\tznprobe" -Force
 <span class="p">&gt; </span>&amp; "$env:LOCALAPPDATA\Programs\tznprobe\tznprobe.exe" --version</code></pre>
 <p>To type <code>tznprobe</code> from any folder, add that folder to your user <code>Path</code> under <b>Settings › System › About › Advanced system settings › Environment Variables</b>. The programs are not code-signed, so Windows may ask before the first start. Verify the checksum first, then allow that one file. Leave SmartScreen itself on.</p>
 <p>The terminal, the tunnel and the probe's own USB serial ports need no extra driver. Only <a href="serial-apps.html#windows">virtual serial ports on Windows</a> do.</p>
@@ -117,7 +119,7 @@ A saved profile is never changed afterwards, and pairing saves its own. If you w
     <tr><td><code>tznprobe attach</code>, <code>detach</code></td><td>Create and remove a <a href="serial-apps.html">virtual serial port</a>.</td></tr>
   </tbody>
 </table></div>
-<p>Every command accepts <code>--probe</code>, <code>--uart 0</code> or <code>1</code>, <code>--via auto</code>, <code>usb</code> or <code>wifi</code>, <code>--baud</code> and <code>--format</code>. Add <code>--json</code> for output a script can parse and <code>--verbose</code> to see which link was chosen. A failed command exits with status 1 and a usage error with status 2.</p>
+<p>Every command accepts <code>--probe</code>, <code>--uart 0</code> or <code>1</code>, <code>--via auto</code>, <code>usb</code> or <code>wifi</code>, <code>--baud</code> and <code>--format</code>. Except for <code>terminal</code>, add <code>--json</code> for output a script can parse and <code>--verbose</code> to see which link was chosen. A failed command exits with status 1 and a usage error with status 2.</p>
 
 <h2 id="tested">What has been tested</h2>
 <p>The apps were exercised on Linux x86-64 with a real probe, over USB and Wi-Fi. The Linux ARM64, macOS and Windows builds come from the same source and the same release workflow, but they have not yet been tried on those systems with a probe. Please report what you find.</p>

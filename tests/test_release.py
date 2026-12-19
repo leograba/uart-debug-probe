@@ -1,6 +1,8 @@
 """No network, tag creation or uploads. Use disposable asset fixtures."""
 
+import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -20,6 +22,11 @@ def test_release_tag():
 
 
 def test_font_licenses_ship():
+    fonts = Path("crates/tznprobe-gui/fonts")
+    sources = (fonts / "README.md").read_text().splitlines()
+    for font in fonts.glob("*.ttf"):
+        row = next(line for line in sources if font.name in line)
+        assert hashlib.sha256(font.read_bytes()).hexdigest() in row
     text = "\n".join(release.font_notices())
     for words in ("The Inter Project Authors", "The Roboto Mono Project Authors"):
         assert words in text
@@ -62,14 +69,14 @@ def test_site(tmp_path, monkeypatch):
     cover.write_text(old.replace("labgrid", "fixture").replace("Labgrid", "fixture"))
     with pytest.raises(ValueError):
         release.guide(tag, site, "test/repo")
-    cover.write_text(
-        old.replace(
-            "</article>",
-            "<p>labgrid tznprobe attach pySerial Miniterm gensio Linux macOS Windows</p></article>",
-        )
-    )
+    cover.write_text(old)
     release.guide(tag, site, "test/repo")
     page = (site / "index.html").read_text()
     assert all(f"/releases/download/{tag}/{name}" in page for name in assets)
+    for name in ("install", "serial-apps"):
+        commands = (site / f"{name}.html").read_text()
+        archives = re.findall(r"tznprobe-[\w.*-]+-[\w]+(?:\.tar\.gz|\.zip)", commands)
+        assert archives
+        assert all(archive in assets for archive in archives)
     assert not (site / "tools").exists()
     assert not (site / "README.md").exists()

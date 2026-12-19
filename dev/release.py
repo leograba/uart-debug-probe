@@ -103,6 +103,9 @@ def package(tag, platform):
                 app = root / "tznprobe.app" / "Contents"
                 dst = app / "MacOS"
                 dst.mkdir(parents=True)
+                # Keep the notices when the user copies just the app to Applications.
+                (app / "Resources").mkdir()
+                (app / "Resources/THIRD-PARTY.txt").write_text(text, encoding="utf-8")
                 (app / "Info.plist").write_bytes(
                     plistlib.dumps(
                         dict(
@@ -217,6 +220,10 @@ def guide(tag, site, repo, strict=True):
     )
     for page in root.glob("*.html"):
         body = page.read_text()
+        if page.name in ("install.html", "serial-apps.html"):
+            body = body.replace("-VERSION-", f"-{tag}-").replace(
+                "<code>VERSION</code>", f"<code>{tag}</code>"
+            )
         if '<p class="meta">' not in body:
             raise ValueError(f"missing version slot: {page}")
         body = body.replace(
