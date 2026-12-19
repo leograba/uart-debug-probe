@@ -7,6 +7,7 @@ int bridge_init(void);
 void bridge_line_changed(const struct device *cdc, bool control);
 void bridge_disconnect(void);
 bool probe_configured(void);
+bool probe_usb_seen(void);
 
 #define LINK_COUNT 2
 
@@ -40,3 +41,6 @@ uint32_t bridge_control(unsigned int index, uint8_t command, uint32_t value);
 
 bool bridge_storage_begin(void);
 void bridge_storage_end(void);
+
+void radio_wake_start(void);
+uint32_t radio_notifications(void);

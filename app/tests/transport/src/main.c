@@ -1,5 +1,6 @@
 #include <zephyr/ztest.h>
 #include "transport.h"
+#include "radio_health.h"
 
 static struct transport a, b;
 static uint8_t payload[QUEUE_BYTES];
@@ -180,4 +181,38 @@ ZTEST(transport, test_denied_usb_open_cannot_lock_out_next_writer)
 	zassert_true(transport_dtr(&a, true));
 	zassert_false(a.usb_denied);
 	zassert_false(transport_claim(&a));
+}
+
+ZTEST(transport, test_controller_recovery_excludes_usb_and_requires_consecutive_failures)
+{
+	struct radio_health h = {0};
+
+	for (int i = 0; i < 10; i++) {
+		zassert_false(radio_sample(&h, false, false));
+	}
+	zassert_equal(h.failures, FAILED_CHECKS);
+	zassert_false(radio_sample(&h, true, true));
+	zassert_false(radio_sample(&h, false, true));
+	zassert_false(radio_sample(&h, false, true));
+	zassert_false(radio_sample(&h, true, true));
+	zassert_equal(h.failures, 0);
+	zassert_false(radio_sample(&h, false, true));
+	zassert_false(radio_sample(&h, false, true));
+	zassert_true(radio_sample(&h, false, true));
+	zassert_true(h.recovery_used);
+}
+
+ZTEST(transport, test_controller_restart_budget_survives_reset_and_rearms_after_health)
+{
+	struct radio_health h = {.recovery_used = true};
+
+	for (int i = 0; i < 300; i++) {
+		zassert_false(radio_sample(&h, false, true));
+	}
+	for (int i = 0; i < HEALTHY_CHECKS - 1; i++) {
+		zassert_false(radio_sample(&h, true, true));
+	}
+	zassert_true(h.recovery_used);
+	zassert_false(radio_sample(&h, true, true));
+	zassert_false(h.recovery_used);
 }

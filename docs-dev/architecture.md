@@ -107,8 +107,13 @@ The USB command `wifi led-on` enables additional status pulses until
 reboot. The [Wi-Fi guide](../user-docs/wireless.html#led) describes them.
 External diagnostics always override the network light.
 
-GP24 alternates between SPI data and a radio wake signal.
-The overlay sets a 5 MHz SPI ceiling on this bus. This build selects
+GP24 alternates between PIO SPI data and the active-low radio wake signal.
+Zephyr masks its edge interrupt during transfers. The probe samples GP24
+only in GPIO mode every 100 ms. Two low samples in a row prompt another
+notification to the WHD worker. No SPI transaction happens in the timer
+callback. The `wakes` field counts extra notifications, which may also
+occur during normal traffic. Recheck the polarity, pin sharing and WHD
+internals on every upgrade. This build selects
 WHD's worldwide XX country setting. Check the appropriate radio
 configuration for the intended deployment.
 
