@@ -199,7 +199,7 @@ impl Tab {
     }
     pub fn draw(&mut self, ui: &mut egui::Ui, eol: &str, interactive: bool) {
         ui.horizontal_wrapped(|ui| {
-            ui.strong(&self.title);
+            ui.label(theme::strong(&self.title).color(ui.visuals().strong_text_color()));
             if self.input.is_some() {
                 if ui.button("Disconnect").clicked() {
                     self.disconnect()

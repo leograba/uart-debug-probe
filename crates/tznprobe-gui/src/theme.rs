@@ -103,7 +103,50 @@ pub const TERMINAL_BG: C = hex(0x191919);
 pub const TERMINAL_FG: C = hex(0xf2f2f2);
 pub const TERMINAL_CURSOR: C = hex(0x4dacff);
 
+/// Inter for the interface, its semi-bold cut for emphasis, Roboto Mono for
+/// serial data. egui has no font weights, so emphasis is a family of its own.
+/// The bundled egui fonts stay as fallback for symbols these files lack.
+fn fonts() -> egui::FontDefinitions {
+    let mut fonts = egui::FontDefinitions::default();
+    let fallback = fonts.families[&FontFamily::Proportional].clone();
+    for (name, bytes) in [
+        ("Inter", &include_bytes!("../fonts/Inter-Regular.ttf")[..]),
+        (
+            "Inter SemiBold",
+            &include_bytes!("../fonts/Inter-SemiBold.ttf")[..],
+        ),
+        (
+            "Roboto Mono",
+            &include_bytes!("../fonts/RobotoMono-Regular.ttf")[..],
+        ),
+    ] {
+        fonts
+            .font_data
+            .insert(name.to_owned(), egui::FontData::from_static(bytes).into());
+    }
+    let first = |fonts: &mut egui::FontDefinitions, family, name: &str| {
+        fonts
+            .families
+            .entry(family)
+            .or_default()
+            .insert(0, name.to_owned())
+    };
+    first(&mut fonts, FontFamily::Proportional, "Inter");
+    first(&mut fonts, FontFamily::Monospace, "Roboto Mono");
+    fonts.families.insert(strong_family(), fallback);
+    first(&mut fonts, strong_family(), "Inter SemiBold");
+    fonts
+}
+fn strong_family() -> FontFamily {
+    FontFamily::Name("strong".into())
+}
+/// Emphasized text: titles, main actions, section labels.
+pub fn strong(text: impl Into<String>) -> RichText {
+    RichText::new(text).family(strong_family())
+}
+
 pub fn apply(ctx: &egui::Context) {
+    ctx.set_fonts(fonts());
     for theme in [Theme::Light, Theme::Dark] {
         let t = tokens(theme == Theme::Dark);
         ctx.style_mut_of(theme, |style| {
@@ -117,7 +160,7 @@ pub fn apply(ctx: &egui::Context) {
                 (TextStyle::Body, 14., FontFamily::Proportional),
                 (TextStyle::Button, 14., FontFamily::Proportional),
                 (TextStyle::Small, 12., FontFamily::Proportional),
-                (TextStyle::Heading, 20., FontFamily::Proportional),
+                (TextStyle::Heading, 20., strong_family()),
                 (TextStyle::Monospace, 14., FontFamily::Monospace),
             ] {
                 style.text_styles.insert(name, FontId::new(size, family));
@@ -171,12 +214,7 @@ pub fn apply(ctx: &egui::Context) {
 
 /// Section title in a side panel: sentence case, secondary text.
 pub fn section(ui: &mut Ui, title: &str) {
-    ui.label(
-        RichText::new(title)
-            .size(12.)
-            .strong()
-            .color(of(ui).text_secondary),
-    );
+    ui.label(strong(title).size(12.).color(of(ui).text_secondary));
 }
 
 fn filled(ui: &mut Ui, label: &str, enabled: bool, width: Option<f32>, danger: bool) -> Response {
@@ -200,7 +238,7 @@ fn filled(ui: &mut Ui, label: &str, enabled: bool, width: Option<f32>, danger: b
         // Disabled actions are flat gray, never a faded brand color.
         w.noninteractive.weak_bg_fill = t.disabled;
         w.noninteractive.bg_stroke = Stroke::NONE;
-        let text = RichText::new(label).strong();
+        let text = strong(label).color(fg);
         let text = if enabled {
             text
         } else {
@@ -315,6 +353,21 @@ pub fn logo(ui: &mut Ui, size: f32) {
             vec![pt(0.20, y), pt(0.35, y), pt(0.65, 1. - y), pt(0.80, 1. - y)],
             stroke(size * 0.075, C::WHITE),
         ));
+    }
+}
+
+#[test]
+fn bundled_fonts_lead_their_families() {
+    let fonts = fonts();
+    for (family, name) in [
+        (FontFamily::Proportional, "Inter"),
+        (strong_family(), "Inter SemiBold"),
+        (FontFamily::Monospace, "Roboto Mono"),
+    ] {
+        let list = &fonts.families[&family];
+        assert_eq!(list[0], name);
+        assert!(list.len() > 1, "{name} needs a fallback for symbols");
+        assert!(fonts.font_data.contains_key(name));
     }
 }
 

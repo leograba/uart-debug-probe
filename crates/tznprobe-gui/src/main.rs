@@ -171,7 +171,7 @@ impl App {
         ui.add_space(10.);
         ui.horizontal(|ui| {
             theme::logo(ui, 28.);
-            ui.heading(RichText::new("tznprobe").strong());
+            ui.heading("tznprobe");
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .button(if ui.visuals().dark_mode {
@@ -458,7 +458,7 @@ impl eframe::App for App {
                     ui.add_space(ui.available_height() * 0.29);
                     theme::logo(ui, 64.);
                     ui.add_space(12.);
-                    ui.heading(RichText::new("Serial workspace").size(24.).strong());
+                    ui.heading(theme::strong("Serial workspace").size(24.));
                     if let Ok(o) = self.options() {
                         ui.label(format!(
                             "{}    ·    {:?}    ·    {} baud    ·    {}",

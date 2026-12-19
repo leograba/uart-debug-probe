@@ -19,6 +19,13 @@ def test_release_tag():
     assert not release.validate(f"v{release.VERSION}-rc.1")
 
 
+def test_font_licenses_ship():
+    text = "\n".join(release.font_notices())
+    for words in ("The Inter Project Authors", "The Roboto Mono Project Authors"):
+        assert words in text
+    assert text.count("SIL OPEN FONT LICENSE Version 1.1") == 2
+
+
 def test_release_set(tmp_path, monkeypatch):
     monkeypatch.setattr(release, "DIST", tmp_path)
     monkeypatch.setenv("GITHUB_SHA", "ab" * 20)

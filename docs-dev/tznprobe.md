@@ -24,7 +24,10 @@ pairing frame and wire protocol stay unchanged.
 - `tznprobe-cli` and `tznprobe-gui` call the same core. The desktop uses
   egui, vt100 and bounded queues. Its colors, sizes and control states
   come from the design tokens in `tznprobe-gui/src/theme.rs`, shared
-  with the user guide. Style new widgets through that module. Neither executable needs Python or a
+  with the user guide. Style new widgets through that module. It embeds
+  Inter and Roboto Mono from `tznprobe-gui/fonts/`, the one place where
+  the repository keeps binary files; their sources, checksums and
+  licenses are listed there. Neither executable needs Python or a
   permanently running system service. `./probe` remains the Linux firmware
   and bench harness.
 

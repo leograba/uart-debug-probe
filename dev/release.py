@@ -36,6 +36,20 @@ def filename(tag, tool, platform):
     return f"{tool}-{tag}-{platform}.{ext}"
 
 
+def font_notices():
+    """The desktop app embeds these fonts, which cargo metadata cannot see."""
+    fonts = Path(__file__).resolve().parent.parent / "crates/tznprobe-gui/fonts"
+    licenses = {f.name.split("-")[0] for f in fonts.glob("*-LICENSE.txt")}
+    families = {f.name.split("-")[0] for f in fonts.glob("*.ttf")}
+    if not families or families != licenses:
+        raise ValueError("every embedded font family needs its license file")
+    return [
+        f"{name} fonts, embedded in tznprobe-gui\n\n"
+        + (fonts / f"{name}-LICENSE.txt").read_text(encoding="utf-8")
+        for name in sorted(families)
+    ]
+
+
 def notices(target):
     command = [
         "cargo",
@@ -69,7 +83,7 @@ def notices(target):
                 if content not in seen:
                     result.append(content)
                     seen.add(content)
-    return "\n\n".join(result)
+    return "\n\n".join(result + font_notices())
 
 
 def package(tag, platform):
