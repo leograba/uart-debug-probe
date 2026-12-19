@@ -35,16 +35,16 @@ def test_reject_unsupported_profile(ssid, key):
 def test_private_keys_cannot_overwrite(tmp_path):
     folder = tmp_path / "private"
     keys = [os.urandom(32) for _ in range(4)]
-    radio.save_keys(folder, keys)
+    radio.activate_keys(radio.stage_keys(folder, keys))
     for n, k in enumerate(keys):
         p = radio.key_path(folder, n % 2, n >= 2)
         assert p.read_bytes() == k
         assert p.stat().st_mode & 0o077 == 0
     with pytest.raises(FileExistsError):
-        radio.save_keys(folder, keys)
+        radio.activate_keys(radio.stage_keys(folder, keys))
     folder.chmod(0o755)
     with pytest.raises(RuntimeError):
-        radio.save_keys(folder, keys)
+        radio.activate_keys(radio.stage_keys(folder, keys))
 
 
 def test_tls_records_and_key_separation():
@@ -73,7 +73,7 @@ def test_tls_records_and_key_separation():
                 client, writer = await asyncio.open_connection(
                     "127.0.0.1", local.sockets[0].getsockname()[1]
                 )
-                data = bytes(range(256)) * 128
+                data = b"\xff" + bytes(range(256)) * 128
                 writer.write(data)
                 assert await asyncio.wait_for(client.readexactly(len(data)), 4) == data
                 writer.close()
@@ -102,6 +102,33 @@ def test_browser_never_opens_uart_without_session(monkeypatch):
     monkeypatch.setattr(terminal.serial, "serial_for_url", connect)
     socket = AsyncMock()
     socket.recv.return_value = "unexpected"
-    asyncio.run(terminal.stream(socket, None, "unused", "expected"))
+    asyncio.run(terminal.stream(socket, None, "expected"))
     socket.close.assert_awaited_once()
     connect.assert_not_called()
+
+
+@pytest.mark.parametrize("ready", [False, True])
+def test_failed_provisioning_never_activates_keys(tmp_path, ready, monkeypatch):
+    responses = ([None] if ready else []) + [RuntimeError("secret frame")]
+    monkeypatch.setattr(radio.hw, "receive", Mock(side_effect=responses))
+    console = Mock()
+    console.write.return_value = 3
+    with pytest.raises(RuntimeError) as error:
+        radio.provision(console, tmp_path, [os.urandom(32) for _ in range(4)], b"abc")
+    assert not list(tmp_path.glob("*.key"))
+    assert len(list(tmp_path.glob("*.key.new"))) == (4 if ready else 0)
+    if ready:
+        assert "secret frame" not in str(error.value)
+
+
+def test_plain_request_never_dials_device(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    connect = AsyncMock()
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    reader = AsyncMock()
+    reader.read.return_value = b"G"
+    writer = Mock()
+    asyncio.run(radio.relay(reader, writer, "unused", 0, None))
+    connect.assert_not_called()
+    writer.close.assert_called_once()

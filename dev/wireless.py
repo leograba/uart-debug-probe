@@ -86,16 +86,58 @@ def key_path(folder, uart, monitor):
     return folder / f"{'monitor' if monitor else 'uart'}{uart}.key"
 
 
-def save_keys(folder, keys):
+def stage_keys(folder, keys):
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     hw.require(
         not folder.is_symlink() and folder.stat().st_mode & 0o077 == 0,
         "Key directory must be private (chmod 700)",
     )
-    for i, key in enumerate(keys):
-        path = key_path(folder, i % 2, i >= 2)
-        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
-            f.write(key)
+    staged = {}
+    try:
+        for i, key in enumerate(keys):
+            path = key_path(folder, i % 2, i >= 2)
+            pending = path.with_suffix(".key.new")
+            with os.fdopen(
+                os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
+            ) as f:
+                staged[pending] = path
+                f.write(key)
+                f.flush()
+                os.fsync(f.fileno())
+    except BaseException:
+        for pending in staged:
+            pending.unlink(missing_ok=True)
+        raise
+    return staged
+
+
+def activate_keys(staged):
+    for pending, path in staged.items():
+        # Never replace an existing key, even if it appeared while pairing.
+        os.link(pending, path)
+        pending.unlink()
+
+
+def provision(console, folder, keys, message):
+    staged = stage_keys(folder, keys)
+    try:
+        console.write(b"pair\r")
+        hw.receive(console, ["pair ready v1"])
+    except BaseException:
+        for pending in staged:
+            pending.unlink(missing_ok=True)
+        raise
+    # The device might have committed even if the response was lost.
+    # Don't expose the secret frame in exceptions or use unconfirmed keys.
+    try:
+        hw.require(console.write(message) == len(message), "Short USB write")
+        hw.receive(console, ["pair result=0"], timeout=5)
+    except (OSError, RuntimeError, KeyboardInterrupt):
+        raise RuntimeError(
+            f"Pairing unconfirmed. Retained private *.key.new files in {folder}. "
+            "Check the console and retry with a new --keys directory."
+        ) from None
+    activate_keys(staged)
 
 
 def pair(args):
@@ -123,17 +165,7 @@ def pair(args):
             not any(key_path(args.keys, i % 2, i >= 2).exists() for i in range(4)),
             "Keys already exist. Use --keys with a new private directory for re-pairing",
         )
-        save_keys(args.keys, keys)
-        console.write(b"pair\r")
-        hw.receive(console, ["pair ready v1"])
-        # Never echo the secret frame into an exception, even on a truncated response.
-        try:
-            hw.require(console.write(message) == len(message), "Short USB write")
-            hw.receive(console, ["pair result=0"], timeout=5)
-        except (OSError, RuntimeError):
-            raise RuntimeError(
-                "Pairing was not confirmed. Check console and retry with new keys"
-            ) from None
+        provision(console, args.keys, keys, message)
         print("Pairing saved. Rebooting the probe.", flush=True)
         console.write(b"reboot\r")
         start = time.monotonic()
@@ -187,9 +219,15 @@ async def relay(reader, writer, host, port, tls):
     remote = None
     tasks = []
     try:
+        # Only a Telnet negotiation may start a local session. Reject e.g.
+        # browser HTTP requests before even opening a TLS connection.
+        first = await asyncio.wait_for(reader.read(1), 3)
+        if first != b"\xff":
+            return
         peer, remote = await asyncio.wait_for(
             asyncio.open_connection(host, port, ssl=tls, ssl_handshake_timeout=6), 10
         )
+        remote.write(first)
         tasks = [asyncio.create_task(copy(reader, remote)), asyncio.create_task(copy(peer, writer))]
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
@@ -207,7 +245,7 @@ async def relay(reader, writer, host, port, tls):
                 await asyncio.wait_for(remote.wait_closed(), 2)
 
 
-async def tunnel(args, local):
+async def tunnel(args, local, *, once=False):
     path = key_path(args.keys, args.uart, args.monitor)
     hw.require(
         path.is_file() and not path.is_symlink() and path.stat().st_mode & 0o077 == 0,
@@ -215,22 +253,30 @@ async def tunnel(args, local):
     )
     tls = context(path.read_bytes())
     port = (4100 if args.monitor else 4000) + args.uart
-    return await asyncio.start_server(
-        lambda r, w: relay(r, w, args.host, port, tls), "127.0.0.1", local
-    )
+
+    async def accept(reader, writer):
+        if once:
+            if not server.is_serving():
+                writer.close()
+                return
+            server.close()
+        await relay(reader, writer, args.host, port, tls)
+
+    server = await asyncio.start_server(accept, "127.0.0.1", local, start_serving=False)
+    await server.start_serving()
+    return server
 
 
 async def run(args):
-    browser = args.cmd == "terminal"
-    async with await tunnel(args, 0 if browser else args.local) as server:
-        url = f"rfc2217://127.0.0.1:{server.sockets[0].getsockname()[1]}"
-        if browser:
-            import terminal
+    if args.cmd == "terminal":
+        import terminal
 
-            await terminal.run(args, url)
-        else:
-            print(f"Connect your RFC 2217 client to {url}", flush=True)
-            await server.serve_forever()
+        await terminal.run(args)
+        return
+    async with await tunnel(args, args.local) as server:
+        url = f"rfc2217://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        print(f"Connect your RFC 2217 client to {url}", flush=True)
+        await server.serve_forever()
 
 
 def dispatch(args):

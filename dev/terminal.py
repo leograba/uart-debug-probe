@@ -8,6 +8,7 @@ from http import HTTPStatus
 from pathlib import Path
 
 import serial
+import wireless
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
@@ -64,7 +65,7 @@ async def keyboard(ws, uart, monitor):
         await asyncio.wait_for(asyncio.to_thread(uart.write, data), 5)
 
 
-async def stream(ws, args, url, token):
+async def stream(ws, args, token):
     uart = None
     tasks = []
     try:
@@ -72,7 +73,15 @@ async def stream(ws, args, url, token):
         if not isinstance(proof, str) or not secrets.compare_digest(proof.encode(), token.encode()):
             await ws.close(1008, "Invalid session")
             return
-        uart = await asyncio.to_thread(serial.serial_for_url, url, baudrate=args.baud, timeout=0.1)
+        # Open a single-use loopback endpoint only after browser authentication.
+        server = await wireless.tunnel(args, 0, once=True)
+        try:
+            url = f"rfc2217://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+            uart = await asyncio.to_thread(
+                serial.serial_for_url, url, baudrate=args.baud, timeout=0.1
+            )
+        finally:
+            server.close()
         await ws.send(json.dumps({"uart": args.uart, "baud": args.baud, "monitor": args.monitor}))
         tasks = [
             asyncio.create_task(display(ws, uart)),
@@ -93,10 +102,10 @@ async def stream(ws, args, url, token):
             await asyncio.to_thread(uart.close)
 
 
-async def run(args, url):
+async def run(args):
     token = secrets.token_urlsafe(32)
     async with serve(
-        lambda ws: stream(ws, args, url, token),
+        lambda ws: stream(ws, args, token),
         "127.0.0.1",
         args.local,
         process_request=http,

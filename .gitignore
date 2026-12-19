@@ -25,3 +25,4 @@ out/
 
 # Wireless endpoint secrets in custom pairing directories
 *.key
+*.key.new
