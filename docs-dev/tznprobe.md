@@ -44,7 +44,7 @@ On Ubuntu 24.04 install a Rust toolchain matching
 in the [README](../README.md) and these additional build and test tools.
 
 ```sh
-sudo apt-get install libudev-dev libxkbcommon-dev libgl1-mesa-dri pkg-config perl xvfb xauth gensio-bin picocom tio minicom
+sudo apt-get install libudev-dev libxkbcommon-dev libxkbcommon-x11-0 libgl1-mesa-dri libglx-mesa0 libegl1 pkg-config perl xvfb xauth gensio-bin picocom tio minicom
 ./probe setup
 ./probe check
 cargo fmt --all --check
@@ -118,7 +118,8 @@ or notarization service are configured here.
   before attestation and deployment via the default branch. Further
   verification used local builds and tests.
 - [x] First public release review of the new guide, design and packaging
-  by Claude Fable 5.2, one pass. Reproduced ambiguous CLI archive matches
+  by Claude Fable 5.2, two passes. The second reviewed the native Windows
+  Perl selection after Git Bash failed to configure OpenSSL. Reproduced ambiguous CLI archive matches
   and low text selection contrast. The generated guide now uses exact
   filenames. Added tests of archive references, font hashes, first frame
   and text selection. Checked both themes under Xvfb. The macOS install

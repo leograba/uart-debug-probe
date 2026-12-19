@@ -71,7 +71,7 @@ Releases contain the two apps only. Build the probe's firmware from source as de
 
 <h2 id="linux">Install on Linux</h2>
 <p>These commands use the x86-64 archives. On ARM64, substitute <code>arm64</code> for <code>x86_64</code>.</p>
-<p>The Linux builds are made on Ubuntu 24.04 and may not start on older distributions. <code>tznprobe</code> uses the system's <code>libudev</code>, which desktop and server installations already have. The desktop app also needs a graphical session.</p>
+<p>The Linux builds are made on Ubuntu 24.04 and may not start on older distributions. <code>tznprobe</code> uses the system's <code>libudev</code>, which desktop and server installations already have. The desktop app also needs a graphical session. For X11 or XWayland on Ubuntu, install <code>libxkbcommon-x11-0</code> if the app reports a missing <code>libxkbcommon-x11.so</code>.</p>
 <pre data-copy><code><span class="p">$ </span>mkdir -p ~/.local/bin
 <span class="p">$ </span>tar -xzf tznprobe-VERSION-linux-x86_64.tar.gz -C ~/.local/bin tznprobe
 <span class="p">$ </span>tar -xzf tznprobe-gui-VERSION-linux-x86_64.tar.gz -C ~/.local/bin tznprobe-gui

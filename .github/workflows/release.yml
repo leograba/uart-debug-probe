@@ -66,10 +66,23 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libudev-dev libxkbcommon-dev libgl1-mesa-dri xvfb xauth
-      - if: runner.os == 'Windows'
-        run: echo 'RUSTFLAGS=-C target-feature=+crt-static' >> "$GITHUB_ENV"
+          sudo apt-get install -y libudev-dev libxkbcommon-dev libxkbcommon-x11-0 libgl1-mesa-dri libglx-mesa0 libegl1 xvfb xauth
+      - name: Select native Perl for the Windows OpenSSL build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # Git Bash puts its own incomplete MSYS Perl ahead of native Perl.
+          $perl = (Get-Command perl.exe -CommandType Application).Source
+          & $perl -MIPC::Cmd -e 'print "$^X $^O\n"; die unless $^O eq "MSWin32"'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "OPENSSL_SRC_PERL=$perl" >> $env:GITHUB_ENV
+          "PERL=$perl" >> $env:GITHUB_ENV
+          "RUSTFLAGS=-C target-feature=+crt-static" >> $env:GITHUB_ENV
       - run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            perl_path=$(cygpath -u "$OPENSSL_SRC_PERL")
+            export PATH="${perl_path%/*}:$PATH"
+          fi
           rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt,clippy
           rustup override set "$RUST_VERSION"
           cargo fmt --all --check
