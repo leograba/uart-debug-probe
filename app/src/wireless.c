@@ -6,6 +6,7 @@
 #include <zephyr/net/wifi_mgmt.h>
 #include <zephyr/shell/shell.h>
 #include "probe.h"
+#include "indicator.h"
 #include "server.h"
 
 /* Only this worker touches sockets and credentials. The USB shell stays
@@ -25,6 +26,28 @@ static const char *const names[] = {"starting", "unpaired", "disabled", "joining
 static struct profile station;
 static atomic_t enabled = ATOMIC_INIT(1), reconnect, erased;
 static enum state state;
+static atomic_t show_led;
+
+static void update_indicator(void)
+{
+	unsigned int key = irq_lock();
+	enum radio_light light = RADIO_DARK;
+	if (atomic_get(&show_led)) {
+		if (state == ONLINE) {
+			bool busy = false;
+			for (int i = 0; i < LINK_COUNT; i++) {
+				busy |= bridge_owned(i, false) || bridge_owned(i, true);
+			}
+			light = busy ? RADIO_BUSY : RADIO_IDLE;
+		} else if (state == DHCP || state == JOINING) {
+			light = RADIO_JOIN;
+		} else if (state == RETRY) {
+			light = RADIO_RETRY;
+		}
+	}
+	indicator_network(light);
+	irq_unlock(key);
+}
 static int last_error;
 static struct net_in_addr ip;
 
@@ -32,6 +55,7 @@ static void publish(enum state next, int error, const struct net_in_addr *addr)
 {
 	unsigned int key = irq_lock();
 	state = next;
+	update_indicator();
 	last_error = error;
 	ip = addr ? *addr : (struct net_in_addr){0};
 	irq_unlock(key);
@@ -75,6 +99,9 @@ static int serve(struct net_if *iface)
 					break;
 				}
 				server_step();
+				if (atomic_get(&show_led)) {
+					update_indicator();
+				}
 				k_sleep(K_MSEC(2));
 			}
 			server_close();
@@ -145,6 +172,12 @@ static int wifi_cmd(const struct shell *sh, size_t argc, char **argv)
 	struct net_in_addr addr = ip;
 	int error = last_error;
 	irq_unlock(key);
+	if (!strcmp(cmd, "led-on") || !strcmp(cmd, "led-off")) {
+		atomic_set(&show_led, !strcmp(cmd, "led-on"));
+		update_indicator();
+		shell_print(sh, "Wi-Fi LED %s", atomic_get(&show_led) ? "on" : "off");
+		return 0;
+	}
 	if (!strcmp(cmd, "status")) {
 		char text[NET_IPV4_ADDR_LEN];
 		shell_print(sh, "wifi=%s ip=%s host=%s.local rc=%d", names[now],
@@ -182,8 +215,9 @@ static int wifi_cmd(const struct shell *sh, size_t argc, char **argv)
 	shell_print(sh, "wifi %s requested", cmd);
 	return 0;
 }
-SHELL_CMD_ARG_REGISTER(wifi, NULL, "status | enable | disable | reconnect | forget", wifi_cmd, 1,
-		       1);
+SHELL_CMD_ARG_REGISTER(wifi, NULL,
+		       "status | enable | disable | reconnect | forget | led-on | led-off",
+		       wifi_cmd, 1, 1);
 
 static int sessions(const struct shell *sh, size_t argc, char **argv)
 {

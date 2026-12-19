@@ -8,7 +8,21 @@ static const uint16_t durations_ms[] = {
 	120, 120, 120, 120, 120, 120, 350, 300, 350, 300, 350, 300 + 600,
 };
 static K_SEM_DEFINE(changed, 0, 1);
-static atomic_t enabled;
+static atomic_t enabled, network_light;
+
+static const uint16_t radio_timings[][4] = {
+	[RADIO_JOIN] = {400, 600},
+	[RADIO_RETRY] = {100, 150, 100, 1650},
+	[RADIO_IDLE] = {75, 4925},
+	[RADIO_BUSY] = {75, 925},
+};
+
+void indicator_network(enum radio_light light)
+{
+	if (atomic_set(&network_light, light) != light && !atomic_get(&enabled)) {
+		k_sem_give(&changed);
+	}
+}
 static struct indicator_status state = {.result = -EAGAIN};
 
 void indicator_enable(bool active)
@@ -57,19 +71,25 @@ static void blink(void *a, void *b, void *c)
 			k_sleep(K_SECONDS(1));
 			retry = false;
 		}
-		while (!atomic_get(&enabled)) {
-			k_sem_take(&changed, K_FOREVER);
-		}
-		/* A coalesced off/on must restart at the first short flash. */
+		/* Clear stale wakeups before sampling the latest requests. A
+		 * transition during the GPIO write interrupts the ensuing wait. */
 		k_sem_take(&changed, K_NO_WAIT);
-		for (size_t phase = 0; atomic_get(&enabled);
-		     phase = (phase + 1) % ARRAY_SIZE(durations_ms)) {
+		enum radio_light radio = atomic_get(&network_light);
+		bool diagnostic = atomic_get(&enabled);
+		if (!diagnostic && !radio) {
+			k_sem_take(&changed, K_FOREVER);
+			continue;
+		}
+		const uint16_t *timings = diagnostic ? durations_ms : radio_timings[radio];
+		size_t count =
+			diagnostic ? ARRAY_SIZE(durations_ms) : (radio == RADIO_RETRY ? 4 : 2);
+		for (size_t phase = 0;; phase = (phase + 1) % count) {
 			bool on = phase % 2 == 0;
 			if (record(indicator_write(on), on)) {
 				retry = true;
 				break;
 			}
-			if (k_sem_take(&changed, K_MSEC(durations_ms[phase])) == 0) {
+			if (k_sem_take(&changed, K_MSEC(timings[phase])) == 0) {
 				break;
 			}
 		}

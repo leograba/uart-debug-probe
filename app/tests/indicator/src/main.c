@@ -39,6 +39,7 @@ static void expect(bool on, uint32_t pulses)
 static void stop(void *fixture)
 {
 	ARG_UNUSED(fixture);
+	indicator_network(RADIO_DARK);
 	indicator_enable(false);
 	k_sleep(K_MSEC(10));
 	zassert_false(indicator_snapshot().on);
@@ -130,3 +131,23 @@ ZTEST(indicator, test_write_error_recovers_off)
 }
 
 ZTEST_SUITE(indicator, NULL, NULL, stop, stop, NULL);
+
+ZTEST(indicator, test_diagnostic_takes_priority_over_network)
+{
+	uint32_t pulses = indicator_snapshot().pulses;
+	indicator_network(RADIO_IDLE);
+	k_sleep(K_MSEC(100));
+	expect(false, pulses + 1);
+	indicator_enable(true);
+	k_sleep(K_MSEC(100));
+	expect(true, pulses + 2);
+	indicator_network(RADIO_RETRY);
+	k_sleep(K_MSEC(50));
+	expect(false, pulses + 2);
+	indicator_enable(false);
+	k_sleep(K_MSEC(270));
+	expect(true, pulses + 4);
+	indicator_network(RADIO_DARK);
+	k_sleep(K_MSEC(10));
+	expect(false, pulses + 4);
+}
