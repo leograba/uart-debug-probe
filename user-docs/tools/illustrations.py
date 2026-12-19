@@ -579,6 +579,124 @@ def led():
     return 960, 300, parts
 
 
+def wifi_overview():
+    both = 'marker-start="url(#a-accent)" marker-end="url(#a-accent)"'
+    parts = [
+        text(480, 330, "Wi-Fi carries the two UARTs. The console stays on USB.", "muted", "middle")
+    ]
+    parts.append(rect(30, 70, 290, 220, "panel", 12) + text(46, 100, "Your computer", "b"))
+    for i, label in enumerate(("Browser terminal", "pySerial or another RFC 2217 app")):
+        y = 116 + i * 46
+        parts.append(rect(46, y, 258, 36, "bg", 8, 'stroke="var(--line)"'))
+        parts.append(text(60, y + 23, label, "s"))
+    parts.append(pill(46, 232, "./probe terminal", "accent")[0])
+    parts.append(pill(187, 232, "./probe tunnel", "accent")[0])
+    parts.append(text(46, 272, "Four private keys in .probe/private/", "muted s"))
+    # Access point
+    parts.append(path("M462 172V150M498 172V150", "thin s-usb", 'style="stroke-width:3"'))
+    parts.append(rect(440, 170, 80, 26, "f-usb", 6))
+    parts.append(path("M468 136a17 17 0 0 1 24 0M458 124a31 31 0 0 1 44 0", "thin s-accent"))
+    for cx in (456, 468, 480):
+        parts.append(f'<circle cx="{cx}" cy="183" r="3" class="f-accent"/>')
+    parts.append(text(480, 224, "Your Wi-Fi network", "b", "middle"))
+    parts.append(text(480, 244, "2.4 GHz, WPA2 Personal", "muted s", "middle"))
+    bx, by, s = 700, 70, 0.8
+    for a, b in ((328, 432), (528, 688)):
+        parts.append(path(f"M{a} 183H{b}", "thin s-accent dash", both))
+    parts.append(text(380, 170, "RFC 2217", "b s", "middle"))
+    parts.append(text(380, 204, "inside TLS", "muted s", "middle"))
+    parts.append(wire(f"M175 70V54H{bx + BW * s / 2:.0f}V{by - 8:.0f}", "usb"))
+    parts.append(board(bx, by, s))
+    for n in (0, 1):
+        px, py = pin(1 + 10 * n, bx, by, s)
+        parts.append(pill(px - 14, py + PITCH * s, f"UART{n}", "ink", "end")[0])
+    parts.append(text(826, 150, "UART Debug", "b"))
+    parts.append(text(826, 170, "Probe", "b"))
+    parts.append(text(826, 192, "Joins after", "muted s"))
+    parts.append(text(826, 208, "USB pairing", "muted s"))
+    parts.append(text(462, 76, "USB: pairing and the management console", "muted s", "middle"))
+    return 960, 350, parts
+
+
+def wifi_sessions():
+    both = 'marker-start="url(#a-accent)" marker-end="url(#a-accent)"'
+    parts = [text(480, 34, "Each UART has one writer and one read-only monitor", "muted", "middle")]
+    boxes = (
+        (60, "USB serial port", "Probe UART0", ""),
+        (138, "Wi-Fi writer", "port 4000 · uart0.key", "mono"),
+        (236, "Wi-Fi monitor", "port 4100 · monitor0.key", "mono"),
+    )
+    for y, title, detail, cls in boxes:
+        parts.append(rect(40, y, 290, 64, "panel", 12))
+        parts.append(text(60, y + 28, title, "b"))
+        parts.append(text(60, y + 48, detail, f"muted s {cls}"))
+    parts.append(rect(470, 60, 200, 240, "pcb", 12))
+    parts.append(text(570, 92, "UART0", "white b", "middle"))
+    for y, title, detail in (
+        (110, "Writer", "first to open wins"),
+        (216, "Monitor", "copy of target output"),
+    ):
+        parts.append(rect(490, y, 160, 64, "pcb2", 8))
+        parts.append(text(570, y + 28, title, "white b", "middle"))
+        parts.append(text(570, y + 48, detail, "dim s", "middle"))
+    parts.append(path("M338 92C410 92 410 130 482 130", "thin s-accent", both))
+    parts.append(path("M338 170C410 170 410 154 482 154", "thin s-accent", both))
+    parts.append(path("M490 248C410 248 410 268 338 268", "thin s-rx", 'marker-end="url(#a-rx)"'))
+    parts.append(text(410, 80, "either one", "muted xs", "middle"))
+    parts.append(text(410, 290, "receive only", "muted xs", "middle"))
+    parts.append(rect(800, 126, 120, 108, "tgt", 10))
+    parts.append(text(860, 174, "Target", "white b", "middle"))
+    parts.append(text(860, 194, "3.3 V UART", "dim s", "middle"))
+    parts.append(path("M670 156H792", "thin s-tx", 'marker-end="url(#a-tx)"'))
+    parts.append(path("M800 204H678", "thin s-rx", 'marker-end="url(#a-rx)"'))
+    parts.append(text(735, 146, "TX", "b s", "middle") + text(735, 226, "RX", "b s", "middle"))
+    parts.append(
+        text(
+            480,
+            332,
+            "UART1 works the same way with ports 4001 and 4101 and its own two keys",
+            "muted s",
+            "middle",
+        )
+    )
+    return 960, 350, parts
+
+
+def wifi_led():
+    # On and off times in milliseconds, as radio_timings in app/src/indicator.c.
+    rows = (
+        ("Joining", "wifi=joining or wifi=dhcp", (400, 600)),
+        ("Retrying", "wifi=retry", (100, 150, 100, 1650)),
+        ("Online, idle", "wifi=online, no session", (75, 4925)),
+        ("Online, in use", "a writer or monitor is connected", (75, 925)),
+    )
+    x0, scale, span = 330, 0.115, 5000
+    parts = [text(480, 34, "Five seconds of each pattern, after wifi led-on", "muted", "middle")]
+    for i, (title, detail, timings) in enumerate(rows):
+        base, top = 96 + i * 58, 72 + i * 58
+        parts.append(text(40, base - 12, title, "b") + text(40, base + 6, detail, "muted s"))
+        t, edges = 0, [f"M{x0} {base}"]
+        while t < span:
+            for phase, ms in enumerate(timings):
+                w = min(ms, span - t) * scale
+                if phase % 2 == 0 and w > 0:
+                    x = x0 + t * scale
+                    parts.append(rect(x, top, w, base - top, "f-led", 2, 'opacity=".28"'))
+                    edges.append(f"V{top}h{w:.1f}V{base}")
+                else:
+                    edges.append(f"h{w:.1f}")
+                t += ms
+                if t >= span:
+                    break
+        parts.append(path("".join(edges), "thin s-led", 'style="stroke-width:2.5"'))
+    axis = 96 + 3 * 58 + 22
+    for second in range(6):
+        x = x0 + second * 1000 * scale
+        parts.append(path(f"M{x} {axis}v6", "thin s-muted"))
+        parts.append(text(x, axis + 24, f"{second} s", "muted xs", "middle"))
+    return 960, 330, parts
+
+
 FIGURES = {
     "overview": overview,
     "pinout": pinout,
@@ -593,6 +711,9 @@ FIGURES = {
     "jumpers": jumpers,
     "modes": modes,
     "led": led,
+    "wifi-overview": wifi_overview,
+    "wifi-sessions": wifi_sessions,
+    "wifi-led": wifi_led,
 }
 
 

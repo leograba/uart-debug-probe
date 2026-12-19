@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 350" width="960" height="350"><style>
+:root{--bg:#fff;--panel:#f2f2f2;--line:#ccc;--ink:#191919;--muted:#666;
+--pcb:#1a7749;--pcb2:#085c36;--pad:#daa500;--hole:#533d00;--chip:#262626;
+--metal:#b3b3b3;--metal2:#808080;--tgt:#01396a;--tgt2:#001f3f;
+--tx:#a85800;--rx:#007b6e;--gnd:#4d4d4d;--usb:#333;--accent:#0173cb;
+--ok:#1a7749;--bad:#cc3234;--jump:#754ad4;--led:#2c925e;--glow:#c7f1d5;--term:#191919;--termink:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#262626;
+--line:#4d4d4d;--ink:#f2f2f2;--muted:#b3b3b3;--pcb:#1a7749;--pcb2:#085c36;
+--chip:#0d0d0d;--metal:#999;--metal2:#666;--tgt:#015599;--tgt2:#01396a;
+--tx:#ff9e4f;--rx:#58c6b6;--gnd:#b3b3b3;--usb:#999;--accent:#4dacff;
+--ok:#50cc89;--bad:#fa6c65;--jump:#9e7dfd;--led:#50cc89;--term:#0d0d0d}}
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f2f2f2;stroke:#808080}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}.s-led{stroke:var(--led)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-led{fill:var(--led)}.glow{fill:var(--glow)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+</style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="350" rx="14" class="bg"/><text x="480.0" y="34.0" class="muted" text-anchor="middle">Each UART has one writer and one read-only monitor</text><rect x="40.0" y="60.0" width="290.0" height="64.0" rx="12" class="panel" /><text x="60.0" y="88.0" class="b" text-anchor="start">USB serial port</text><text x="60.0" y="108.0" class="muted s " text-anchor="start">Probe UART0</text><rect x="40.0" y="138.0" width="290.0" height="64.0" rx="12" class="panel" /><text x="60.0" y="166.0" class="b" text-anchor="start">Wi-Fi writer</text><text x="60.0" y="186.0" class="muted s mono" text-anchor="start">port 4000 · uart0.key</text><rect x="40.0" y="236.0" width="290.0" height="64.0" rx="12" class="panel" /><text x="60.0" y="264.0" class="b" text-anchor="start">Wi-Fi monitor</text><text x="60.0" y="284.0" class="muted s mono" text-anchor="start">port 4100 · monitor0.key</text><rect x="470.0" y="60.0" width="200.0" height="240.0" rx="12" class="pcb" /><text x="570.0" y="92.0" class="white b" text-anchor="middle">UART0</text><rect x="490.0" y="110.0" width="160.0" height="64.0" rx="8" class="pcb2" /><text x="570.0" y="138.0" class="white b" text-anchor="middle">Writer</text><text x="570.0" y="158.0" class="dim s" text-anchor="middle">first to open wins</text><rect x="490.0" y="216.0" width="160.0" height="64.0" rx="8" class="pcb2" /><text x="570.0" y="244.0" class="white b" text-anchor="middle">Monitor</text><text x="570.0" y="264.0" class="dim s" text-anchor="middle">copy of target output</text><path d="M338 92C410 92 410 130 482 130" class="thin s-accent" marker-start="url(#a-accent)" marker-end="url(#a-accent)"/><path d="M338 170C410 170 410 154 482 154" class="thin s-accent" marker-start="url(#a-accent)" marker-end="url(#a-accent)"/><path d="M490 248C410 248 410 268 338 268" class="thin s-rx" marker-end="url(#a-rx)"/><text x="410.0" y="80.0" class="muted xs" text-anchor="middle">either one</text><text x="410.0" y="290.0" class="muted xs" text-anchor="middle">receive only</text><rect x="800.0" y="126.0" width="120.0" height="108.0" rx="10" class="tgt" /><text x="860.0" y="174.0" class="white b" text-anchor="middle">Target</text><text x="860.0" y="194.0" class="dim s" text-anchor="middle">3.3 V UART</text><path d="M670 156H792" class="thin s-tx" marker-end="url(#a-tx)"/><path d="M800 204H678" class="thin s-rx" marker-end="url(#a-rx)"/><text x="735.0" y="146.0" class="b s" text-anchor="middle">TX</text><text x="735.0" y="226.0" class="b s" text-anchor="middle">RX</text><text x="480.0" y="332.0" class="muted s" text-anchor="middle">UART1 works the same way with ports 4001 and 4101 and its own two keys</text></svg>

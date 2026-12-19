@@ -74,7 +74,7 @@ On Ubuntu, serial ports belong to the <code>dialout</code> group. Add yourself w
 <p>These are the limits the firmware accepts. Project testing so far has transferred data at 9600, 38400, 115200 and 230400 baud. If you ask for a setting outside the limits, that bridge stops forwarding until you choose a valid one, and the <code>rejected</code> counter on the <a href="console.html#stats">console</a> goes up.</p>
 
 <h2 id="sessions">USB sessions follow DTR</h2>
-<p>Raising DTR on a free port starts a USB session. If Wi-Fi owns that UART, close the USB port and reopen it after the wireless session ends. Check <code>sessions</code> in the console.</p>
+<p>Raising DTR on a free port starts a USB session. If a <a href="wireless.html#owners">wireless writer</a> already owns that UART, what you type is discarded: close the USB port and reopen it after the wireless session ends. <code>sessions</code> on the console shows who owns each UART.</p>
 
 <figure><div class="frame"><img src="assets/img/session.svg" width="960" height="314" alt="A timeline. DTR is low, rises when the port is opened and falls when it is closed. The bridge forwards in both directions only while DTR is high. Changing baud or format mid-session reconfigures only that UART. Closing the port discards pending bytes."></div><figcaption><b>Life of a session.</b> Closing the port, or changing its settings, drops bytes that were still waiting inside the probe.</figcaption></figure>
 

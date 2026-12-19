@@ -31,46 +31,138 @@
       <article class="content">
 <p class="eyebrow">Step 4</p>
 <h1>Using Wi-Fi</h1>
-<p class="lede">Pair once over USB. Then use a browser or an RFC 2217 serial client on your computer. Each UART can have one writer and one read-only listener. The management console stays on USB.</p>
+<p class="lede">Wi-Fi is optional. Pair the probe once over USB, then reach either UART from a browser or a serial program on the same network. Each UART has one writer and one read-only monitor. The management console stays on USB.</p>
+
+<figure><div class="frame"><img src="assets/img/wifi-overview.svg" width="960" height="350" alt="A computer runs a browser terminal or an RFC 2217 application through the probe terminal and probe tunnel commands, with four private keys. A dashed link labelled RFC 2217 inside TLS goes through a 2.4 GHz WPA2 Personal Wi-Fi network to the Pico W and its two UARTs. A USB cable between the computer and the probe is used for pairing and the management console."></div><figcaption><b>How the pieces connect.</b> The <code>./probe</code> commands run on your computer and hold the keys. There is no gateway or cloud service between the computer and the probe.</figcaption></figure>
+
+<h2 id="need">What you need</h2>
+<div class="table"><table>
+  <thead><tr><th>Item</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>The normal image, installed</td><td>Finish <a href="get-started.html">Get started</a> first. USB keeps working with or without Wi-Fi.</td></tr>
+    <tr><td>A private Wi-Fi network</td><td>2.4 GHz, WPA2 Personal, with DHCP. Guest networks that isolate clients from each other will not work.</td></tr>
+    <tr><td>A trusted computer</td><td>The one where you ran <code>./probe setup</code>. Its local programs can reach the terminal and tunnel, so do not use a shared machine.</td></tr>
+    <tr><td>A USB cable, once</td><td>Pairing and all Wi-Fi management happen on the USB console.</td></tr>
+  </tbody>
+</table></div>
+
 <h2 id="pair">Pair over USB</h2>
-<p>Run <a href="get-started.html">setup</a> and install the normal image. Choose a private 2.4 GHz WPA2 Personal network with DHCP. Close the three USB ports and all remote sessions. Confirm the physical path with <code>./probe devices</code> and replace the example path below.</p>
-<pre data-copy><code><span class="p">$ </span>./probe pair --port 3-3.4.1</code></pre>
-<p>Enter the network name and the passphrase at the private prompt. On Linux with NetworkManager you can instead add <code>--current wlan0</code> with the name of your active Wi-Fi interface. This reads its saved credentials and transfers them to the probe. Avoid serial capture tools during pairing.</p>
-<p>The probe reboots and tries to join whenever powered. The command prints the address and a unique <code>.local</code> name. You can check both later with <code>wifi status</code> in the USB console. If the name does not resolve, use the current IPv4 address. If joining takes longer than the command waits, check the console before pairing again.</p>
-<div class="note"><span class="ico">i</span><div><strong>Keep the pairing keys private</strong>
-The computer stores four keys in <code>.probe/private/</code>. Back them up securely. For another computer, run setup there and transfer only the required key through a secure channel. Use <code>--keys DIR</code> for a different private directory. Give the directory mode 700 and each file mode 600. The probe stores the Wi-Fi profile and keys in readable onboard flash. Protect the board and any flash backups.</div></div>
-<h2 id="terminal">Open a terminal</h2>
-<p>Replace <code>probe-example.local</code> with the name or address from your probe. The first command opens UART0 at 115200 8N1. Use the second in another window to watch the same target without taking control.</p>
+<ol class="steps">
+  <li><h3>Free the probe</h3>
+    <p>Close the three USB serial ports and any wireless session, and stop diagnostics. Pairing refuses to start otherwise, because it writes to flash while both UARTs are reserved.</p></li>
+  <li><h3>Find the board's USB path</h3>
+<pre data-copy><code><span class="p">$ </span>./probe devices
+<span class="o">3-3.4.1 Probe (console, UART0, UART1): /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2</span></code></pre></li>
+  <li><h3>Pair</h3>
+    <p>Use your own path. Type the network name and the passphrase when asked. The passphrase is not shown.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>./probe pair --port 3-3.4.1
+Network name: lab-2g
+WPA2 passphrase:
+Pairing saved. Rebooting the probe.
+wifi=joining ip=0.0.0.0 host=probe-example.local rc=0 wakes=0 radio_failures=0
+wifi=online ip=192.168.1.42 host=probe-example.local rc=0 wakes=0 radio_failures=0
+Keep the four private endpoint keys in .probe/private</code></pre></div>
+    <p>On Linux with NetworkManager you can add <code>--current wlan0</code>, with the name of your active Wi-Fi interface, to transfer its saved network name and passphrase without typing them.</p></li>
+  <li><h3>Note the name and address</h3>
+    <p>The last status line shows the probe's unique <code>.local</code> name and its IPv4 address. Use either as <code>--host</code> in the commands below. If the name does not resolve on your network, use the address.</p></li>
+</ol>
+<p>Pair once. The probe stores the network and joins it whenever it has power, even without a computer on USB. The pairing survives reboots and normal firmware updates. If the command ends with <code>Pairing saved, Wi-Fi not online</code>, the pairing is stored: check <code>wifi status</code> on the console before pairing again.</p>
+
+<div class="note warn"><span class="ico">!</span><div><strong>Keep the keys and the board private</strong>
+Pairing creates four keys in <code>.probe/private/</code>. Anyone who has a key can use that UART over your network, so back them up securely and never attach them, or a USB capture of pairing, to a bug report. The probe keeps the Wi-Fi passphrase and the keys in its own flash, where anyone holding the board can read them.</div></div>
+
+<h2 id="terminal">Open a browser terminal</h2>
+<p>Replace <code>probe-example.local</code> with the name or address of your probe. The first command opens UART0 at 115200 8N1 as the writer. The second, in another window, watches the same target without taking control.</p>
 <pre data-copy><code><span class="p">$ </span>./probe terminal --host probe-example.local --uart 0 --baud 115200
 <span class="p">$ </span>./probe terminal --host probe-example.local --uart 0 --monitor</code></pre>
-<p>Use <code>--uart 1</code> for the other port. The browser opens a private page served on your own computer. Keep the command running, keep the link private and press Ctrl+C when finished. Disconnect releases the session. Reconnect starts a fresh one. Save downloads up to the last 4 MiB of incoming bytes. Clear also clears this recording.</p>
-<h2 id="serial">Use an RFC 2217 application</h2>
-<pre data-copy><code><span class="p">$ </span>./probe tunnel --host probe-example.local --uart 1 --local 7001</code></pre>
-<p>Open <code>rfc2217://127.0.0.1:7001</code> with pySerial or another compatible client while the tunnel runs. Use a different local port for each tunnel. The Pico speaks RFC 2217 inside authenticated TLS. Plain serial TCP clients cannot connect. Both tools rely on a trusted computer because local programs can access the loopback tunnel. Keep these services on a trusted LAN and never forward their ports to the internet.</p>
-<p>For a pySerial example, run the following with <code>.probe/runtime/bin/python</code> while the tunnel is open. This reads up to 80 bytes from the target.</p>
+<p>The command prints a private link and opens it in your browser. The page is served by your own computer and works only while the command runs. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop it.</p>
+<div class="table"><table>
+  <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>--host NAME</code></td><td>The probe's <code>.local</code> name or IPv4 address. Required.</td></tr>
+    <tr><td><code>--uart 0</code> or <code>1</code></td><td>Which bridge to open. The default is 0.</td></tr>
+    <tr><td><code>--baud RATE</code></td><td>Baud rate for a writer. The default is 115200.</td></tr>
+    <tr><td><code>--monitor</code></td><td>Read-only. Shows target output at the settings the writer chose.</td></tr>
+    <tr><td><code>--no-open</code></td><td>Print the link without opening a browser.</td></tr>
+    <tr><td><code>--local PORT</code></td><td>Local port for the page. By default a free one is chosen.</td></tr>
+    <tr><td><code>--keys DIR</code></td><td>Folder that holds the keys, if not <code>.probe/private/</code>.</td></tr>
+  </tbody>
+</table></div>
+<p>In the page, <b>Disconnect</b> releases the session and <b>Reconnect</b> starts a fresh one. <b>Save log</b> downloads the last 4 MiB of received bytes, and <b>Clear</b> empties the screen and that recording. The browser terminal sends text as UTF-8. For arbitrary binary data use the tunnel below.</p>
+
+<h2 id="serial">Use your own serial program</h2>
+<p>The tunnel gives programs that speak RFC 2217, such as anything built on pySerial, a local address to open. Leave it running while you work.</p>
+<pre data-copy><code><span class="p">$ </span>./probe tunnel --host probe-example.local --uart 1 --local 7001
+<span class="o">Connect your RFC 2217 client to rfc2217://127.0.0.1:7001</span></code></pre>
+<p>Use a different <code>--local</code> port for each tunnel, and add <code>--monitor</code> for a read-only one. This pySerial example reads up to 80 bytes from the target. Run it with <code>.probe/runtime/bin/python</code> while the tunnel is open.</p>
 <pre data-copy><code>import serial
 
 with serial.serial_for_url("rfc2217://127.0.0.1:7001", 115200, timeout=2) as uart:
     print(uart.read(80))</code></pre>
-<h2 id="owners">Sharing and handoff</h2>
 <ul>
-<li>Each UART accepts its first writer over USB or Wi-Fi. The other UART is independent. A busy Wi-Fi open fails. A USB port opened while busy discards writes until you close and reopen it after the writer leaves.</li>
-<li><code>uart0.key</code> and <code>uart1.key</code> allow writing and changing the line. <code>monitor0.key</code> and <code>monitor1.key</code> allow only target output. A monitor follows the current or last line settings. Sending bytes through a monitor ends its session.</li>
-<li>Run <code>sessions</code> on USB to see the owner, monitor, dropped monitor bytes and baud rate. <code>sessions close 1</code> removes the wireless writer and monitor from UART1. Stop clients before diagnostics.</li>
-<li>Wait for a reply or allow transmission time before closing, changing baud or switching modes. Pending bytes can be discarded. There is no replay after a disconnect. A slow monitor can miss bytes without blocking the writer.</li>
+  <li>The program sets baud rate, data bits, parity and stop bits as on a local port, within the <a href="usage.html#settings">supported settings</a>.</li>
+  <li>Only transmit and receive are carried. RTS, DTR, break and modem signals have no effect on the target.</li>
+  <li>The probe itself only accepts RFC 2217 inside authenticated TLS. A plain TCP or Telnet client cannot connect to it directly.</li>
 </ul>
+<div class="note danger"><span class="ico">!</span><div><strong>Keep the tunnel and the link local</strong>
+Any program or user on your computer can use an open tunnel, and anyone with the terminal link can use that page. Keep both on a trusted computer and network, and never forward these ports to the internet.</div></div>
+
+<h2 id="owners">Writers, monitors and handoff</h2>
+<figure><div class="frame"><img src="assets/img/wifi-sessions.svg" width="960" height="350" alt="UART0 has a writer slot and a monitor slot. A USB serial port and a Wi-Fi writer on port 4000 with uart0.key both point at the writer slot, labelled either one, first to open wins. The monitor slot sends a receive-only copy of target output to a Wi-Fi monitor on port 4100 with monitor0.key. The UART transmits to and receives from a 3.3 volt target. UART1 works the same way with ports 4001 and 4101 and its own two keys."></div><figcaption><b>One writer, one monitor.</b> The two UARTs are independent, so one can be on USB while the other is on Wi-Fi.</figcaption></figure>
+<div class="table"><table>
+  <thead><tr><th>Role</th><th>Key file</th><th>Can do</th><th>Probe port</th></tr></thead>
+  <tbody>
+    <tr><td>UART0 writer</td><td><code>uart0.key</code></td><td>Send, receive and change the line settings</td><td>4000</td></tr>
+    <tr><td>UART1 writer</td><td><code>uart1.key</code></td><td>Send, receive and change the line settings</td><td>4001</td></tr>
+    <tr><td>UART0 monitor</td><td><code>monitor0.key</code></td><td>Receive only</td><td>4100</td></tr>
+    <tr><td>UART1 monitor</td><td><code>monitor1.key</code></td><td>Receive only</td><td>4101</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><b>First writer wins.</b> A UART accepts its first writer, over USB or Wi-Fi. A second Wi-Fi writer is refused. A USB port opened while the UART is busy discards what you type, until you close it and open it again after the writer has left.</li>
+  <li><b>A monitor only listens.</b> It follows the writer's current settings, or the last ones if no writer is connected. Sending bytes through a monitor ends that monitor session. A slow monitor can miss bytes without holding up the writer. The <code>drops</code> value in <code>sessions</code> counts them.</li>
+  <li><b>See and end sessions from USB.</b> <code>sessions</code> on the console shows who owns each UART. <code>sessions close 1</code> removes the wireless writer and monitor from UART1. See <a href="console.html#sessions">reading sessions</a>.</li>
+  <li><b>Let data finish.</b> Wait for the reply, or for the transmission time, before closing, changing baud rate or starting a diagnostic. Pending bytes can be discarded and nothing is replayed after a disconnect.</li>
+  <li><b>Share one role, not all four.</b> To let a colleague watch UART0, run setup on their computer and send them only <code>monitor0.key</code> through a secure channel. Keep the folder at mode 700 and each key at mode 600, and point the commands at it with <code>--keys DIR</code>.</li>
+</ul>
+
 <h2 id="reconnect">Connection and recovery</h2>
-<p>USB works even when the access point is unavailable. The probe retries failed joins. Check <code>wifi status</code> for <code>online</code> and use <code>wifi reconnect</code> to retry immediately. Reopen clients after a network interruption. Check for client isolation on guest networks.</p>
-<p>If the address remains visible but both the LED and connections fail, check <code>radio_failures</code> in <code>wifi status</code>. Three consecutive failed chip checks produce <code>wifi=stalled</code>. Close active transfers, then run <code>reboot</code> on USB. If USB also stops responding, see <a href="troubleshooting.html">recovery</a>.</p>
-<p>On power alone, the normal firmware can restart once after three consecutive chip failures. This ends open sessions. It waits for twenty successful checks before allowing another automatic restart. Once USB has been configured, this protection stays manual until the next boot.</p>
-<p><code>wifi disable</code> stops wireless access until <code>wifi enable</code> or reboot. To remove the saved profile and keys, close all sessions, disable Wi-Fi, wait for <code>wifi=disabled</code>, run <code>wifi forget</code>, then <code>reboot</code>. Reflashing normally preserves pairing. To rotate keys, pair again using a new directory and use that directory with your clients.</p>
+<p>Run <code>wifi status</code> on the USB console to see where the connection stands. The probe keeps retrying on its own, and USB works whatever the network does.</p>
+<div class="table"><table>
+  <thead><tr><th><code>wifi=</code></th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>unpaired</code></td><td>No network is stored</td><td><a href="#pair">Pair over USB</a></td></tr>
+    <tr><td><code>starting</code>, <code>joining</code>, <code>dhcp</code></td><td>Starting the radio, joining the access point, or waiting up to 30 seconds for an address</td><td>Wait a few seconds and check again</td></tr>
+    <tr><td><code>online</code></td><td>Connected. <code>ip</code> and <code>host</code> are valid</td><td>Nothing</td></tr>
+    <tr><td><code>retry</code></td><td>The last attempt failed. The next one starts after 10 seconds</td><td>Check the access point and the passphrase. <code>wifi reconnect</code> retries at once</td></tr>
+    <tr><td><code>disabled</code></td><td>Turned off with <code>wifi disable</code> for this boot</td><td><code>wifi enable</code> or <code>reboot</code></td></tr>
+    <tr><td><code>stalled</code></td><td>The wireless chip stopped answering</td><td>See the known issue below</td></tr>
+    <tr><td><code>fault</code></td><td>The stored pairing could not be loaded</td><td>Note the <code>rc</code> value, run <code>wifi forget</code>, reboot and pair again with a new key folder</td></tr>
+  </tbody>
+</table></div>
+<p>After a network interruption every wireless session is closed. Open the terminal or tunnel again once the probe is back <code>online</code>.</p>
+
+<div class="note warn"><span class="ico">!</span><div><strong>Known issue: heavy USB traffic can stall Wi-Fi</strong>
+Under heavy traffic on both USB bridges, the wireless chip can stop responding while USB keeps working. The address may still be shown, but connections and the LED fail. After three failed checks, 15 seconds apart, <code>wifi status</code> reports <code>wifi=stalled</code>. Finish or save your work, then run <code>reboot</code> on the console. This interrupts both UARTs. Keep the BOOTSEL button within reach for <a href="troubleshooting.html#recover">manual recovery</a>.</div></div>
+<p>A probe that runs on power alone, with no computer on USB since it started, restarts itself once when it detects a stall. This ends open sessions. It allows another automatic restart only after 20 healthy checks in a row. Once a computer has configured USB, the restart is left to you.</p>
+
+<h3 id="forget">Turn Wi-Fi off, remove a pairing or change keys</h3>
+<ul>
+  <li><b>Off until the next boot:</b> <code>wifi disable</code>. <code>wifi enable</code> or a reboot brings it back.</li>
+  <li><b>Remove the network and keys from the probe:</b> close all sessions, run <code>wifi disable</code>, wait for <code>wifi=disabled</code>, run <code>wifi forget</code>, then <code>reboot</code>. Do this before you give the board away. Installing new firmware does not remove a pairing.</li>
+  <li><b>New keys or a new network:</b> pair again with <code>--keys</code> pointing at a new, empty folder, then use that folder with your commands. Pairing refuses to overwrite existing keys.</li>
+</ul>
+
 <h2 id="led">Optional status light</h2>
-<p>Run <code>wifi led-on</code> in the console to see the connection state. <code>wifi led-off</code> or a reboot restores the default. The <a href="diagnostics.html#led">jumper test pattern</a> takes priority.</p>
+<p>The LED is off by default. Run <code>wifi led-on</code> on the console to show the connection state until the next reboot, and <code>wifi led-off</code> to stop. The <a href="diagnostics.html#led">jumper test pattern</a> always takes priority.</p>
+<figure><div class="frame"><img src="assets/img/wifi-led.svg" width="960" height="330" alt="Four LED timing rows over five seconds. Joining: one 0.4 second flash each second. Retrying: two 0.1 second flashes every two seconds. Online and idle: one very short flash every five seconds. Online and in use: one very short flash each second."></div><figcaption><b>Wi-Fi patterns.</b> Slower means quieter: an idle, connected probe flashes once every five seconds.</figcaption></figure>
 <div class="table"><table><thead><tr><th>Pattern</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>One long flash each second</td><td>Joining or waiting for an address</td></tr>
-<tr><td>Two quick flashes every two seconds</td><td>Retrying</td></tr>
+<tr><td>Two quick flashes every two seconds</td><td>Retrying after a failed attempt</td></tr>
 <tr><td>One short flash every five seconds</td><td>Online and idle</td></tr>
-<tr><td>One short flash each second</td><td>Wireless writer or monitor connected</td></tr>
+<tr><td>One short flash each second</td><td>Online with a wireless writer or monitor connected</td></tr>
+<tr><td>Off</td><td>Unpaired, disabled or not enabled with <code>wifi led-on</code></td></tr>
 </tbody></table></div>
         <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Using the bridges</a><a class="next" href="console.html"><small>Next</small>Console</a></nav>
         <footer>UART Debug Probe user guide. Developer notes live in <code>docs-dev/</code> in the repository.</footer>

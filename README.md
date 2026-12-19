@@ -151,7 +151,7 @@ out of shared artifacts, build the installable files locally. A push does
 not start a build or release.
 
 The illustrated [user guide](user-docs/index.html) covers wiring, terminals,
-the console, the loopback LED and troubleshooting. Preview it with
+Wi-Fi pairing and sessions, the console, the LED and troubleshooting. Preview it with
 `python3 -m http.server --directory user-docs`. Developer notes are in `docs-dev/`.
 
 Read [AGENTS.md](AGENTS.md), [firmware contracts](docs-dev/architecture.md),

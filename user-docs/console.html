@@ -48,8 +48,13 @@
     <tr><td><code>stats reset</code></td><td>Shows the counters, then sets them to zero.</td></tr>
     <tr><td><code>selftest on</code> / <code>off</code></td><td>Loops both UARTs back inside the chip. See <a href="diagnostics.html#selftest">self-test</a>.</td></tr>
     <tr><td><code>loopback on</code> / <code>off</code></td><td>Tests both UARTs through external jumpers every five seconds and blinks the LED. See <a href="diagnostics.html#loopback">jumper loopback</a>.</td></tr>
-    <tr><td><code>wifi status</code></td><td>Shows the station state, IP, mDNS hostname and result. See <a href="wireless.html#reconnect">connection controls</a> and <a href="wireless.html#led">LED options</a>.</td></tr>
-    <tr><td><code>sessions</code></td><td>Lists each writer, monitor, lost monitor bytes and baud rate. Use <code>sessions close 0</code> or <code>sessions close 1</code> to revoke wireless access for that session.</td></tr>
+    <tr><td><code>wifi status</code></td><td>Shows the Wi-Fi state, address and <code>.local</code> name. See <a href="#wifi">reading wifi status</a>.</td></tr>
+    <tr><td><code>wifi reconnect</code></td><td>Drops the current connection and joins again at once. Also turns Wi-Fi back on.</td></tr>
+    <tr><td><code>wifi disable</code> / <code>enable</code></td><td>Stops or resumes Wi-Fi until the next reboot. Wireless sessions end.</td></tr>
+    <tr><td><code>wifi forget</code></td><td>Erases the stored network and keys. Works only while Wi-Fi is disabled or unpaired. Reboot afterwards. See <a href="wireless.html#forget">removing a pairing</a>.</td></tr>
+    <tr><td><code>wifi led-on</code> / <code>led-off</code></td><td>Shows or hides the <a href="wireless.html#led">Wi-Fi status patterns</a> on the LED until the next reboot.</td></tr>
+    <tr><td><code>sessions</code></td><td>Lists the owner and monitor of each UART. See <a href="#sessions">reading sessions</a>.</td></tr>
+    <tr><td><code>sessions close 0</code> / <code>1</code></td><td>Disconnects the wireless writer and monitor of that UART.</td></tr>
     <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader, ready for new firmware.</td></tr>
     <tr><td><code>reboot</code></td><td>Restarts the installed firmware.</td></tr>
   </tbody>
@@ -97,6 +102,39 @@ UART1 tx=0 rx=0 overflow=0 framing=0 errors=0 rejected=0 sessions=0 discarded=0<
   </tbody>
 </table></div>
 <p>Counters are 32-bit and wrap around. Use <code>stats reset</code> before a measurement to start from zero.</p>
+
+<h2 id="wifi">Reading <code>wifi status</code></h2>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
+<pre><code><span class="p">uart:~$ </span>wifi status
+wifi=online ip=192.168.1.42 host=probe-example.local rc=0 wakes=3 radio_failures=0</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>wifi</code></td><td>The connection state: <code>unpaired</code>, <code>starting</code>, <code>joining</code>, <code>dhcp</code>, <code>online</code>, <code>retry</code>, <code>disabled</code>, <code>stalled</code> or <code>fault</code>. See <a href="wireless.html#reconnect">what each state means</a>.</td></tr>
+    <tr><td><code>ip</code></td><td>The IPv4 address from your network. <code>0.0.0.0</code> until the probe is online.</td></tr>
+    <tr><td><code>host</code></td><td>The probe's unique name on the local network. Use it, or the address, as <code>--host</code>.</td></tr>
+    <tr><td><code>rc</code></td><td>Result code of the last connection step. 0 is healthy. <code>-5</code> accompanies <code>stalled</code>.</td></tr>
+    <tr><td><code>wakes</code></td><td>Extra wake-ups sent to the wireless chip. It can grow during normal traffic.</td></tr>
+    <tr><td><code>radio_failures</code></td><td>Failed chip checks in a row, from 0 to 3. Checks run every 15 seconds while Wi-Fi is on. At 3 the state becomes <code>stalled</code>.</td></tr>
+  </tbody>
+</table></div>
+<p>The other <code>wifi</code> commands answer <code>wifi reconnect requested</code> and the like, then act in the background. Run <code>wifi status</code> again to see the result. Before pairing they answer <code>Provision and reboot first</code>.</p>
+
+<h2 id="sessions">Reading <code>sessions</code></h2>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
+<pre><code><span class="p">uart:~$ </span>sessions
+UART0 owner=wifi monitor=1 drops=0 baud=115200
+UART1 owner=usb monitor=0 drops=0 baud=9600</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>owner</code></td><td>Who may write: <code>usb</code>, <code>wifi</code>, <code>none</code>, or <code>loopback</code> while the jumper test runs.</td></tr>
+    <tr><td><code>monitor</code></td><td>1 while a read-only wireless monitor is connected.</td></tr>
+    <tr><td><code>drops</code></td><td>Bytes a slow monitor missed. The writer is not affected.</td></tr>
+    <tr><td><code>baud</code></td><td>The baud rate last applied to that UART.</td></tr>
+  </tbody>
+</table></div>
+<p><code>sessions close 0</code> disconnects the wireless writer and monitor of UART0 and prints the list again. It does not close a USB session: close that in the program that opened it.</p>
 
 <div class="note"><span class="ico">i</span><div><strong>The console never mixes with your data</strong>
 Messages from the probe appear only on the console port. Bytes on UART0 and UART1 are exactly what the target and your program sent.</div></div>
