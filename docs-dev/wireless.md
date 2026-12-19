@@ -75,3 +75,57 @@ The second pass prompted staged keys, an initial IAC check and a single-use
 browser relay. Confirmed keepalive in the generated configuration and gated
 flash updates on monitor inactivity. The firmware already rejects data
 before negotiation. No third review was requested.
+
+## Validation record
+
+Hardware observations below apply to the RP2040 Pico W with GP0, GP1,
+GP8 and GP9 disconnected. Internal PL011 loopback exercises both UARTs,
+interrupts and real transports. It does not establish external signal
+quality or sustained throughput from an unthrottled target.
+
+- [x] Paired over USB on an authorized WPA2 network. Observed DHCP,
+  local name resolution and pairing persistence through updates. Earlier
+  normal image `7487e37` reported nine hours of uptime with Wi-Fi reachable.
+  This was an idle observation. Browser input, echo and reconnect worked
+  in headless Chrome against this firmware.
+- [x] On guarded `8334fd9`, both wireless writers echoed 65,536 bytes
+  apiece concurrently at 115200 baud in about 7.3 seconds. Both monitor
+  copies matched at 57600 and 115200 with four concurrent TLS sessions.
+  A rejected USB write accounted for six discarded bytes. Monitor input
+  disconnected only the monitor. Forced handoff and concurrent USB UART0
+  and wireless UART1 passed. USB echoed 3,584 bytes across a requested
+  Wi-Fi reconnect that took 3.17 seconds. These were separate exercises.
+- [x] Guarded `bd1205f` passed both the USB and wireless suites on one
+  boot. Timed and console-directed BOOTSEL return were observed.
+  USB tests returned 86,528 bytes per port without overflow or framing
+  errors. LED writes succeeded through a pattern restart on passing runs.
+- [x] At `a1cce0bce1ec`, two checkouts produced identical normal and
+  guarded UF2 images. Both passed `./probe check` with 54 host tests,
+  18 native cases and six pySerial deprecation warnings. Normal RAM use
+  was 253,648 of 270,336 bytes. The final single-use browser relay also
+  passed Chrome against the native C echo adapter over TLS. The health
+  threshold, exclusion and restart budget have native tests.
+- [ ] Revalidate both images at `a1cce0bce1ec` on hardware. Confirm the
+  additional guarded watchdog, radio checks and recovery behavior.
+  Validate with independent power and a wired peer when available.
+
+### Open hardware issue
+
+On earlier builds the station sometimes retained an address but stopped
+receiving during dual USB stress. LED writes then timed out or returned
+`-EIO`. USB remained usable on those runs. Similar behavior is reported
+in [Zephyr #126283](https://github.com/zephyrproject-rtos/zephyr/issues/126283)
+on a different board with the same radio. No common root cause has been
+confirmed. Polling the wrong wake level, lowering the clock to 5 MHz and
+blocking worker preemption did not reliably prevent it. The current code
+uses the board clock, a bounded active-low wake check and independent
+radio health checks. It does not mask USB or UART interrupts for SPI.
+A wake check alone cannot recover a silent chip.
+
+A temporary guarded diagnostic that masked selected interrupts during
+SPI stopped responding during USB stress. Its software timer did not
+produce an observable BOOTSEL return. That experiment is excluded from
+the branch. A physical BOOTSEL reconnect is needed before final board
+validation. The new hardware watchdog and radio health changes came after
+the two review passes. Their verification so far is offline only. Keep
+physical recovery available and follow the [hardware procedure](hardware.md).

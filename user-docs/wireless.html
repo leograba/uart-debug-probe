@@ -61,6 +61,8 @@ with serial.serial_for_url("rfc2217://127.0.0.1:7001", 115200, timeout=2) as uar
 </ul>
 <h2 id="reconnect">Connection and recovery</h2>
 <p>USB works even when the access point is unavailable. The probe retries failed joins. Check <code>wifi status</code> for <code>online</code> and use <code>wifi reconnect</code> to retry immediately. Reopen clients after a network interruption. Check for client isolation on guest networks.</p>
+<p>If the address remains visible but both the LED and connections fail, check <code>radio_failures</code> in <code>wifi status</code>. Three consecutive failed chip checks produce <code>wifi=stalled</code>. Close active transfers, then run <code>reboot</code> on USB. If USB also stops responding, see <a href="troubleshooting.html">recovery</a>.</p>
+<p>On power alone, the normal firmware can restart once after three consecutive chip failures. This ends open sessions. It waits for twenty successful checks before allowing another automatic restart. Once USB has been configured, this protection stays manual until the next boot.</p>
 <p><code>wifi disable</code> stops wireless access until <code>wifi enable</code> or reboot. To remove the saved profile and keys, close all sessions, disable Wi-Fi, wait for <code>wifi=disabled</code>, run <code>wifi forget</code>, then <code>reboot</code>. Reflashing normally preserves pairing. To rotate keys, pair again using a new directory and use that directory with your clients.</p>
 <h2 id="led">Optional status light</h2>
 <p>Run <code>wifi led-on</code> in the console to see the connection state. <code>wifi led-off</code> or a reboot restores the default. The <a href="diagnostics.html#led">jumper test pattern</a> takes priority.</p>

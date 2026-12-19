@@ -24,6 +24,11 @@ in the application Kconfig and the host discovery checks together.
    timer at POST_KERNEL priority 0, before AIROC device initialization.
    The clock interrupt calls the RP2040 ROM loader after 60 seconds.
    Normal firmware cancels this timer after successful USB startup.
+   Guarded builds also arm the hardware watchdog for seven seconds and
+   feed it from a separate one-second clock callback. After watchdog expiry
+   the guarded firmware checks the reset reason and requests ROM entry
+   before starting the radio. This protects against a stopped kernel
+   clock after arming. A live timer cannot detect a hung USB thread.
    Initialization errors and faults reaching Zephyr's fatal handler
    enter ROM in either image to avoid reboot loops.
 2. USB control messages run synchronously on the USB stack thread. DTR opens
@@ -76,6 +81,16 @@ with the same buffer. The negotiation deadline is four seconds. Pending
 output has a ten-second deadline. TCP keepalive uses a 15-second idle
 period, five-second interval and three probes. A missing address or
 network disconnect revokes all remote claims before retry.
+
+A separate thread checks local radio command responses at 15-second
+intervals while paired and enabled. A failed access point join alone
+does not count. Three consecutive controller errors override the
+reported association state with `wifi=stalled`. In normal firmware
+without a USB host since startup, this allows one restart. Watchdog
+scratch register 2 records the attempt across warm resets. Twenty
+successful checks in a row rearm recovery. A configured USB host at
+any time in this boot suppresses automatic restart. Guarded builds
+never restart in response to these checks.
 
 A writer excludes entry into diagnostics. Opening a writer after starting
 `selftest` permits an internal wireless test. Exiting that mode revokes

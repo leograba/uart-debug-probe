@@ -42,8 +42,11 @@ PORT=3-3.4.1   # replace with the observed USB path
 
 Wait at least 60 seconds and allow a few seconds for remount. Confirm that
 `./probe devices` shows RP2040 BOOTSEL again on that path. This proves
-timed recovery on this build. It cannot recover a failure before timer
-initialization or a lockup with interrupts masked.
+timed recovery on this build. Guarded images also have a seven-second
+hardware watchdog fallback for a stopped system clock after arming.
+Automatic recovery can still fail. If the device stops responding,
+unplug the Pico, hold BOOTSEL, reconnect the same port and release the
+button. Verify the ROM identity again before any further write.
 
 ```sh
 ./probe flash --guarded --port "$PORT"
