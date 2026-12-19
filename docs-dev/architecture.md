@@ -9,7 +9,7 @@ management shell owns the first function. Two links own the others.
 Only the application initializes Zephyr's USB device stack.
 
 USB identity defaults to the historical development pair `2e8a:0004`,
-manufacturer `Graboski Tecnologia`, product `UART Debug Probe` and a serial
+manufacturer `Graboski Tecnologia`, product `tznprobe` (previously `UART Debug Probe`) and a serial
 derived from the board's flash ID. Treat this as a local prototype identity.
 No exclusive USB ID assignment has been established for this project.
 Before distribution, obtain an appropriate allocation and change the defaults

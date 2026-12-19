@@ -34,7 +34,10 @@ def device(port, pid):
 
 def ports(port):
     root = device(port, "0004")
-    require((root / "product").read_text().strip() == "UART Debug Probe", "Not a UART Debug Probe")
+    require(
+        (root / "product").read_text().strip() in ("tznprobe", "UART Debug Probe"),
+        "Not a tznprobe device",
+    )
     require((root / "serial").read_text().strip(), "Missing probe serial")
     found = {}
     for tty in TTY.glob("ttyACM*"):
@@ -203,7 +206,8 @@ def command(console, text, *expected):
 def identify(console):
     console.write(b"\r")
     receive(console, ["uart:~$"])
-    status = command(console, "status", "UART Debug Probe", "usb=configured", "UART1 dtr=")
+    status = command(console, "status", "usb=configured", "UART1 dtr=")
+    require("UART Debug Probe " in status or "tznprobe " in status, "Unexpected probe identity")
     print(status.strip(), flush=True)
     return status
 

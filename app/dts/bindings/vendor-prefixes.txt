@@ -1,1 +1,1 @@
-probe	UART Debug Probe
+probe	tznprobe

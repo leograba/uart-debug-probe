@@ -78,6 +78,8 @@ def usb(tmp_path, monkeypatch):
 
 
 def test_select_by_topology_and_label(usb):
+    assert len(hw.ports(usb.name)) == 3
+    (usb / "product").write_text("tznprobe")
     assert hw.ports(usb.name) == ("/dev/ttyACM5", "/dev/ttyACM1", "/dev/ttyACM4")
     (usb / "4/interface").write_text(hw.ROLES[0])
     with pytest.raises(RuntimeError, match="duplicate"):

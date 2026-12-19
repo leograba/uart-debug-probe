@@ -1,4 +1,4 @@
-mainmenu "UART Debug Probe"
+mainmenu "tznprobe"
 
 source "Kconfig.zephyr"
 
@@ -20,7 +20,7 @@ config PROBE_MANUFACTURER
 
 config PROBE_PRODUCT
 	string "USB product"
-	default "UART Debug Probe"
+	default "tznprobe"
 
 config PROBE_RANDOM
 	bool

@@ -1,4 +1,4 @@
-# Wireless probe 2.0.0
+# tznprobe wireless firmware 2.0
 
 ## Decisions
 
