@@ -72,7 +72,10 @@ jobs:
         shell: pwsh
         run: |
           # Git Bash puts its own incomplete MSYS Perl ahead of native Perl.
-          $perl = (Get-Command perl.exe -CommandType Application).Source
+          $perl = Get-Command perl.exe -All -CommandType Application |
+            Where-Object { $_.Source -like '*\Strawberry\perl\bin\perl.exe' } |
+            Select-Object -First 1 -ExpandProperty Source
+          if (-not $perl) { throw 'The Windows runner needs Strawberry Perl' }
           & $perl -MIPC::Cmd -e 'print "$^X $^O\n"; die unless $^O eq "MSWin32"'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "OPENSSL_SRC_PERL=$perl" >> $env:GITHUB_ENV
