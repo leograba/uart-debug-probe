@@ -11,8 +11,7 @@ use tznprobe_core::Options;
 use vt100::Color;
 
 const BUFFER: usize = 4 * 1024 * 1024;
-const BG: C = C::from_rgb(18, 25, 33);
-const FG: C = C::from_rgb(220, 231, 238);
+use crate::theme::{self, TERMINAL_BG as BG, TERMINAL_FG as FG};
 enum Update {
     Connected,
     Bytes(Vec<u8>),
@@ -208,12 +207,22 @@ impl Tab {
             } else if ui.button("Reconnect").clicked() {
                 self.connect()
             }
-            ui.label(&self.state);
+            // A failed session keeps its reason next to the action that retries it.
+            let failed = self.input.is_none() && self.state != "Disconnected";
+            let t = theme::of(ui);
+            ui.colored_label(
+                if failed {
+                    t.danger_text
+                } else {
+                    t.text_secondary
+                },
+                &self.state,
+            );
         });
         ui.horizontal_wrapped(|ui| {
             ui.monospace(format!("RX {}   TX {}", self.rx, self.tx));
-            ui.checkbox(&mut self.hex, "Hex");
-            ui.checkbox(&mut self.stamp, "Timestamps");
+            theme::checkbox(ui, &mut self.hex, "Hex");
+            theme::checkbox(ui, &mut self.stamp, "Timestamps");
             if ui.button("Copy screen").clicked() {
                 ui.ctx().copy_text(self.vt.screen().contents())
             }
@@ -232,7 +241,8 @@ impl Tab {
                 self.vt = vt100::Parser::new(24, 80, 3000);
                 self.notice.clear();
             }
-            ui.add(
+            theme::input(
+                ui,
                 egui::TextEdit::singleline(&mut self.query)
                     .desired_width(105.)
                     .hint_text("Find in log"),
@@ -342,7 +352,7 @@ impl Tab {
             }
         }
         let painter = ui.painter_at(rect);
-        painter.rect_filled(rect, 6., BG);
+        painter.rect_filled(rect, 8., BG);
         let screen = self.vt.screen();
         let at = |r, c| rect.min + egui::vec2(10. + cw * c as f32, 8. + ch * r as f32);
         for row in 0..dims.0 {
@@ -379,7 +389,7 @@ impl Tab {
             painter.rect_filled(
                 egui::Rect::from_min_size(at(r, c), egui::vec2(2., ch)),
                 0.,
-                C::LIGHT_GREEN,
+                theme::TERMINAL_CURSOR,
             );
         }
     }

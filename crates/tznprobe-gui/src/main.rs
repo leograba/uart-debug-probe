@@ -1,7 +1,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod terminal;
+mod theme;
 use anyhow::Result;
-use eframe::egui::{self, Color32, RichText};
+use eframe::egui::{self, RichText};
 use std::{
     net::TcpListener,
     sync::{
@@ -74,23 +75,7 @@ struct App {
 }
 impl App {
     fn new(ctx: egui::Context) -> Self {
-        ctx.all_styles_mut(|style| {
-            style.spacing.item_spacing = egui::vec2(8., 7.);
-            style.spacing.button_padding = egui::vec2(9., 5.);
-            style.spacing.interact_size.y = 25.;
-            style
-                .text_styles
-                .insert(egui::TextStyle::Body, egui::FontId::proportional(14.));
-            style
-                .text_styles
-                .insert(egui::TextStyle::Button, egui::FontId::proportional(14.));
-            style.visuals.selection.bg_fill = Color32::from_rgb(1, 98, 172);
-            style.visuals.selection.stroke.color = Color32::WHITE;
-            if style.visuals.dark_mode {
-                style.visuals.panel_fill = Color32::from_rgb(26, 32, 41);
-                style.visuals.override_text_color = Some(Color32::from_rgb(219, 229, 239));
-            }
-        });
+        theme::apply(&ctx);
         let (tx, rx) = mpsc::channel();
         let send = tx.clone();
         thread::spawn(move || {
@@ -185,8 +170,8 @@ impl App {
     fn sidebar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(10.);
         ui.horizontal(|ui| {
-            logo(ui, 28.);
-            ui.heading(RichText::new("tznprobe").size(25.).strong());
+            theme::logo(ui, 28.);
+            ui.heading(RichText::new("tznprobe").strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .button(if ui.visuals().dark_mode {
@@ -205,7 +190,7 @@ impl App {
             });
         });
         ui.add_space(16.);
-        ui.label(RichText::new("PROBES").small().strong());
+        theme::section(ui, "Probes");
         if self.profiles.is_empty() {
             ui.label("Connect a Pico W over USB or import Wi-Fi keys below.");
         }
@@ -237,21 +222,23 @@ impl App {
         }
         ui.add_space(10.);
         ui.separator();
-        ui.label(RichText::new("CONNECTION").small().strong());
+        theme::section(ui, "Connection");
         ui.horizontal(|ui| {
             for (v, l) in [(Via::Auto, "Auto"), (Via::Usb, "USB"), (Via::Wifi, "Wi-Fi")] {
                 ui.selectable_value(&mut self.via, v, l);
             }
         });
         ui.horizontal(|ui| {
-            ui.add(
+            theme::input(
+                ui,
                 egui::TextEdit::singleline(&mut self.baud)
-                    .desired_width(83.)
+                    .desired_width(76.)
                     .hint_text("Baud"),
             );
-            ui.add(
+            theme::input(
+                ui,
                 egui::TextEdit::singleline(&mut self.format)
-                    .desired_width(47.)
+                    .desired_width(40.)
                     .hint_text("8N1"),
             );
             egui::ComboBox::from_id_salt("eol")
@@ -267,20 +254,10 @@ impl App {
                     }
                 });
         });
-        ui.checkbox(&mut self.monitor, "Read-only monitor");
-        ui.add_space(5.);
-        if ui
-            .add_sized(
-                [ui.available_width(), 34.],
-                egui::Button::new(
-                    RichText::new("Open terminal")
-                        .color(Color32::WHITE)
-                        .strong(),
-                )
-                .fill(Color32::from_rgb(1, 105, 186)),
-            )
-            .clicked()
-        {
+        theme::checkbox(ui, &mut self.monitor, "Read-only monitor");
+        ui.add_space(4.);
+        let width = ui.available_width();
+        if theme::primary(ui, "Open terminal", Some(width)).clicked() {
             self.open(false)
         }
         if ui.button("USB management console").clicked() {
@@ -331,7 +308,10 @@ impl App {
         ui.collapsing("Virtual serial port", |ui| {
             ui.label("Set framing here before attaching. Attachments survive app exit.");
             if cfg!(windows) {
-                ui.add(egui::TextEdit::singleline(&mut self.pair).hint_text("COM19,COM20"));
+                theme::input(
+                    ui,
+                    egui::TextEdit::singleline(&mut self.pair).hint_text("COM19,COM20"),
+                );
             }
             ui.horizontal(|ui| {
                 if ui.button("Attach").clicked() {
@@ -349,8 +329,12 @@ impl App {
             });
         });
         ui.collapsing("Pair or import", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.alias).hint_text("New profile name"));
-            ui.add(
+            theme::input(
+                ui,
+                egui::TextEdit::singleline(&mut self.alias).hint_text("New profile name"),
+            );
+            theme::input(
+                ui,
                 egui::TextEdit::singleline(&mut self.host).hint_text("Host override (optional)"),
             );
             if ui
@@ -384,20 +368,19 @@ impl App {
             }
             ui.separator();
             ui.label("USB pairing · WPA2 Personal");
-            ui.add(egui::TextEdit::singleline(&mut self.ssid).hint_text("2.4 GHz SSID"));
-            ui.add(
+            theme::input(
+                ui,
+                egui::TextEdit::singleline(&mut self.ssid).hint_text("2.4 GHz SSID"),
+            );
+            theme::input(
+                ui,
                 egui::TextEdit::singleline(&mut self.pass)
                     .password(true)
                     .hint_text("Passphrase"),
             );
-            ui.checkbox(&mut self.confirm, "Replace all keys and reboot");
-            if ui
-                .add_enabled(
-                    self.confirm && core::valid_name(&self.alias),
-                    egui::Button::new("Pair selected probe"),
-                )
-                .clicked()
-            {
+            theme::checkbox(ui, &mut self.confirm, "Replace all keys and reboot");
+            let ready = self.confirm && core::valid_name(&self.alias);
+            if theme::danger(ui, "Pair selected probe", ready).clicked() {
                 self.confirm = false;
                 let (p, alias, ssid, pass) = (
                     self.selected(),
@@ -447,15 +430,24 @@ impl eframe::App for App {
         } else {
             33
         }));
-        egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.small(format!("tznprobe {}", env!("CARGO_PKG_VERSION")));
-                ui.separator();
-                ui.label(&self.notice);
+        let t = theme::tokens(ctx.style().visuals.dark_mode);
+        let chrome = egui::Frame::side_top_panel(&ctx.style()).fill(t.surface);
+        egui::TopBottomPanel::bottom("status")
+            .frame(chrome)
+            .show(ctx, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new(format!("tznprobe {}", env!("CARGO_PKG_VERSION")))
+                            .small()
+                            .color(t.text_secondary),
+                    );
+                    ui.separator();
+                    ui.label(&self.notice);
+                });
             });
-        });
         egui::SidePanel::left("devices")
-            .default_width(274.)
+            .frame(chrome.inner_margin(egui::Margin::same(12)))
+            .default_width(theme::SIDENAV)
             .width_range(264.0..=400.0)
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| self.sidebar(ui))
@@ -464,9 +456,9 @@ impl eframe::App for App {
             if self.tabs.is_empty() {
                 ui.vertical_centered(|ui| {
                     ui.add_space(ui.available_height() * 0.29);
-                    logo(ui, 64.);
+                    theme::logo(ui, 64.);
                     ui.add_space(12.);
-                    ui.heading(RichText::new("Serial workspace").size(25.).strong());
+                    ui.heading(RichText::new("Serial workspace").size(24.).strong());
                     if let Ok(o) = self.options() {
                         ui.label(format!(
                             "{}    ·    {:?}    ·    {} baud    ·    {}",
@@ -476,14 +468,20 @@ impl eframe::App for App {
                             self.format
                         ));
                     } else {
-                        ui.label("Select a probe and UART, then open a terminal.");
+                        ui.label(
+                            RichText::new("Select a probe and UART, then open a terminal.")
+                                .color(t.text_secondary),
+                        );
                     }
                     ui.add_space(12.);
                     ui.horizontal(|ui| {
-                        ui.add_space((ui.available_width() / 2. - 115.).max(0.));
+                        ui.add_space((ui.available_width() / 2. - 124.).max(0.));
                         for i in 0..2 {
                             if ui
-                                .add_sized([110., 34.], egui::Button::new(format!("Open UART{i}")))
+                                .add_sized(
+                                    [120., theme::CONTROL_MD],
+                                    egui::Button::new(format!("Open UART{i}")),
+                                )
                                 .clicked()
                             {
                                 self.uart = i;
@@ -507,7 +505,7 @@ impl eframe::App for App {
                     }
                     ui.separator();
                 }
-                ui.checkbox(&mut self.split, "Split");
+                theme::checkbox(ui, &mut self.split, "Split");
             });
             if let Some(i) = close {
                 self.tabs.remove(i);
@@ -525,18 +523,5 @@ impl eframe::App for App {
                 self.tabs[self.current].draw(ui, self.eol, true)
             }
         });
-    }
-}
-
-fn logo(ui: &mut egui::Ui, size: f32) {
-    let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(size), egui::Sense::hover());
-    let pt = |x: f32, y: f32| rect.min + size * egui::vec2(x, y);
-    let paint = ui.painter();
-    paint.rect_filled(rect, size * 0.24, Color32::from_rgb(26, 119, 73));
-    for y in [0.34, 0.66] {
-        paint.add(egui::Shape::line(
-            vec![pt(0.20, y), pt(0.35, y), pt(0.65, 1. - y), pt(0.80, 1. - y)],
-            egui::Stroke::new(size * 0.075, Color32::WHITE),
-        ));
     }
 }

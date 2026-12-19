@@ -22,7 +22,9 @@ pairing frame and wire protocol stay unchanged.
   overflow can lose bytes. The attachment reports drops via session status.
   Configure framing at attachment time. Use RFC 2217 for live line changes.
 - `tznprobe-cli` and `tznprobe-gui` call the same core. The desktop uses
-  egui, vt100 and bounded queues. Neither executable needs Python or a
+  egui, vt100 and bounded queues. Its colors, sizes and control states
+  come from the design tokens in `tznprobe-gui/src/theme.rs`, shared
+  with the user guide. Style new widgets through that module. Neither executable needs Python or a
   permanently running system service. `./probe` remains the Linux firmware
   and bench harness.
 
