@@ -784,10 +784,10 @@ def local_port(kind):
 def app():
     line = 'stroke="var(--line)"'
     parts = [rect(20, 20, 920, 480, "bg", 12, line), rect(20, 20, 270, 480, "panel", 12)]
-    parts.append(rect(40, 40, 28, 28, "pcb", 7))
+    parts.append(rect(40, 40, 28, 28, "f-accent", 7))
     parts.append(path("M46 50h5l8 8h5M46 58h5l8-8h5", "thin", 'stroke="#fff"'))
     parts.append(text(78, 62, "tznprobe", "b l"))
-    parts.append(text(40, 100, "PROBES", "muted xs b"))
+    parts.append(text(40, 100, "Probes", "muted xs b"))
     parts.append(
         rect(40, 110, 230, 28, "f-accent", 6)
         + text(52, 129, "bench   USB  Wi-Fi saved", "onpill b s")
@@ -797,7 +797,7 @@ def app():
         rect(40, 164, 230, 26, "bg", 6, line) + text(52, 182, "UART0    usb terminal", "s")
     )
     parts.append(text(52, 208, "UART1    –", "s"))
-    parts.append(text(40, 240, "CONNECTION", "muted xs b"))
+    parts.append(text(40, 240, "Connection", "muted xs b"))
     for i, name in enumerate(("Auto", "USB", "Wi-Fi")):
         x = 40 + i * 62
         parts.append(
