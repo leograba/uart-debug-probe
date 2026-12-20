@@ -3,8 +3,8 @@
 - [x] Validate normal and guarded descriptors and protect the final 16 KiB.
 - [x] Review the shared updater and all three OS discovery paths. Reject ambiguous targets.
 - [x] Test CLI, GUI, downloads, packaging, legacy manifests and guide. Review release changes.
-- [ ] Verify idle USB and Wi-Fi, guarded ROM return, normal install and pairing retention.
-- [ ] Rehearse all platforms. Publish from main and verify downloads, attestations and Pages.
+- [x] Verify idle USB and Wi-Fi, guarded ROM return, normal install and pairing retention.
+- [x] Rehearse all platforms. Publish from main and verify downloads, attestations and Pages.
 
 Initial baseline on the authorized, disconnected-target Pico W was normal firmware
 2.0.0, idle with Wi-Fi online. Four private endpoint keys matched the previously
@@ -75,3 +75,54 @@ checksum cannot prove authorship. Verify the workflow attestation with
   exclusive. Do not restore a flash snapshot over pairing. Confirm fresh
   uptime, identity and the running descriptor after the write. Treat any
   unconfirmed write as indeterminate and never retry automatically.
+
+## Device qualification
+
+Linux x86-64, original RP2040 Pico W, targets disconnected, firmware
+built from `7c2ed2a`. The existing 2.0.0 console accepted a dry run and
+USB BOOTSEL entry. The guarded 2.1.0 build joined Wi-Fi and returned
+to the same ROM port on its timer. Another guarded boot accepted the
+LED pattern in isolation, including seven pulses, stop and restart.
+The firmware console identity and manual BOOTSEL recovery path worked.
+The CLI wrote the normal image, verified its running descriptor and
+then successfully tested a same-version reinstall from running mode.
+A dry run rejected an unapproved reinstall and an open UART. Both left
+the board running.
+
+During the combined stress test each UART returned all 86,528 bytes with
+no counted transfer errors. The LED test that followed failed on both
+guarded and normal boots with a CYW43 I/O error. This reproduces the
+[known radio issue](wireless.md#open-hardware-issue). Reboot restored
+service. The combined stress test remains a failure.
+
+After the reinstall, both USB and Wi-Fi physical client suites passed
+with internal loopback and the existing profile. Checks included
+pySerial, Miniterm, labgrid, gensio, the CLI terminal, picocom, tio,
+minicom, monitor exclusion and virtual-port reopen and detach. No
+pairing rewrite or backup restore was needed. The probe still reported
+Wi-Fi online and both UARTs idle nearly nine hours later. These tests
+exclude external UART wiring and physical macOS or Windows flashing.
+
+
+## Release verification
+
+The [manual rehearsal](https://github.com/leograba/uart-debug-probe/actions/runs/50613958432)
+passed and assembled 15 files without publishing. The
+[tag build](https://github.com/leograba/uart-debug-probe/actions/runs/50616222907)
+published [v3.1.0](https://github.com/leograba/uart-debug-probe/releases/tag/v3.1.0).
+Both CI firmware artifacts and the downloaded UF2 matched the tested
+1,028,608-byte normal image byte for byte. Its SHA-256 is
+`dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655`.
+
+All 15 downloaded assets passed GitHub attestation verification against
+the tag, commit and release workflow. The manifest, complete checksum list,
+firmware descriptor, archive contents, host architectures and embedded font
+notices passed independent checks. The downloaded Linux x86-64 GUI and
+CLI identified the running firmware as current. The CLI downloaded the
+official UF2 and passed online and cached offline dry runs. The downloaded
+CLI passed the labgrid guide example, synthetic client checks and a final
+physical Wi-Fi client run. Both UARTs returned to idle with Wi-Fi online.
+
+The [Pages deployment](https://github.com/leograba/uart-debug-probe/actions/runs/50618646908)
+succeeded. All 11 public HTML pages matched a fresh local build. The
+cover included links to all 15 assets and featured labgrid.
