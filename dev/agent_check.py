@@ -42,6 +42,47 @@ def fixture():
             )
 
 
+def target_checks():
+    home = Path(os.environ["TZNPROBE_HOME"])
+    example = invoke("target", "example")["toml"].replace('probe = "bench"', 'probe = "fixture"')
+    for n, name in enumerate(("host", "radio")):
+        file = home / f"{name}.toml"
+        file.write_text(example.replace("linux-board", name).replace("uart = 0", f"uart = {n}"))
+        assert invoke("target", "import", file)["uart"] == n
+    now = time.time_ns() // 1000
+    with sqlite3.connect(home / ".history/rx-v1.sqlite") as db:
+        for name, uart, delay in (("baseline", 0, 20), ("slow", 0, 80), ("other", 1, 90)):
+            db.execute(
+                "INSERT INTO sessions(id,probe,uart,transport,started)"
+                " VALUES (?,'fixture',?,'usb',?)",
+                (name, uart, now),
+            )
+            for offset, data in [
+                (0, b"U-Boo"),
+                (1, b"t 2026"),
+                (2, b"Starting kernel" if name == "baseline" else b"Oops: boot"),
+                (delay, b"login:"),
+            ]:
+                db.execute(
+                    "INSERT INTO chunks(session,received,lost,payload,generation)"
+                    " VALUES (?,?,0,?,0)",
+                    (name, now + offset * 1000, data),
+                )
+    first = invoke("target", "analyze", "host", "baseline")
+    chunk = first["events"][0]
+    assert chunk["last"] > chunk["first"]
+    resumed = invoke("target", "analyze", "host", "baseline", "--after", str(chunk["first"]))
+    assert resumed["events"][0] == chunk
+    compared = invoke("target", "compare", "host", "baseline", "slow")["comparison"]
+    assert compared["ready_delta_ms"] == 60 and compared["new_faults"] == ["Oops:"]
+    assert compared["missing_stages"] == ["Starting kernel"]
+    nearby = invoke("target", "correlate", "host", "slow", "radio", "other", "--window-ms", "15")
+    assert any(pair["delta_us"] == 10000 for pair in nearby["correlation"]["nearby"])
+    assert invoke("target", "watch", "host", "slow", "--after", "0", "--timeout", "1")["matched"]
+    assert not invoke("target", "watch", "host", "slow", "--timeout", "1")["matched"]
+    print("Target import, comparison, two-UART correlation and watch passed")
+
+
 def check(server, live=False):
     def send(method, params, index=None):
         msg = {"jsonrpc": "2.0", "method": method, "params": params}
@@ -94,6 +135,24 @@ def check(server, live=False):
         if choice is None:
             invoke("agent", "revoke", item["client"])
     print("MCP tools, deny, once, scoped allow, revoke and split-secret filtering passed")
+
+    send(
+        "tools/call",
+        {
+            "name": "analyze_recording",
+            "arguments": {"target": "host", "recording": "slow", "reference": "baseline"},
+        },
+        20,
+    )
+    for _ in range(40):
+        pending = invoke("agent", "permissions")["requests"]
+        if pending:
+            break
+        time.sleep(0.05)
+    assert len(pending) == 1 and pending[0]["action"] == "analyze"
+    invoke("agent", "decide", pending[0]["id"], "once")
+    result = json.loads(read(20)["content"][0]["text"])
+    assert result["comparison"]["ready_delta_ms"] == 60
 
     if live:
 
@@ -150,6 +209,7 @@ def check(server, live=False):
 
 def exercise(live=False):
     fixture()
+    target_checks()
     with subprocess.Popen(["tznprobe", "agent", "mcp"], stdin=-1, stdout=-1, text=True) as server:
         try:
             check(server, live)

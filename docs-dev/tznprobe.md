@@ -193,3 +193,27 @@ Claude Fable 5.2 completed two passes. Corrections cover the OS account
 boundary, typed decisions, cancellation, scope including write bytes,
 client process handling, independent GUI polling and masking. The second
 pass found no blockers. Uncertain exchanges now revoke connection grants.
+
+## Target analysis for 3.4
+
+The core takes installed schema 1 target descriptions. They are bounded TOML
+files containing literal marker sets. Profile alias and UART must match the
+recording. Line rate, wiring and fixture flags describe expected hardware
+and never configure the board. The MCP service accepts names alone and
+binds consent to a digest of the parsed descriptions. Marker matches share
+operator-defined text and host receive timings. Avoid sensitive strings.
+
+The CLI and GUI use 256 events per report. MCP uses 32. A page can also end
+after 32768 blocks or approximately 8 MiB. Use cursor and next_skip together
+to resume within dense blocks. A resumed page includes lookbehind to match
+a split marker. It starts a new segmentation context. Boot zero means no
+start was observed in this segment. Compare uses the last observed boot on
+each page. Correlation deltas are UART B input argument time minus UART A
+input argument time in microseconds, independent of UART numbering.
+Timestamps reflect host buffering. Correlation rejects backward clock steps.
+
+Claude Fable 5.2 pass one identified content-based approval, cursor overlap,
+dense pages and correlation direction. Regression checks include 320 markers
+in one block, split banners, clock steps, missing bytes, baseline comparison,
+a synthetic 60 ms delay, a 10 ms two-UART offset and bounded watch timeout.
+These are synthetic timing fixtures. No electrical timing is inferred.

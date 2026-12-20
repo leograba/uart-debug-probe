@@ -67,6 +67,28 @@ are comfortable sending to your model provider. MCP permissions cover MCP
 calls. An agent with shell access can use the CLI and read local files directly.
 Configure your agent’s own sandbox and tool permissions accordingly.</p>
 
+<h2 id="analysis">Compare recorded boots</h2>
+<p>Run <code>tznprobe target example &gt; board.toml</code>. Edit the alias, UART,
+baud, role, wiring and literal markers. Choose one boot banner that occurs once
+per boot. Use distinct markers of 4 to 256 bytes. Descriptions are data.
+They do not execute commands, change line settings or grant control.</p>
+<pre data-copy><code>tznprobe target validate board.toml
+tznprobe target import board.toml
+tznprobe target analyze linux-board ID --json
+tznprobe target compare linux-board BEFORE AFTER
+tznprobe target watch linux-board ID --timeout 15</code></pre>
+<p>Replace IDs with values from <code>tznprobe history list</code>. Watch follows
+new recorded bytes. It cannot see private sessions. In <strong>Receive history</strong>,
+select a recording and open <strong>Boot analysis</strong>. Choose a target
+and analyze it. Use it as a reference, then select a second recording.
+Compare uses the latest boot in each report. Check for gaps and incomplete
+pages before interpreting missing stages.</p>
+<p>Use <code>tznprobe target correlate linux-board ID radio OTHER_ID</code>
+for events on two UARTs. Positive deltas mean the second event arrived later.
+These are host receive timestamps. Buffering and transport latency affect them.
+Proximity alone cannot prove causation. When <code>more</code> is true, pass
+<code>cursor</code> and <code>next_skip</code> to the next analyze call as
+<code>--after</code> and <code>--skip</code>. Boot numbering is local to a page.</p>
 <h2 id="programmable">Keep a UART open between commands</h2>
 <p>Start a programmable session from the desktop sidebar or CLI. It holds the writer
 until you stop it or the connection fails. Other programs running under your account
