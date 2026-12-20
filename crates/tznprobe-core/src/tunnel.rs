@@ -141,6 +141,7 @@ fn usb_relay_with_pty() -> Result<()> {
                 Ok(Session {
                     port: Some(tznprobe_transport::Port::Usb(slave.try_clone()?)),
                     lease: None,
+                    recording: None,
                     monitor: false,
                     watch: None,
                 })

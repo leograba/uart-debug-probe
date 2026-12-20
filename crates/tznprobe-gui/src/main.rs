@@ -1,5 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod firmware;
+mod history;
 mod terminal;
 mod theme;
 use anyhow::Result;
@@ -49,6 +50,7 @@ enum Update {
     Notice(String),
 }
 struct App {
+    history: history::Timeline,
     firmware: firmware::Panel,
     profiles: Vec<Profile>,
     sessions: Vec<[Option<String>; 2]>,
@@ -58,6 +60,7 @@ struct App {
     baud: String,
     format: String,
     monitor: bool,
+    private: bool,
     alias: String,
     ssid: String,
     pass: String,
@@ -101,6 +104,7 @@ impl App {
             }
         });
         Self {
+            history: Default::default(),
             firmware: firmware::Panel::default(),
             profiles: vec![],
             sessions: vec![],
@@ -110,6 +114,7 @@ impl App {
             baud: "115200".into(),
             format: "8N1".into(),
             monitor: false,
+            private: false,
             alias: String::new(),
             ssid: String::new(),
             pass: String::new(),
@@ -151,6 +156,7 @@ impl App {
             uart: self.uart,
             line: Line::parse(self.baud.parse()?, &self.format)?,
             monitor: self.monitor,
+            private: self.private,
             keys: None,
         })
     }
@@ -244,6 +250,15 @@ impl App {
             return;
         }
         theme::section(ui, "Connection");
+        if ui.button("Receive history").clicked() {
+            self.history.open();
+        }
+        theme::checkbox(ui, &mut self.private, "Private session (no RX history)");
+        if self.monitor {
+            ui.small("Monitoring adds no history. The writer may still record.");
+        } else if !self.private {
+            ui.small("RX history · 7 days or 1 GiB. Output can contain secrets.");
+        }
         ui.horizontal(|ui| {
             for (v, l) in [(Via::Auto, "Auto"), (Via::Usb, "USB"), (Via::Wifi, "Wi-Fi")] {
                 ui.selectable_value(&mut self.via, v, l);
@@ -426,6 +441,7 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.firmware.poll(ctx);
+        self.history.show(ctx);
         for event in self.rx.try_iter() {
             match event {
                 Update::Devices(p, sessions) => {
@@ -437,6 +453,9 @@ impl eframe::App for App {
                 }
                 Update::Notice(s) => self.notice = s,
             }
+        }
+        if core::recording_failed() {
+            self.notice = "RX recording stopped. Check disk space and profile permissions.".into();
         }
         for tab in &mut self.tabs {
             tab.drain()

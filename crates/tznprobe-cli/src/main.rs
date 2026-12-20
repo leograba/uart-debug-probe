@@ -1,4 +1,5 @@
 mod firmware;
+mod history;
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
 use serde_json::json;
@@ -39,6 +40,9 @@ struct Args {
     /// Use a read-only session
     #[arg(long, global = true)]
     monitor: bool,
+    /// Skip automatic receive history for this session
+    #[arg(long, global = true)]
+    private: bool,
     /// Override the Wi-Fi address
     #[arg(long, global = true)]
     host: Option<String>,
@@ -52,6 +56,9 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Browse and manage local UART receive recordings
+    #[command(subcommand)]
+    History(history::Command),
     /// Check, download, recover or flash Pico W firmware
     #[command(subcommand, visible_alias = "fw")]
     Firmware(firmware::Command),
@@ -116,6 +123,9 @@ fn main() {
     }
 }
 fn run(args: &Args) -> Result<()> {
+    if let Action::History(cmd) = &args.action {
+        return history::run(cmd, args.json);
+    }
     if let Action::Firmware(cmd) = &args.action {
         ensure!(
             args.via != Via::Wifi && args.host.is_none() && args.keys.is_none(),
@@ -202,10 +212,25 @@ fn run(args: &Args) -> Result<()> {
         profile: p,
         via: args.via,
         monitor: args.monitor,
+        private: args.private,
         uart: args.uart,
         keys: args.keys.clone(),
         line: core::Line::parse(args.baud, &args.format)?,
     };
+    if !args.json
+        && matches!(
+            args.action,
+            Action::Terminal | Action::Tunnel { .. } | Action::Attach { .. }
+        )
+    {
+        if args.monitor {
+            eprintln!("Monitoring adds no history. The writer may still record.");
+        } else if !args.private {
+            eprintln!(
+                "Local RX history enabled (7 days or 1 GiB). Use --private to skip recording."
+            );
+        }
+    }
     if args.verbose {
         eprintln!(
             "{} UART{} via {:?}",

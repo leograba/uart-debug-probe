@@ -1,5 +1,8 @@
+pub mod history;
 mod local;
 mod profiles;
+mod recorder;
+pub use recorder::recording_failed;
 mod tunnel;
 use anyhow::{Context, Result, bail, ensure};
 use interprocess::local_socket::Stream;
@@ -34,6 +37,8 @@ pub struct Options {
     pub uart: u8,
     pub line: Line,
     pub monitor: bool,
+    #[serde(default)]
+    pub private: bool,
     pub keys: Option<PathBuf>,
 }
 impl Options {
@@ -83,6 +88,7 @@ impl Options {
                 );
                 return Ok(Session {
                     port: None,
+                    recording: None,
                     watch: Some(local::subscribe(&p.serial, self.uart, false)?),
                     lease,
                     monitor: true,
@@ -119,6 +125,15 @@ impl Options {
             port.configure(self.line)?;
         }
         Ok(Session {
+            recording: if self.private || self.monitor {
+                None
+            } else {
+                recorder::Recorder::start(
+                    p.alias.clone(),
+                    self.uart,
+                    if via == Via::Usb { "usb" } else { "wifi" },
+                )
+            },
             port: Some(port),
             watch: None,
             lease,
@@ -128,6 +143,7 @@ impl Options {
 }
 
 pub struct Session {
+    recording: Option<recorder::Recorder>,
     port: Option<Port>,
     watch: Option<Stream>,
     lease: Option<local::Lease>,
@@ -149,6 +165,9 @@ impl Session {
             return Ok(n);
         }
         let n = self.port.as_mut().unwrap().read(buf)?;
+        if let Some(r) = &mut self.recording {
+            r.receive(&buf[..n]);
+        }
         if let Some(l) = &mut self.lease {
             l.poll(&buf[..n])?
         }

@@ -61,6 +61,19 @@ Connected. Ctrl+] to exit.</code></pre></div>
 </table></div>
 <p>The probe does not record output while no session is open. To catch a target's boot messages, open the terminal first and then power or reset the target.</p>
 
+<h2 id="history">Receive history</h2>
+<p>Writer sessions save incoming UART bytes locally. Targets can echo passwords.
+Before connecting, select <strong>Private session</strong> or use <code>--private</code> to skip recording.
+Monitoring adds no copy and leaves the writer’s recording settings unchanged.
+The management console is excluded.</p>
+<p>Open <strong>Receive history</strong> or run <code>tznprobe history list</code>.
+Use <code>tznprobe history logs ID --last</code> to inspect recent data.
+Pause before entering secrets. Resume leaves a gap. Delete stops saving that session
+and removes it from history. Storage and backup systems may retain copies.</p>
+<p>Unpinned data expires after seven days or 1 GiB of accounted history, whichever
+comes first. Cleanup runs while recording or when you access history.
+Pinned recordings can keep growing. Check disk space and unpin them when done.
+Recording can drop bytes if storage falls behind.</p>
 <h2 id="app">The desktop app</h2>
 <p>Start <code>tznprobe-gui</code>, or open the tznprobe app. It shares the saved probes and the session rules with the command line, so a UART opened in one is shown as busy in the other.</p>
 <figure><div class="frame"><img src="assets/img/app.svg" width="960" height="554" alt="The tznprobe desktop window. A sidebar starts with a Serial and Firmware switch, then lists the probe named bench with its two UARTs, then the connection choices Auto, USB and Wi-Fi, fields for baud rate, format and line ending, a read-only monitor checkbox, an Open terminal button, a USB management console button and three collapsed panels. The main area has two terminal tabs, a toolbar with Disconnect, byte counters, Hex, Timestamps, Copy screen, Save log, Clear and Find in log, and a terminal showing a boot prompt."></div><figcaption><b>The serial workspace.</b> Numbers match the list below. The drawing shows the layout, not a screenshot.</figcaption></figure>
