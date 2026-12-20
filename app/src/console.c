@@ -10,12 +10,31 @@ static K_SEM_DEFINE(wakeup, 0, 1);
 static const struct shell *terminal;
 static const char *const modes[] = {"live", "internal", "external"};
 
+#ifdef CONFIG_PROBE_GUARDED
+#define IMAGE_TYPE "guarded"
+#else
+#define IMAGE_TYPE "normal"
+#endif
+
+/* Keep the exact same identifier in the image and on the USB console. */
+static const char descriptor[] = "TZNPROBE-UF2/1|rpi_pico/rp2040/w|" IMAGE_TYPE
+				 "|" APP_VERSION_STRING "|" PROBE_REVISION "|1|END";
+
+static int firmware(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+	shell_print(sh, "%s", descriptor);
+	return 0;
+}
+SHELL_CMD_ARG_REGISTER(firmware, NULL, "Show firmware identity", firmware, 1, 0);
+
 static int status(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
 	shell_print(sh, "tznprobe %s rev=%s image=%s", APP_VERSION_STRING, PROBE_REVISION,
-		    IS_ENABLED(CONFIG_PROBE_GUARDED) ? "guarded" : "normal");
+		    IMAGE_TYPE);
 	shell_print(sh, "usb=%s uptime_ms=%u mode=%s",
 		    probe_configured() ? "configured" : "offline", k_uptime_get_32(),
 		    modes[bridge_snapshot(0, false).mode]);
@@ -126,8 +145,12 @@ SHELL_CMD_ARG_REGISTER(selftest, NULL, "[on]/off: internal UART loopback for hos
 
 static int restart(const struct shell *sh, size_t argc, char **argv)
 {
-	ARG_UNUSED(sh);
 	ARG_UNUSED(argc);
+	/* Reserve the links until ROM entry, including against new Wi-Fi owners. */
+	if (!strcmp(argv[0], "bootsel") && !bridge_storage_begin()) {
+		shell_error(sh, "busy: close UART sessions and diagnostics first");
+		return -EBUSY;
+	}
 	probe_restart(!strcmp(argv[0], "bootsel"));
 	return 0;
 }

@@ -125,16 +125,21 @@ def setup():
 
 
 def build(guarded=False):
-    from hardware import validate_uf2
+    import json
+
+    from firmware import describe
 
     variant = "guarded" if guarded else "normal"
     dest = OUT / variant
     uf2 = dest / "zephyr/zephyr.uf2"
     checksum = uf2.with_suffix(".uf2.sha256")
     checksum.unlink(missing_ok=True)
-    revision = subprocess.check_output(
-        ["git", "describe", "--always", "--dirty", "--abbrev=12"], text=True
-    ).strip()
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    revision = commit[:12]
+    if subprocess.check_output(
+        ["git", "status", "--porcelain", "--untracked-files=normal", "--", "app", "dev", "west.yml"]
+    ):
+        revision += "-dirty"
     run(
         "west",
         "build",
@@ -151,7 +156,8 @@ def build(guarded=False):
         f"-DWEST_TOPDIR={WS}",
         cwd=WS,
     )
-    validate_uf2(uf2.read_bytes())
+    meta = describe(uf2.read_bytes(), variant, commit, revision)
+    uf2.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n")
     (dest / "revision").write_text(revision + "\n")
     checksum.write_text(f"{digest(uf2)}  {uf2.name}\n")
     print(uf2)

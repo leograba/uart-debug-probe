@@ -224,3 +224,9 @@ def test_blink_requires_repeat_and_both_levels(monkeypatch):
     monkeypatch.setattr(hw.time, "sleep", Mock())
     hw.check_blink(Mock(), 14)
     assert read.call_count == 4
+
+
+def test_pairing_region_is_reserved():
+    # First block beyond the application partition, even if the UF2 is contiguous.
+    with pytest.raises(RuntimeError, match="size"):
+        hw.validate_uf2(bytes(2 * 0x1FC000 + 512))

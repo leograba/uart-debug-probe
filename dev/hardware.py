@@ -4,7 +4,6 @@ import errno
 import hashlib
 import os
 import re
-import struct
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -12,6 +11,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 import serial
+from firmware import validate_uf2 as validate_uf2
 
 USB = Path("/sys/bus/usb/devices")
 TTY = Path("/sys/class/tty")
@@ -98,26 +98,6 @@ def wait_for(check, port, timeout=15):
             if time.monotonic() >= deadline:
                 raise RuntimeError(f"Timeout waiting for {port}: {exc}") from exc
             time.sleep(0.1)
-
-
-def validate_uf2(data):
-    require(0 < len(data) <= 4 * 1024 * 1024 and len(data) % 512 == 0, "Bad UF2 size")
-    for n in range(len(data) // 512):
-        block = struct.unpack_from("<8I", data, n * 512)
-        expected = (
-            0x0A324655,
-            0x9E5D5157,
-            0x2000,
-            0x10000000 + 256 * n,
-            256,
-            n,
-            len(data) // 512,
-            0xE48BFF56,
-        )
-        require(
-            block == expected and struct.unpack_from("<I", data, n * 512 + 508)[0] == 0x0AB16F30,
-            f"Not a contiguous RP2040 UF2 at block {n}",
-        )
 
 
 def image(out, guarded):
