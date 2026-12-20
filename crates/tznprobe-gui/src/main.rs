@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod agents;
 mod analysis;
+mod assistant;
 mod firmware;
 mod history;
 mod terminal;
@@ -52,6 +53,7 @@ enum Update {
     Notice(String),
 }
 struct App {
+    assistant: assistant::Assistant,
     agents: agents::Panel,
     history: history::Timeline,
     firmware: firmware::Panel,
@@ -109,6 +111,7 @@ impl App {
         Self {
             history: Default::default(),
             agents: Default::default(),
+            assistant: Default::default(),
             firmware: firmware::Panel::default(),
             profiles: vec![],
             sessions: vec![],
@@ -254,6 +257,9 @@ impl App {
             return;
         }
         theme::section(ui, "Connection");
+        if ui.button("Ask about a target").clicked() {
+            self.assistant.visible = true;
+        }
         if ui.button(self.agents.button()).clicked() {
             self.agents.visible = true;
         }
@@ -469,6 +475,10 @@ impl eframe::App for App {
         self.firmware.poll(ctx);
         self.history.show(ctx);
         self.agents.show(ctx);
+        if let Some(id) = self.history.ask.take() {
+            self.assistant.record(&id);
+        }
+        self.assistant.show(ctx);
         for event in self.rx.try_iter() {
             match event {
                 Update::Devices(p, sessions) => {

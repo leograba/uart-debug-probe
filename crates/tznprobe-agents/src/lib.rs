@@ -1,3 +1,5 @@
+mod acp;
+pub mod assistant;
 pub mod policy;
 pub mod setup;
 mod targets;

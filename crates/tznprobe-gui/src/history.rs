@@ -5,6 +5,7 @@ use tznprobe_core::history::{History, Recording};
 type Page = (Vec<Recording>, String, String);
 #[derive(Default)]
 pub struct Timeline {
+    pub ask: Option<String>,
     analysis: crate::analysis::View,
     visible: bool,
     page: Page,
@@ -136,6 +137,9 @@ impl Timeline {
                             }
                         });
                         self.analysis.show(ui, &id);
+                        if ui.button("Ask about this recording").clicked() {
+                            self.ask = Some(id.clone());
+                        }
                         ui.label("Latest 64 blocks · Filter lines");
                         ui.text_edit_singleline(&mut self.filter);
                         egui::ScrollArea::both().max_height(280.).show(ui, |ui| {

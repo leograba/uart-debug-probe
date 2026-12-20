@@ -217,3 +217,21 @@ dense pages and correlation direction. Regression checks include 320 markers
 in one block, split banners, clock steps, missing bytes, baseline comparison,
 a synthetic 60 ms delay, a 10 ms two-UART offset and bounded watch timeout.
 These are synthetic timing fixtures. No electrical timing is inferred.
+
+### Assistant qualification, 3.5
+
+One Claude Fable 5.2 review. Reproduced missing ACP arguments, added
+credential source and process access to both previews, escaped UART tags,
+labelled source ranges, rejected opaque permission requests and oversize
+streaming responses, and checked the exact redirect path. ACP SDK 5.9
+uses ChildGuard on drop, including process groups on Unix. The 120 s
+deadline does not guarantee cleanup of detached grandchildren or abrupt
+app exit. A closed panel can leave the bounded request running. Only run
+trusted agents. Their environment and OS permissions are inherited.
+
+Linux Xvfb smoke, Windows GNU cross-check, synthetic ACP and HTTP,
+and serial client checks passed. The loopback llama.cpp CPU test used
+synthetic data. Qwen2.5 0.5B missed a simple extraction. The 1.5B
+variant returned the expected word after line numbering. Neither is
+qualified to control hardware. Cloud account billing, ACP vendor agents
+and provider-specific model availability have no live coverage here.

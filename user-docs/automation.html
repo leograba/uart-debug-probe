@@ -173,6 +173,13 @@ with serial.serial_for_url("rfc2217://127.0.0.1:7000", baudrate=115200, timeout=
 <h2 id="app">From the desktop app</h2>
 <p>Select the probe, the UART and the connection in the sidebar, open <b>Local RFC 2217</b>, set a port, or leave 0 for a free one, and press <b>Start</b>. The listener appears as a button showing its address: press it to copy the address, and press <b>Stop</b> to end it. Listeners end when the app closes.</p>
 
+<h2 id="ask">Ask about a recording</h2>
+<p>Open <b>Ask about a target</b> and select a model you already use. For a local example, start Ollama with a model you have installed. Substitute its name and a recording ID from <code>tznprobe history list</code> below.</p>
+<pre data-copy><code>tznprobe ask "Which boot stage failed?" --provider ollama --model MODEL --recording ID --preview</code></pre>
+<p>Omit <code>--preview</code> to review and confirm interactively. Check for secrets even after filtering. The excerpt contains up to 8 KiB from the last 64 blocks. Missing lines can change the answer. Check the original before acting. Use <code>--yes</code> only when you intend to send the current excerpt without inspection.</p>
+<p>For a local OpenAI-compatible server choose <code>local</code> and set its loopback port. For OpenAI, Anthropic, Gemini, OpenRouter or Bedrock set the credential named in the preview in the app environment. Bedrock also needs <code>--region</code>. Use a model that supports the selected chat endpoint. Online services may charge you and retain the request.</p>
+<p>For ACP choose a trusted executable with <code>--provider acp --executable PATH</code> and repeat <code>--arg</code> for each argument. It inherits your account access and environment, can contact its own provider and can use tools outside tznprobe. Keep secrets out of arguments. Review permission requests in <b>Coding agents</b>.</p>
+
 <h2 id="tested">What has been tested</h2>
 <p>On Linux, with a probe in <a href="diagnostics.html#selftest">self-test</a> so that it echoes, pySerial 3.5 and labgrid 26.1 exchanged binary data through the tunnel, and Miniterm and gensio echoed text, over both USB and Wi-Fi. The pytest example above also passed against a simulated probe. It has yet to be tested with an external target.</p>
         <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Terminal</a><a class="next" href="serial-apps.html"><small>Next</small>Existing serial apps</a></nav>

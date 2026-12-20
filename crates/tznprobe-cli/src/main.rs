@@ -1,4 +1,5 @@
 mod agent;
+mod ask;
 mod firmware;
 mod history;
 mod target;
@@ -58,6 +59,8 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Ask a local model, your provider or an ACP agent
+    Ask(ask::Ask),
     /// Describe hardware and analyze recorded boots
     #[command(subcommand)]
     Target(target::Command),
@@ -152,6 +155,9 @@ fn main() {
     }
 }
 fn run(args: &Args) -> Result<()> {
+    if let Action::Ask(cmd) = &args.action {
+        return cmd.run(args.json);
+    }
     if let Action::Target(cmd) = &args.action {
         return target::run(cmd, args.json);
     }

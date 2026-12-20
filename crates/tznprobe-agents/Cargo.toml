@@ -12,3 +12,6 @@ rmcp = {version="3.16",default-features=false,features=["server","macros","trans
 tokio = {version="1",features=["rt-multi-thread","time","io-std","macros"]}
 rusqlite = {version="0.44",features=["bundled"]}
 openssl.workspace = true
+agent-client-protocol = {version="5.9", features=["process"]}
+ureq = {version="3",default-features=false,features=["native-tls-no-default","json"]}
+tempfile = "3"
