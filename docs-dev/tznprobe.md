@@ -84,10 +84,12 @@ restores live forwarding. Never run physical mode in CI.
    a draft before publishing. A rerun can resume a draft. The workflow
    refuses to overwrite an already published release.
 4. On completion, pages.yml runs on main for the Pages environment. It
-   checks out the latest stable tag, verifies its assets and revision,
-   redraws illustrations and builds the versioned download links. A
-   failed deployment can be retried manually from main. Publication and
-   Pages are separate jobs. Check both results.
+   checks out main, verifies the assets of the latest stable release,
+   redraws illustrations and builds the versioned download links with
+   `dev/release.py publish`. The same workflow runs when a push to main
+   changes the guide, so the site is main's guide with the latest stable
+   downloads. A failed deployment can be retried manually from main.
+   Publication and Pages are separate jobs. Check both results.
 
 The default macOS signature is ad hoc and Windows binaries are unsigned.
 For provisioned builders, dev/release.py recognizes `TZNPROBE_SIGN_IDENTITY`,

@@ -160,8 +160,9 @@ publish host archives. Build UF2 images locally to keep the embedded vendor
 firmware out of shared artifacts.
 
 The [user guide](https://leograba.github.io/uart-debug-probe/) is published from
-[`user-docs/`](user-docs/README.md) at the latest stable release tag. Pages
-regenerates illustrations and download links from that version. Preview source pages with
+[`user-docs/`](user-docs/README.md) on `main`, with the downloads of the latest
+stable release. A push to `main` that changes the guide republishes it, and so does a
+release. Pages regenerates illustrations and download links. Preview source pages with
 `python3 -m http.server --directory user-docs`. Developer notes are in `docs-dev/`.
 
 Read [AGENTS.md](AGENTS.md), [firmware contracts](docs-dev/architecture.md),

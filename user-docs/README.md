@@ -11,21 +11,30 @@ python3 -m http.server --directory user-docs 8000   # then open http://localhost
 ```
 
 The guide is published at <https://leograba.github.io/uart-debug-probe/>
-from the latest stable release tag, not from `main`. After a successful
-tag build, or a manual run, [`pages.yml`](../.github/workflows/pages.yml)
-checks out that tag, redraws the figures and runs `dev/release.py guide`,
-which checks the links and publishes the pages and `assets/`. A push to
-`main` and a prerelease do not change the site. This file and `tools/` are
-not published. The site lives under `/uart-debug-probe/`, so keep every
-link relative.
+from `main`, with the downloads of the latest stable release. A push to
+`main` that changes this folder, a successful tag build, or a manual run
+starts [`pages.yml`](../.github/workflows/pages.yml). It checks out
+`main`, redraws the figures and runs `dev/release.py publish`, which
+checks the links and publishes the pages and `assets/`. A prerelease does
+not change the site. This file and `tools/` are not published. The site
+lives under `/uart-debug-probe/`, so keep every link relative.
 
-The release build edits the pages, so keep these in place:
+A merged change is live within minutes, and readers have the latest
+release, not `main`. Land guide text for an unreleased feature with its
+release or after it.
+
+The publishing build edits the pages, so keep these in place:
 
 - `<p class="meta">` in every sidebar. The build puts a link to that
   version's downloads in front of it.
 - `</article>` on `index.html`. The build inserts
   `<section id="release-downloads">` before it, which is why the cover's
   pager and footer sit after the article. `assets/site.css` styles it.
+- `<!-- release-download -->` and `<!-- release-download-note -->` in the
+  cover's band. The build puts the download button and the line under it
+  there. `assets/site.js` then points the button at the desktop app for
+  the reader's system, using the `data-tool` and `data-platform`
+  attributes of the links in the downloads table.
 - Keep the literal `-VERSION-` between the tool and platform in archive
   names on the installation and serial apps pages. The build substitutes
   the tag so commands work even when both archives are in the same folder.
@@ -39,7 +48,7 @@ Preview the result of the build, with a release manifest in `dist/`, using
 | Path | Contents |
 | --- | --- |
 | `index.html` and the other pages | Hand-edited HTML. Each page repeats the same sidebar. `index.html` is the cover. |
-| `assets/site.css`, `assets/site.js` | Styles and the optional copy button. Pages read fine without JavaScript. |
+| `assets/site.css`, `assets/site.js` | Styles, the optional copy button and the cover's download button targeting. Pages read fine without JavaScript. |
 | `assets/img/*.svg` | Generated illustrations. Do not edit them by hand. |
 | `tools/illustrations.py` | Draws every illustration with one palette and one Pico W outline. |
 

@@ -1,7 +1,16 @@
 name: Publish latest stable guide
 on:
-  # Pages is restricted to main. A completed tag workflow starts this
-  # workflow on the default branch. Never execute code from the trigger.
+  # The site is the guide on main with the downloads of the latest stable
+  # release. It is rebuilt when the guide changes on main and when a tag
+  # release completes. Pages is restricted to main, and every trigger
+  # builds main: never check out or execute code from a triggering run.
+  push:
+    branches: [main]
+    paths:
+      - "user-docs/**"
+      - "dev/release.py"
+      - "tests/test_user_docs.py"
+      - ".github/workflows/pages.yml"
   workflow_run:
     workflows: ["tznprobe release"]
     types: [completed]
@@ -9,15 +18,21 @@ on:
 
 permissions:
   contents: read
+# A run that will skip its jobs gets a group of its own. In the shared
+# group it would replace a pending deployment and then do nothing.
 concurrency:
-  group: pages
+  group: >-
+    ${{ github.ref == 'refs/heads/main' &&
+        (github.event_name != 'workflow_run' ||
+         (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+        && 'pages' || format('pages-skip-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
   build:
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'push' ||
        (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     outputs:
       ready: ${{ steps.latest.outputs.ready }}
@@ -28,25 +43,20 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - id: latest
-        env:
-          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          # A prerelease must never move Pages, including the first tag.
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
-            set -o pipefail
-            stable=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -s '[.[][] | select(.prerelease == false and .draft == false)] | length')
-            if [[ "$stable" == 0 ]]; then exit 0; fi
-          fi
+          # Downloads come only from a stable release. A prerelease never
+          # moves Pages, and without a stable release nothing is deployed.
+          set -o pipefail
+          stable=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -s '[.[][] | select(.prerelease == false and .draft == false)] | length')
+          if [[ "$stable" == 0 ]]; then exit 0; fi
           tag=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
           [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          sha=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
-          if [[ -n "$RELEASE_SHA" && "$RELEASE_SHA" != "$sha" ]]; then exit 0; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - if: steps.latest.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: refs/tags/${{ steps.latest.outputs.tag }}
+          ref: refs/heads/main
           persist-credentials: false
       - if: steps.latest.outputs.ready == 'true'
         env:
@@ -54,9 +64,8 @@ jobs:
         run: |
           gh release download "$TAG" --dir dist
           (cd dist && sha256sum -c SHA256SUMS)
-          test "$(git rev-parse HEAD)" = "$(jq -r .commit dist/release.json)"
           python3 user-docs/tools/illustrations.py
-          python3 dev/release.py guide "$TAG"
+          python3 dev/release.py publish "$TAG"
       - if: steps.latest.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
         with:
