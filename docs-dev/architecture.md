@@ -12,8 +12,10 @@ USB identity defaults to the historical development pair `2e8a:0004`,
 manufacturer `Graboski Tecnologia`, product `tznprobe` (previously `UART Debug Probe`) and a serial
 derived from the board's flash ID. Treat this as a local prototype identity.
 No exclusive USB ID assignment has been established for this project.
-Before distribution, obtain an appropriate allocation and change the defaults
-in the application Kconfig and the host discovery checks together.
+The 3.1 release retains this prototype pair for compatibility. This risks
+collisions with other products. For an allocated pair change application
+Kconfig, the OS adapters and all discovery checks together. See
+[firmware distribution](firmware-management.md).
 
 ## Forwarding and ownership
 
@@ -164,5 +166,5 @@ caches its output, so reading that value cannot confirm light emission.
   Zephyr's requirement files, then lock, inspect the lockfile diff, and
   run setup again. Keep all new tools inside the project environment.
 - Update the application VERSION for a firmware release. The CLI also
-  embeds the Git revision and a dirty marker for modified tracked files.
+  embeds the Git revision and a dirty marker for changes under app, dev or west.yml.
   Validate from a clean checkout and repeat guarded hardware verification.

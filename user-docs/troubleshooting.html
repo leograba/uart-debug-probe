@@ -31,7 +31,7 @@
           <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x and 2.1.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -96,6 +96,8 @@
   </tbody>
 </table></div>
 <h3 id="board">LED and firmware</h3>
+<p>If recovery finds no drive, check the model, USB data cable and mount permissions. Mount <code>RPI-RP2</code> read-write and refresh. For a busy probe, close both UARTs, monitors and diagnostics. If a download fails, wait for GitHub access to return or use a previously verified local copy. A checksum mismatch means you should discard that download and fetch a fresh copy.</p>
+<p>If flashing ends without verification, leave the cable connected and run <code>tznprobe info</code>. Check the version, revision and <code>image=normal</code>. If the console stays unavailable, follow <a href="get-started.html#bootsel">manual recovery</a>. Avoid erasing the whole flash, which would remove pairing.</p>
 <div class="table"><table>
   <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
   <tbody>
@@ -115,7 +117,7 @@
 </ol>
 
 <h2 id="recover">Recover an unresponsive probe</h2>
-<p>If the console answers, <code>bootsel</code> restarts the board into its bootloader. If it does not, use the button. The bootloader is in ROM and is always available. Installing firmware uses the project's Linux tools, as in <a href="get-started.html#flash">Set up the probe</a>.</p>
+<p>If the console answers, <code>bootsel</code> restarts the board into its bootloader. If it does not, use the button. The bootloader is in ROM and is always available. For an offline walkthrough run <code>tznprobe fw recovery</code> or open the desktop Firmware panel. Follow <a href="get-started.html#flash">Set up the probe</a>.</p>
 
 <figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels: hold the BOOTSEL button, plug in the USB cable while still holding, and release once the RPI-RP2 drive appears."></div><figcaption><b>Manual recovery.</b> Unplug the board, then follow the three steps and flash again.</figcaption></figure>
 
@@ -138,7 +140,7 @@
   <li>The local tunnel has no password. It trusts every program on the computer that runs it.</li>
   <li>Virtual serial ports on Windows need a separately installed COM port pair driver.</li>
   <li>The apps have been tested with a probe on Linux x86-64 only. The macOS, Windows and Linux ARM64 builds are untested on real hardware.</li>
-  <li>Building and flashing the firmware, and the project's test tools, need Linux. No firmware image is offered for download.</li>
+  <li>Building firmware from source and running developer hardware tests need Linux. Both apps can install a release UF2 over USB.</li>
 </ul>
         <nav class="pager" aria-label="Pages"><a class="prev" href="diagnostics.html"><small>Previous</small>Diagnostics</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>

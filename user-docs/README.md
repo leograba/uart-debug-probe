@@ -42,6 +42,10 @@ The publishing build edits the pages, so keep these in place:
   pySerial, Miniterm, gensio, Linux, macOS, Windows and `tznprobe attach`.
   A stable release fails without them.
 
+The same manifest supplies the optional Pico W download row. Only a
+normal firmware metadata object with all three files enables those links.
+Keep the source build anchor for older, host-only releases.
+
 Preview the result of the build, with a release manifest in `dist/`, using
 `python3 dev/release.py preview TAG`.
 

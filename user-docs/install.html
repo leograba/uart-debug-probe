@@ -31,7 +31,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x and 2.1.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -53,8 +53,8 @@
   </tbody>
 </table></div>
 <p>An archive holds the program, named <code>tznprobe</code> or <code>tznprobe-gui</code> (<code>.exe</code> on Windows, <code>tznprobe.app</code> for the macOS desktop app), and <code>THIRD-PARTY.txt</code> with the licenses of the bundled components. The Linux command-line archive adds the optional <a href="serial-apps.html#dev-links"><code>tznprobe-dev-links</code></a> script.</p>
-<div class="note"><span class="ico">i</span><div><strong>The firmware is not a download</strong>
-Releases contain the two apps only. Build the probe's firmware from source as described in <a href="get-started.html">Set up the probe</a>. The apps work with firmware 2.0.x, including a probe that still shows its earlier name, UART Debug Probe.</div></div>
+<div class="note"><span class="ico">i</span><div><strong>Installing the board for the first time?</strong>
+From tznprobe 3.1, download the Pico W UF2 alongside the apps or let either app fetch it. Follow <a href="get-started.html">Set up the probe</a>. Firmware 2.0.x still works with the new apps, including probes labeled UART Debug Probe.</div></div>
 
 <h2 id="verify">Verify what you downloaded</h2>
 <p>Download <code>SHA256SUMS</code> from the same release into the same folder and compare the checksums before you run anything.</p>
@@ -110,6 +110,7 @@ A saved profile is never changed afterwards, and pairing saves its own. If you w
   <thead><tr><th>Command</th><th>What it does</th></tr></thead>
   <tbody>
     <tr><td><code>tznprobe list</code></td><td>Lists attached probes and saved profiles, with their sessions.</td></tr>
+    <tr><td><code>tznprobe firmware</code> or <code>fw</code></td><td><a href="get-started.html#update">Check, download and install firmware</a> or show offline recovery steps.</td></tr>
     <tr><td><code>tznprobe info</code></td><td>Reads <code>status</code>, <code>sessions</code> and <code>wifi status</code> from a probe on USB.</td></tr>
     <tr><td><code>tznprobe status</code></td><td>Shows the sessions that tznprobe holds on this computer.</td></tr>
     <tr><td><code>tznprobe doctor</code></td><td>Checks that the console answers and that the saved Wi-Fi name resolves.</td></tr>

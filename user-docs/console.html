@@ -31,7 +31,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x and 2.1.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -67,7 +67,8 @@
     <tr><td><code>wifi led-on</code> / <code>led-off</code></td><td>Shows or hides the <a href="wireless.html#led">Wi-Fi status patterns</a> on the LED until the next reboot.</td></tr>
     <tr><td><code>sessions</code></td><td>Lists the owner and monitor of each UART. See <a href="#sessions">reading sessions</a>.</td></tr>
     <tr><td><code>sessions close 0</code> / <code>1</code></td><td>Disconnects the wireless writer and monitor of that UART.</td></tr>
-    <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader, ready for new firmware.</td></tr>
+    <tr><td><code>firmware</code></td><td>Reports the board, image type, version, revision and pairing layout for verification (2.1 and later).</td></tr>
+    <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader. Close UARTs, monitors and diagnostics first. From 2.1, a busy probe refuses this command.</td></tr>
     <tr><td><code>reboot</code></td><td>Restarts the installed firmware.</td></tr>
   </tbody>
 </table></div>

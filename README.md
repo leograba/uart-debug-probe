@@ -27,6 +27,15 @@ only. Its onboard LED is wired to the CYW43439. The probe initializes the
 AIROC driver for GPIO access. Wi-Fi joins only after USB pairing.
 Bluetooth stays off.
 
+## Install release firmware
+
+Download the [latest release](https://github.com/leograba/uart-debug-probe/releases/latest)
+for the original RP2040 Pico W. Review the firmware notices. Disconnect
+targets and use **Firmware** in the desktop app or run
+`tznprobe firmware recovery` for offline instructions. On a running
+probe use `tznprobe fw check` and `tznprobe fw flash` over USB. See
+[setup and recovery](user-docs/get-started.html) for details.
+
 ## Build firmware from a fresh clone
 
 On Ubuntu 24.04 x86-64, install the host prerequisites once.
@@ -156,8 +165,8 @@ for role-specific keys, different computers, rotation and recovery.
 Run **Actions → Verify Pico W** for a firmware-only check. The **tznprobe release**
 workflow also verifies firmware and runs native host builds. Manual runs
 rehearse packaging. Only a qualifying version tag on main history can
-publish host archives. Build UF2 images locally to keep the embedded vendor
-firmware out of shared artifacts.
+publish the host archives and normal Pico W UF2, its metadata and notices.
+The guarded image stays in the build workspace.
 
 The [user guide](https://leograba.github.io/uart-debug-probe/) is published from
 [`user-docs/`](user-docs/README.md) on `main`, with the downloads of the latest

@@ -1,6 +1,6 @@
 # tznprobe 3 host qualification
 
-Host version 3.0.0 targets firmware 2.0.x. Firmware 2.0.1 changes the
+Host version 3.1.0 targets firmware 2.0.x and 2.1.x. Firmware 2.0.1 changes the
 product and status labels. Discovery still accepts 2.0.0 and the existing
 four endpoint keys. The USB IDs, interface numbers, loopback payload,
 pairing frame and wire protocol stay unchanged.
@@ -69,7 +69,7 @@ restores live forwarding. Never run physical mode in CI.
 
 1. Update the workspace version, refresh Cargo.lock, complete the guide
    and run the checks above. Use the Actions manual rehearsal to test
-   the five native runner targets and assemble ten archives without
+   the five native runner targets and assemble all fifteen assets without
    publication. It tests the guide with an RC tag. Both rehearsal and stable
    validation require labgrid on the cover and coverage of the supported clients,
    platforms and attachment command.
@@ -78,7 +78,9 @@ restores live forwarding. Never run physical mode in CI.
    `-alpha.N`, `-beta.N` and `-rc.N` produce prereleases for positive N.
    Host builds target Ubuntu 24.04 x86-64 and ARM64, macOS Intel and
    Apple silicon, and Windows x86-64. Packages include third-party notices.
-   UF2 files stay local pending USB allocation and redistribution review.
+   The normal firmware, metadata and notices use the same tag and commit.
+   Review [firmware qualification and distribution](firmware-management.md)
+   before a release. Keep the guarded build local.
 3. Assembly checks the exact asset set, manifest, hashes and generated
    site. The publisher checks the tag, attests artifacts and uploads into
    a draft before publishing. A rerun can resume a draft. The workflow
