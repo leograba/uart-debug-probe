@@ -4,8 +4,10 @@ import hashlib
 import json
 import re
 import shutil
+import struct
 from pathlib import Path
 
+import firmware
 import pytest
 import release
 
@@ -41,6 +43,24 @@ def test_font_licenses_ship():
     assert text.count("SIL OPEN FONT LICENSE Version 1.1") == 2
 
 
+def sample(folder):
+    data = bytearray(512)
+    struct.pack_into(
+        "<8I", data, 0, 0x0A324655, 0x9E5D5157, 0x2000, firmware.BASE, 256, 0, 1, firmware.FAMILY
+    )
+    struct.pack_into("<I", data, 508, 0x0AB16F30)
+    commit = "ab" * 20
+    marker = (
+        f"TZNPROBE-UF2/1|{firmware.BOARD}|normal|{firmware.VERSION}|{commit[:12]}|1|END".encode()
+    )
+    data[32 : 32 + len(marker)] = marker
+    meta = firmware.describe(data, "normal", commit, commit[:12])
+    (folder / firmware.FILES[0]).write_bytes(data)
+    (folder / firmware.FILES[1]).write_text(json.dumps(meta))
+    (folder / firmware.FILES[2]).write_text("test notices")
+    return meta
+
+
 def test_release_set(tmp_path, monkeypatch):
     monkeypatch.setattr(release, "DIST", tmp_path)
     monkeypatch.setenv("GITHUB_SHA", "ab" * 20)
@@ -53,9 +73,19 @@ def test_release_set(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         release.manifest(tag)
     forbidden.unlink()
+    with pytest.raises(ValueError):
+        release.manifest(tag)
+    meta = sample(tmp_path)
+    with pytest.raises(ValueError):
+        firmware.verify(tmp_path, "ff" * 20)
     release.manifest(tag)
-    assert len(json.loads((tmp_path / "release.json").read_text())["assets"]) == 10
-    assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 11
+    data = json.loads((tmp_path / "release.json").read_text())
+    assert len(data["assets"]) == 13 and data["firmware"] == meta
+    assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 14
+    image = tmp_path / firmware.FILES[0]
+    image.write_bytes(image.read_bytes().replace(b"normal", b"danger"))
+    with pytest.raises(ValueError):
+        firmware.verify(tmp_path)
 
 
 def test_site(tmp_path, monkeypatch):
@@ -70,7 +100,17 @@ def test_site(tmp_path, monkeypatch):
     tag = f"v{release.VERSION}"
     release.DIST.mkdir()
     assets = [release.filename(tag, t, p) for t in release.TOOLS for p in release.PLATFORMS]
-    (release.DIST / "release.json").write_text(json.dumps({"tag": tag, "assets": assets}))
+    meta = sample(release.DIST)
+    (release.DIST / "release.json").write_text(
+        json.dumps(
+            {
+                "tag": tag,
+                "assets": assets + firmware.FILES,
+                "firmware": meta,
+                "commit": meta["commit"],
+            }
+        )
+    )
     site = tmp_path / "preview"
     cover = root / "index.html"
     old = cover.read_text()
@@ -84,7 +124,7 @@ def test_site(tmp_path, monkeypatch):
     cover.write_text(old)
     release.guide(tag, site, "test/repo")
     page = (site / "index.html").read_text()
-    assert all(f"/releases/download/{tag}/{name}" in page for name in assets)
+    assert all(f"/releases/download/{tag}/{name}" in page for name in assets + firmware.FILES)
     assert 'id="download" href="#release-downloads"' in page
     assert 'class="download-note"' in page and "<!-- release-download" not in page
     targets = re.findall(r'href="[^"]+/([^"/]+)" data-tool="([^"]+)" data-platform="([^"]+)"', page)

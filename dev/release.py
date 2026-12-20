@@ -1,4 +1,4 @@
-"""Host release assembly. No upload, repository writes, USB or credentials."""
+"""Host and firmware release assembly. No upload, repository writes, USB or credentials."""
 
 import argparse
 import hashlib
@@ -15,6 +15,8 @@ import tempfile
 import tomllib
 import zipfile
 from pathlib import Path
+
+import firmware
 
 PLATFORMS = ("linux-x86_64", "linux-arm64", "windows-x86_64", "macos-arm64", "macos-x86_64")
 TOOLS = ("tznprobe", "tznprobe-gui")
@@ -184,10 +186,15 @@ def package(tag, platform):
 
 
 def manifest(tag):
-    files = [filename(tag, t, p) for t in TOOLS for p in PLATFORMS]
+    files = [filename(tag, t, p) for t in TOOLS for p in PLATFORMS] + firmware.FILES
     if sorted(p.name for p in DIST.iterdir()) != sorted(files):
         raise ValueError("incomplete release or unexpected files")
-    data = {"tag": tag, "commit": os.environ["GITHUB_SHA"], "firmware": "2.0.x", "assets": files}
+    data = {
+        "tag": tag,
+        "commit": os.environ["GITHUB_SHA"],
+        "firmware": firmware.verify(DIST, os.environ["GITHUB_SHA"]),
+        "assets": files,
+    }
     (DIST / "release.json").write_text(json.dumps(data, indent=2) + "\n")
     sums = []
     for name in files + ["release.json"]:
@@ -205,11 +212,33 @@ def guide(tag, site, repo, strict=True, released=False):
     name = re.compile(
         rf"(tznprobe-gui|tznprobe)-{re.escape(tag)}-([a-z0-9_]+-[a-z0-9_]+)\.(?:tar\.gz|zip)"
     )
-    found = [name.fullmatch(asset) for asset in data["assets"]]
+    meta = data.get("firmware")
+    extras = []
+    if isinstance(meta, dict):
+        version = meta.get("version")
+        if (
+            not isinstance(version, str)
+            or not re.fullmatch(r"\d+\.\d+\.\d+", version)
+            or meta.get("board") != firmware.BOARD
+            or meta.get("variant") != "normal"
+            or not meta.get("commit")
+            or meta["commit"] != data.get("commit")
+        ):
+            raise ValueError("unsupported firmware manifest")
+        base = f"tznprobe-firmware-v{version}-pico-w"
+        extras = [base + ".uf2", base + ".json", "FIRMWARE-NOTICES.txt"]
+        if any(data["assets"].count(a) != 1 for a in extras):
+            raise ValueError("missing firmware downloads")
+        if not released and meta != firmware.verify(DIST, data["commit"]):
+            raise ValueError("firmware metadata mismatch")
+    elif not released:
+        raise ValueError("missing firmware manifest")
+    archives = [a for a in data["assets"] if a not in extras]
+    found = [name.fullmatch(asset) for asset in archives]
     expected = sorted(filename(tag, t, p) for t in TOOLS for p in PLATFORMS)
-    if data["tag"] != tag or not all(found) or len(set(data["assets"])) != len(found):
+    if data["tag"] != tag or not all(found) or len(set(archives)) != len(found):
         raise ValueError("mismatched download manifest")
-    if not released and sorted(data["assets"]) != expected:
+    if not released and sorted(archives) != expected:
         raise ValueError("mismatched download manifest")
     assets = {(m[1], m[2]): m[0] for m in found}
     platforms = [p for p in PLATFORMS if any(k[1] == p for k in assets)]
@@ -254,10 +283,21 @@ def guide(tag, site, repo, strict=True, released=False):
         f"{link('tznprobe-gui', p)}{link('tznprobe', p)}</tr>"
         for p in platforms
     )
+    fw_links = (
+        f'<h3 id="firmware-download">Pico W firmware {version} · RP2040</h3>'
+        f'<p><a class="button primary" href="{url}/{extras[0]}">Download UF2</a> '
+        f'<a href="{url}/{extras[1]}">Firmware metadata</a> · '
+        f'<a href="{url}/{extras[2]}">Firmware notices</a> · '
+        '<a href="get-started.html#flash">Installation steps</a></p>'
+        if extras
+        else "<p>Firmware downloads and the Firmware panel start with tznprobe 3.1. "
+        'For this release <a href="get-started.html#build">build from source</a>.</p>'
+    )
     downloads = (
         f'<section class="content" id="release-downloads"><h2>Downloads · {tag}</h2>'
         '<div class="table"><table><thead><tr><th>Platform</th><th>Desktop app</th>'
         f"<th>Command line</th></tr></thead><tbody>{rows}</tbody></table></div>"
+        f"{fw_links}"
         f'<p>Check a download against <a href="{url}/SHA256SUMS">SHA256SUMS</a> '
         f'and <a href="{url}/release.json">release.json</a>, as described in '
         '<a href="install.html#verify">verify what you downloaded</a>.</p></section>'
@@ -304,7 +344,8 @@ def guide(tag, site, repo, strict=True, released=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=["validate", "package", "manifest", "guide", "preview", "publish"]
+        "action",
+        choices=["validate", "package", "firmware", "manifest", "guide", "preview", "publish"],
     )
     parser.add_argument("tag")
     parser.add_argument("--platform", choices=PLATFORMS)
@@ -313,6 +354,8 @@ def main():
     validate(args.tag, released=args.action == "publish")
     if args.action == "package":
         package(args.tag, args.platform)
+    elif args.action == "firmware":
+        firmware.package(DIST)
     elif args.action == "manifest":
         manifest(args.tag)
     elif args.action in ("guide", "preview", "publish"):

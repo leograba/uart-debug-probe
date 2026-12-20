@@ -100,6 +100,7 @@ jobs:
             TZNPROBE_HOME="$(cygpath -w "$TZNPROBE_HOME")"
           fi
           target/release/tznprobe --version
+          target/release/tznprobe firmware flash --help
           target/release/tznprobe list --json
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a target/release/tznprobe-gui --smoke-test
@@ -118,6 +119,8 @@ jobs:
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -127,10 +130,18 @@ jobs:
           sudo apt-get install -y python3-venv libudev-dev gensio-bin picocom tio minicom
           ./probe setup
           ./probe check
+          python3 dev/release.py firmware "$TAG"
           rustup toolchain install "$RUST_VERSION" --profile minimal
           cargo +"$RUST_VERSION" build --locked -p tznprobe-cli
           .probe/bootstrap/bin/uv pip install --python .probe/runtime/bin/python --target .probe/interop --require-hashes -r dev/interop.lock
           PATH="$PWD/target/debug:$PATH" PYTHONPATH="$PWD/.probe/interop" .probe/runtime/bin/python dev/client_check.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: packages-firmware
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5
 
   assemble:
     needs: [validate, build, interoperability]
@@ -203,7 +214,7 @@ jobs:
 
           Choose the archive matching your operating system and CPU. Check it against **SHA256SUMS**. See the [user guide](https://leograba.github.io/uart-debug-probe/) for installation and pairing.
 
-          These apps work with Pico W firmware 2.0.x. Existing users can import their keys. Firmware is built locally from source. Windows builds are unsigned and macOS builds are ad hoc signed.'
+          The **UF2** is for the original Raspberry Pi Pico W (RP2040) only. Disconnect targets and use the Firmware panel or tznprobe firmware to install over USB. See **FIRMWARE-NOTICES.txt** for third-party terms. This unofficial build uses a prototype USB identity. The apps also work with firmware 2.0.x. Windows builds are unsigned and macOS builds are ad hoc signed.'
           fi
           gh release upload "$TAG" dist/* --clobber
           if [[ "$STABLE" == true ]]; then

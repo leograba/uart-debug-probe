@@ -9,6 +9,7 @@ on:
     paths:
       - "user-docs/**"
       - "dev/release.py"
+      - "dev/firmware.py"
       - "tests/test_user_docs.py"
       - ".github/workflows/pages.yml"
   workflow_run:
