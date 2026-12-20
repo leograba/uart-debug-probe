@@ -63,7 +63,13 @@ fn save_new(path: &Path, bytes: &[u8]) -> Result<()> {
     f.sync_all()?;
     Ok(())
 }
-const KEYS: [&str; 4] = ["uart0.key", "uart1.key", "monitor0.key", "monitor1.key"];
+const KEYS: [&str; 5] = [
+    "uart0.key",
+    "uart1.key",
+    "monitor0.key",
+    "monitor1.key",
+    "control.key",
+];
 pub fn key(dir: &Path, n: usize) -> Result<[u8; 32]> {
     let path = dir.join(KEYS[n]);
     let meta = path
@@ -194,8 +200,8 @@ pub fn setup(mut p: Profile, alias: &str, mode: Setup) -> Result<Profile> {
             .split_whitespace()
             .find_map(|v| v.strip_prefix("host=").map(String::from));
     }
-    let mut keys = [[0; 32]; 4];
-    let mut present = [false; 4];
+    let mut keys = [[0; 32]; 5];
+    let mut present = [false; 5];
     match mode {
         Setup::Import(from) => {
             for (i, file) in KEYS.iter().enumerate() {
@@ -213,7 +219,9 @@ pub fn setup(mut p: Profile, alias: &str, mode: Setup) -> Result<Profile> {
             for k in &mut keys {
                 rand_bytes(k)?
             }
-            present.fill(true);
+            let (_, status) = p.usb.as_ref().context("pairing requires USB")?.console()?;
+            present[..4].fill(true);
+            present[4] = status.split_whitespace().any(|s| s == "pair=2");
         }
         Setup::UsbOnly => {}
     }
@@ -228,8 +236,12 @@ pub fn setup(mut p: Profile, alias: &str, mode: Setup) -> Result<Profile> {
         let usb = p.usb.as_ref().context("pairing requires USB")?;
         let mut seed = [0; 48];
         rand_bytes(&mut seed)?;
-        let frame =
-            tznprobe_protocol::pair_frame(ssid.as_bytes(), password.as_bytes(), &keys, &seed)?;
+        let frame = tznprobe_protocol::pair_frame(
+            ssid.as_bytes(),
+            password.as_bytes(),
+            &keys[..if present[4] { 5 } else { 4 }],
+            &seed,
+        )?;
         let (mut c, status) = usb.console()?;
         ensure!(
             status.contains("mode=live")
@@ -240,7 +252,15 @@ pub fn setup(mut p: Profile, alias: &str, mode: Setup) -> Result<Profile> {
                     == 2,
             "close sessions and diagnostics"
         );
-        shell(&mut *c, "pair", "pair ready v1")?;
+        if present[4] {
+            ensure!(
+                status.split_whitespace().any(|s| s == "pair=2"),
+                "probe capabilities changed"
+            );
+            shell(&mut *c, "pair2", "pair ready v2")?;
+        } else {
+            shell(&mut *c, "pair", "pair ready v1")?;
+        }
         c.set_timeout(Duration::from_secs(4))?;
         cleanup.0 = None;
         c.write_all(&frame)?;

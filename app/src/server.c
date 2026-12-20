@@ -19,17 +19,21 @@ struct endpoint {
 	struct client client;
 };
 
-static struct endpoint endpoints[ENDPOINTS];
+static struct endpoint endpoints[ENDPOINTS + 1];
+static int count;
 static const uint8_t identity[] = "probe";
 
 int server_credentials(const struct profile *p)
 {
-	for (int i = 0; i < ENDPOINTS; i++) {
+	const uint8_t *control = pairing_control_key();
+	count = ENDPOINTS + (control != NULL);
+	for (int i = 0; i < count; i++) {
+		const uint8_t *key = i == ENDPOINTS ? control : p->keys[i];
 		endpoints[i].listener = -1;
 		endpoints[i].client.fd = -1;
 		/* Independent per-port keys bind the authenticated stream to
 		 * one UART and role even if a connection is redirected. */
-		if (tls_credential_add(i + 1, TLS_CREDENTIAL_PSK, p->keys[i], KEY_BYTES) ||
+		if (tls_credential_add(i + 1, TLS_CREDENTIAL_PSK, key, KEY_BYTES) ||
 		    tls_credential_add(i + 1, TLS_CREDENTIAL_PSK_ID, identity,
 				       sizeof(identity) - 1)) {
 			return -EIO;
@@ -52,7 +56,7 @@ static void drop(int i)
 
 void server_close(void)
 {
-	for (int i = 0; i < ENDPOINTS; i++) {
+	for (int i = 0; i < count; i++) {
 		drop(i);
 		if (endpoints[i].listener >= 0) {
 			zsock_close(endpoints[i].listener);
@@ -63,10 +67,12 @@ void server_close(void)
 
 int server_open(void)
 {
-	for (int i = 0; i < ENDPOINTS; i++) {
+	for (int i = 0; i < count; i++) {
 		struct net_sockaddr_in addr = {
 			.sin_family = NET_AF_INET,
-			.sin_port = net_htons((i < LINK_COUNT ? 4000 : 4100) + i % LINK_COUNT),
+			.sin_port = net_htons(i == ENDPOINTS ? 4200
+							     : (i < LINK_COUNT ? 4000 : 4100) +
+								       i % LINK_COUNT),
 		};
 		int fd = zsock_socket(NET_AF_INET, NET_SOCK_STREAM, NET_IPPROTO_TLS_1_2);
 		endpoints[i].listener = fd;
@@ -96,7 +102,7 @@ static void accept_client(struct endpoint *ep)
 		return;
 	}
 	int yes = 1;
-	if (ep->client.fd >= 0 && !ep->client.claimed) {
+	if (ep != &endpoints[ENDPOINTS] && ep->client.fd >= 0 && !ep->client.claimed) {
 		drop(ep - endpoints);
 	}
 	if (ep->client.fd >= 0 || zsock_fcntl(fd, ZVFS_F_SETFL, ZVFS_O_NONBLOCK) ||
@@ -225,12 +231,41 @@ static int service(struct client *c, unsigned int port, bool observer)
 	return 0;
 }
 
+/* One four-byte request per authenticated connection. Never take a UART
+ * lease. No retries of the physical operation on partial sends. */
+static int control_step(struct client *c)
+{
+	if (k_uptime_get() >= c->deadline) {
+		return -ETIMEDOUT;
+	}
+	if (!c->length) {
+		int n = zsock_recv(c->fd, c->input + c->end, sizeof(c->input) - c->end,
+				   ZSOCK_MSG_DONTWAIT);
+		if (n <= 0) {
+			return n < 0 && errno == EAGAIN ? 0 : -EIO;
+		}
+		c->end += n;
+		if (c->end < 4) {
+			return 0;
+		}
+		if (c->end != 4 || memcmp(c->input, "TP1", 3) || c->input[3] >= 4) {
+			return -EPROTO;
+		}
+		c->output[0] = pulse_start(c->input[3]) ? 1 : 0;
+		c->length = 1;
+	}
+	int n = zsock_send(c->fd, c->output, 1, ZSOCK_MSG_DONTWAIT);
+	return n < 0 && errno == EAGAIN ? 0 : -ECONNRESET;
+}
+
 void server_step(void)
 {
-	for (int i = 0; i < ENDPOINTS; i++) {
+	for (int i = 0; i < count; i++) {
 		struct endpoint *ep = &endpoints[i];
 		accept_client(ep);
-		if (ep->client.fd >= 0 && service(&ep->client, i % LINK_COUNT, i >= LINK_COUNT)) {
+		if (ep->client.fd >= 0 &&
+		    (i == ENDPOINTS ? control_step(&ep->client)
+				    : service(&ep->client, i % LINK_COUNT, i >= LINK_COUNT))) {
 			drop(i);
 		}
 	}

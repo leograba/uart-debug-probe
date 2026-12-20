@@ -13,7 +13,7 @@ target_compile_options(app PRIVATE -Wall -Werror -fanalyzer)
 target_sources(app PRIVATE src/main.c src/usb.c src/bridge.c src/transport.c src/console.c
                            src/indicator.c src/indicator_gpio.c)
 target_include_directories(app PRIVATE src)
-target_sources(app PRIVATE src/pairing.c)
+target_sources(app PRIVATE src/pairing.c src/pulse.c)
 target_include_directories(app PRIVATE
   ${ZEPHYR_TF_PSA_CRYPTO_MODULE_DIR}/drivers/builtin/include)
 target_sources(app PRIVATE src/rfc2217.c)

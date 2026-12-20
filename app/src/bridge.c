@@ -29,14 +29,32 @@ static struct link links[LINK_COUNT] = {
 	{.cdc = DEV(cdc_acm_uart2), .uart = DEV(uart1), .hw = uart1_hw},
 };
 static enum probe_mode current;
-static bool storing;
+static bool storing, pulsing;
+
+bool bridge_pulse_begin(void)
+{
+	unsigned int key = irq_lock();
+	bool ready = current == LIVE && !storing && !pulsing;
+	if (ready) {
+		pulsing = true;
+	}
+	irq_unlock(key);
+	return ready;
+}
+
+void bridge_pulse_end(void)
+{
+	unsigned int key = irq_lock();
+	pulsing = false;
+	irq_unlock(key);
+}
 
 /* RP2040 flash operations can stall execution from XIP. Reserve both
  * links for the write, without holding an IRQ lock while NVS runs. */
 bool bridge_storage_begin(void)
 {
 	unsigned int key = irq_lock();
-	bool idle = current == LIVE && !storing;
+	bool idle = current == LIVE && !storing && !pulsing;
 	for (size_t i = 0; i < LINK_COUNT; i++) {
 		struct link *link = &links[i];
 		idle &= !link->io.dtr && !link->io.remote && !link->observing;
@@ -356,6 +374,10 @@ int bridge_mode(enum probe_mode mode)
 	unsigned int key = irq_lock();
 	int err = 0;
 	if (mode != current) {
+		if (pulsing || storing) {
+			irq_unlock(key);
+			return -EBUSY;
+		}
 		for (size_t i = 0; i < LINK_COUNT; i++) {
 			if (links[i].io.remote && mode != LIVE) {
 				irq_unlock(key);

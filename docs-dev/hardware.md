@@ -134,3 +134,44 @@ Exclude the storage partition from restores and pair with fresh secrets.
    that USB data continues, the station rejoins and fresh clients can
    connect. A power-only setup needs a separate test with the data cable
    removed. Confirm power before unplugging an unattended device.
+
+## Momentary controls in firmware 2.2
+
+Keep GP2, GP3, GP10 and GP11 disconnected for bench validation as well
+as the UART pins. Test pulse commands in live mode with the target absent.
+The two outputs per UART model reset and power *button* inputs. The firmware
+takes each line low and switches back to input with pulls disabled on timer
+expiry. It never commands high. The nominal low times are 100 ms and 250 ms
+respectively. One reservation spans both callers, all lines and a two-second
+cooldown. It excludes flash writes and entry to diagnostics. A positive
+acknowledgement means started. Never automatically retry a missing reply.
+
+| UART | Reset | Power button |
+| --- | --- | --- |
+| A / 0 | GP2, pin 4 | GP3, pin 5 |
+| B / 1 | GP10, pin 14 | GP11, pin 15 |
+
+The release timer survives host loss. It depends on interrupts and a working
+kernel. The fatal path releases the lines before ROM recovery. Only guarded
+builds have the additional recovery watchdog. Software cannot guarantee a
+maximum low time during a hardware or kernel lockup. Use an independently
+limited, isolated, fail-safe fixture. Do not drive loads or wire directly to
+unverified inputs. Check reset, BOOTSEL, probe power loss, weak pull-ups,
+back-feed, line voltage and timing on the fixture before connecting a target.
+Pads may have pulls active before early boot and in ROM. Disconnect all
+targets before updating. No electrical or external reset behavior has been
+qualified. Native tests substitute GPIO state and use real Zephyr timers.
+
+### 2.2 design review and offline qualification
+
+One Claude Fable 5.2 pass found a startup typo and risks around pulls,
+reset, flash stalls, unauthenticated eviction and RAM. Startup releases
+the pins in PRE_KERNEL_1. Pairing load and seed advance precede USB and
+the wireless worker. Control admission waits for the previous connection
+to finish or expire. The driver uses 11 TLS contexts, 10 credentials,
+16 network contexts, 18 connections, 32 file descriptors and a 52 KiB
+TLS heap. Guarded linking left about 6 KiB free. The control record
+is cleared from RAM on a binding mismatch. Staging rejects an existing
+key destination and preserves pending material on uncertain outcomes.
+Offline checks passed 66 Python tests and 19 native Zephyr tests, including
+the four-line GPIO simulation. Verify concurrent sessions on real hardware.

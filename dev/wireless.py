@@ -69,6 +69,7 @@ def network(interface):
 def payload(ssid, password, keys):
     hw.require(1 <= len(ssid) <= 32, "SSID must be 1 to 32 bytes")
     hw.require(8 <= len(password) <= 63 and b"\0" not in password, "Expected WPA2 passphrase")
+    hw.require(len(keys) in (4, 5) and all(len(k) == 32 for k in keys), "Invalid endpoint keys")
     raw = struct.pack(
         "<BBB32s63s128s48s",
         1,
@@ -76,9 +77,11 @@ def payload(ssid, password, keys):
         len(password),
         ssid,
         password,
-        b"".join(keys),
+        b"".join(keys[:4]),
         secrets.token_bytes(48),
     )
+    if len(keys) == 5:
+        raw += keys[4]
     return (raw + struct.pack("<I", zlib.crc32(raw))).hex().encode() + b"\r"
 
 
@@ -95,7 +98,7 @@ def stage_keys(folder, keys):
     staged = {}
     try:
         for i, key in enumerate(keys):
-            path = key_path(folder, i % 2, i >= 2)
+            path = folder / "control.key" if i == 4 else key_path(folder, i % 2, i >= 2)
             pending = path.with_suffix(".key.new")
             with os.fdopen(
                 os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
@@ -121,8 +124,8 @@ def activate_keys(staged):
 def provision(console, folder, keys, message):
     staged = stage_keys(folder, keys)
     try:
-        console.write(b"pair\r")
-        hw.receive(console, ["pair ready v1"])
+        console.write(b"pair2\r" if len(keys) == 5 else b"pair\r")
+        hw.receive(console, ["pair ready v2" if len(keys) == 5 else "pair ready v1"])
     except BaseException:
         for pending in staged:
             pending.unlink(missing_ok=True)
@@ -148,8 +151,6 @@ def pair(args):
         hw.require(sys.stdin.isatty(), "Use a terminal for private passphrase entry")
         ssid = input("Network name: ").encode()
         password = getpass.getpass("WPA2 passphrase: ").encode()
-    keys = [secrets.token_bytes(32) for _ in range(4)]
-    message = payload(ssid, password, keys)
     with hw.connect(paths[0]) as console:
         status = hw.identify(console)
         hw.require(
@@ -165,7 +166,10 @@ def pair(args):
             not any(key_path(args.keys, i % 2, i >= 2).exists() for i in range(4)),
             "Keys already exist. Use --keys with a new private directory for re-pairing",
         )
-        provision(console, args.keys, keys, message)
+        count = 5 if "pair=2" in status.split() else 4
+        hw.require(not (args.keys / "control.key").exists(), "Choose a new key directory")
+        keys = [secrets.token_bytes(32) for _ in range(count)]
+        provision(console, args.keys, keys, payload(ssid, password, keys))
         print("Pairing saved. Rebooting the probe.", flush=True)
         console.write(b"reboot\r")
         start = time.monotonic()
@@ -189,7 +193,7 @@ def pair(args):
                 print(status.strip(), flush=True)
                 last = status
             if "wifi=online" in status:
-                print(f"Keep the four private endpoint keys in {args.keys}")
+                print(f"Keep the {count} private endpoint keys in {args.keys}")
                 return
             time.sleep(0.5)
         raise RuntimeError("Pairing saved, Wi-Fi not online. Check 'wifi status' over USB")

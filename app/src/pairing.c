@@ -68,6 +68,58 @@ static int save(const struct profile *p)
 	return nvs_write(&store, 1, p, sizeof(*p)) == sizeof(*p) ? 0 : -EIO;
 }
 
+/* Record 1 stays readable by earlier firmware. Record 2 grants control
+ * only alongside the UART credentials from the same provisioning. */
+struct control_record {
+	uint8_t binding[32];
+	uint8_t key[KEY_BYTES];
+};
+static struct control_record control;
+static bool has_control;
+
+const uint8_t *pairing_control_key(void)
+{
+	return has_control ? control.key : NULL;
+}
+
+static bool separate(const struct profile *p, const uint8_t *key)
+{
+	if (!memcmp(key, (uint8_t[KEY_BYTES]){0}, KEY_BYTES)) {
+		return false;
+	}
+	for (int i = 0; i < ENDPOINTS; i++) {
+		if (!memcmp(key, p->keys[i], KEY_BYTES)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+static int bind_keys(const struct profile *p, uint8_t *binding)
+{
+	const mbedtls_md_info_t *md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+	return md ? mbedtls_md(md, p->keys[0], sizeof(p->keys), binding) : -EIO;
+}
+
+static int provision(const struct profile *p, const uint8_t *key)
+{
+	if (!store.ready || !valid(p)) {
+		return -EINVAL;
+	}
+	if (!key) {
+		int rc = nvs_delete(&store, 2);
+		return rc && rc != -ENOENT ? rc : save(p);
+	}
+	struct control_record next;
+	if (!separate(p, key) || bind_keys(p, next.binding)) {
+		return -EINVAL;
+	}
+	memcpy(next.key, key, KEY_BYTES);
+	int n = nvs_write(&store, 2, &next, sizeof(next));
+	mbedtls_platform_zeroize(&next, sizeof(next));
+	return n == sizeof(next) ? save(p) : -EIO;
+}
+
 int pairing_load(struct profile *p)
 {
 	int rc = nvs_mount(&store);
@@ -88,6 +140,13 @@ int pairing_load(struct profile *p)
 		return -EIO;
 	}
 	mbedtls_platform_zeroize(p->seed, sizeof(p->seed));
+	uint8_t binding[32];
+	has_control = nvs_read(&store, 2, &control, sizeof(control)) == sizeof(control) &&
+		      separate(p, control.key) && !bind_keys(p, binding) &&
+		      !memcmp(binding, control.binding, sizeof(binding));
+	if (!has_control) {
+		mbedtls_platform_zeroize(&control, sizeof(control));
+	}
 	atomic_set(&seeded, 1);
 	return 0;
 }
@@ -105,8 +164,8 @@ int pairing_forget(void)
 /* The secret payload never goes through shell parsing, echo or history.
  * A single line of hex plus CRC32 permits paced writes over CDC ACM.
  */
-static char input[(sizeof(struct profile) + 4) * 2];
-static size_t used;
+static char input[(sizeof(struct profile) + KEY_BYTES + 4) * 2];
+static size_t used, payload;
 
 static void receive_profile(const struct shell *sh, uint8_t *data, size_t len, void *ctx)
 {
@@ -120,14 +179,16 @@ static void receive_profile(const struct shell *sh, uint8_t *data, size_t len, v
 			}
 			continue;
 		}
-		uint8_t raw[sizeof(input) / 2];
+		static uint8_t raw[sizeof(input) / 2];
 		int rc = -EINVAL;
-		if (used == sizeof(input) &&
-		    hex2bin(input, used, raw, sizeof(raw)) == sizeof(raw) &&
-		    crc32_ieee(raw, sizeof(struct profile)) ==
-			    sys_get_le32(raw + sizeof(struct profile))) {
+		if (used == (payload + 4) * 2 &&
+		    hex2bin(input, used, raw, sizeof(raw)) == payload + 4 &&
+		    crc32_ieee(raw, payload) == sys_get_le32(raw + payload)) {
 			if (bridge_storage_begin()) {
-				rc = save((const struct profile *)raw);
+				rc = provision((const struct profile *)raw,
+					       payload > sizeof(struct profile)
+						       ? raw + sizeof(struct profile)
+						       : NULL);
 				bridge_storage_end();
 			} else {
 				rc = -EBUSY;
@@ -145,13 +206,15 @@ static void receive_profile(const struct shell *sh, uint8_t *data, size_t len, v
 static int pair(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(argc);
-	ARG_UNUSED(argv);
+	bool extended = !strcmp(argv[0], "pair2");
+	payload = sizeof(struct profile) + (extended ? KEY_BYTES : 0);
 	if (!store.ready) {
 		return -EIO;
 	}
 	used = 0;
 	shell_set_bypass(sh, receive_profile, NULL);
-	shell_print(sh, "pair ready v1");
+	shell_print(sh, "pair ready v%d", extended ? 2 : 1);
 	return 0;
 }
 SHELL_CMD_ARG_REGISTER(pair, NULL, "USB provisioning via ./probe pair (Enter cancels)", pair, 1, 0);
+SHELL_CMD_ARG_REGISTER(pair2, NULL, "USB provisioning with control key", pair, 1, 0);

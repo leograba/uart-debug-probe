@@ -1,10 +1,10 @@
-//! Shared, incremental Telnet COM-PORT codec and firmware v1 pairing ABI.
+//! Shared, incremental Telnet COM-PORT codec and firmware v1/v2 pairing ABI.
 use anyhow::{Result, bail, ensure};
 
 pub fn pair_frame(
     ssid: &[u8],
     password: &[u8],
-    keys: &[[u8; 32]; 4],
+    keys: &[[u8; 32]],
     seed: &[u8; 48],
 ) -> Result<Vec<u8>> {
     ensure!(
@@ -20,10 +20,12 @@ pub fn pair_frame(
     bytes.resize(35, 0);
     bytes.extend(password);
     bytes.resize(98, 0);
-    bytes.extend(keys.as_flattened());
+    ensure!(matches!(keys.len(), 4 | 5), "expected four or five keys");
+    bytes.extend(keys[..4].as_flattened());
     bytes.extend(seed);
+    bytes.extend(keys[4..].as_flattened());
     bytes.extend(crc32fast::hash(&bytes).to_le_bytes());
-    let mut frame = Vec::with_capacity(557);
+    let mut frame = Vec::with_capacity(bytes.len() * 2 + 1);
     for b in bytes {
         for nibble in [b >> 4, b & 15] {
             frame.push(b"0123456789abcdef"[nibble as usize]);
@@ -204,6 +206,9 @@ mod tests {
         assert_eq!(frame.len(), 557);
         assert_eq!(&frame[548..], b"48d552fa\r");
         assert_eq!(&frame[..8], b"01010861");
+        let frame = pair_frame(b"a", b"password", &[[7; 32]; 5], &[6; 48]).unwrap();
+        assert_eq!(frame.len(), 621);
+        assert_eq!(&frame[548..612], b"07".repeat(32));
         assert!(pair_frame(b"", b"password", &[[0; 32]; 4], &[0; 48]).is_err());
     }
 }

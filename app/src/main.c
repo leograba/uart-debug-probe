@@ -47,6 +47,8 @@ static void guard_watchdog(void)
 
 void probe_restart(bool bootsel)
 {
+	irq_lock();
+	pulse_release_all();
 #ifdef CONFIG_PROBE_GUARDED
 	watchdog_hw->scratch[1] = 0;
 #endif

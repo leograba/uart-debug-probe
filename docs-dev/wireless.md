@@ -1,4 +1,4 @@
-# tznprobe wireless firmware 2.0
+# tznprobe wireless firmware 2.2
 
 ## Decisions
 
@@ -15,6 +15,22 @@ name and IPv4 address. Discovery is by hostname, without a service browser.
 | UART1 writer | 4001 | `uart1.key` |
 | UART0 observer | 4100 | `monitor0.key` |
 | UART1 observer | 4101 | `monitor1.key` |
+| Optional pulse control | 4200 | `control.key` |
+
+Control is independent of RFC 2217. One authenticated connection accepts
+the three ASCII bytes `TP1` and one binary line index (0 to 3) in the order
+A reset, A button, B reset, B button. One response byte indicates accepted
+(0) or busy (1). The server closes after this reply or after four seconds.
+No credential grants multiple roles. Do not share the control key with
+observers. See [hardware limits](hardware.md#momentary-controls-in-firmware-22).
+
+A legacy pairing leaves port 4200 closed. The host sees `pair=2` in status
+and uses `pair2` with a fresh set of keys, the standard 274 bytes plus
+32 bytes of control key before the CRC. The extra NVS record stores the
+key and SHA-256 of all four UART keys. The original record and its boot
+seed format remain unchanged. A partial update can disable control. Only
+a matching set can enable it. Reboot to apply any pairing. The original
+`pair` command invalidates the extension. Keep pending files on failure.
 
 The client computer supplies TLS for existing RFC 2217 applications. The
 browser companion serves pinned xterm.js assets on loopback, checks Host,

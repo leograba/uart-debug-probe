@@ -4,6 +4,10 @@
 void probe_restart(bool bootsel);
 int probe_usb_start(void);
 void wireless_start(void);
+void pulse_release_all(void);
+bool bridge_pulse_begin(void);
+void bridge_pulse_end(void);
+int pulse_start(unsigned int line);
 int bridge_init(void);
 void bridge_line_changed(const struct device *cdc, bool control);
 void bridge_disconnect(void);

@@ -132,3 +132,14 @@ def test_plain_request_never_dials_device(monkeypatch):
     asyncio.run(radio.relay(reader, writer, "unused", 0, None))
     connect.assert_not_called()
     writer.close.assert_called_once()
+
+
+def test_control_key_extension(tmp_path):
+    keys = [os.urandom(32) for _ in range(5)]
+    raw = bytes.fromhex(radio.payload(b"ssid", b"passphrase", keys).decode())
+    assert len(raw) == 310 and raw[98:226] == b"".join(keys[:4])
+    assert raw[274:306] == keys[-1]
+    assert zlib.crc32(raw[:-4]) == struct.unpack("<I", raw[-4:])[0]
+    folder = tmp_path / "private"
+    radio.activate_keys(radio.stage_keys(folder, keys))
+    assert (folder / "control.key").read_bytes() == keys[4]

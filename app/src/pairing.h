@@ -12,5 +12,6 @@ struct profile {
 	uint8_t seed[48];
 };
 
+const uint8_t *pairing_control_key(void);
 int pairing_load(struct profile *profile);
 int pairing_forget(void);
