@@ -18,11 +18,23 @@ from pathlib import Path
 
 PLATFORMS = ("linux-x86_64", "linux-arm64", "windows-x86_64", "macos-arm64", "macos-x86_64")
 TOOLS = ("tznprobe", "tznprobe-gui")
+PLATFORM_NAMES = {
+    "linux-x86_64": "Linux x86-64",
+    "linux-arm64": "Linux ARM64",
+    "windows-x86_64": "Windows x86-64",
+    "macos-arm64": "macOS Apple silicon",
+    "macos-x86_64": "macOS Intel",
+}
 DIST = Path("dist")
 VERSION = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
 
 
-def validate(tag):
+def validate(tag, released=False):
+    """released: an existing stable release, which may be older than the workspace."""
+    if released:
+        if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+            raise ValueError("Expected the tag of a stable release, v<major>.<minor>.<patch>")
+        return True
     match = re.fullmatch(r"v(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.[1-9]\d*)?", tag)
     if not match or match[1] != VERSION:
         raise ValueError(
@@ -186,12 +198,24 @@ def manifest(tag):
     (DIST / "SHA256SUMS").write_text("".join(sums), newline="\n")
 
 
-def guide(tag, site, repo, strict=True):
+def guide(tag, site, repo, strict=True, released=False):
+    """released: build main's guide around an existing release. Its downloads
+    come from its own manifest, since main may have added or renamed archives."""
     data = json.loads((DIST / "release.json").read_text())
-    if data["tag"] != tag or sorted(data["assets"]) != sorted(
-        filename(tag, t, p) for t in TOOLS for p in PLATFORMS
-    ):
+    name = re.compile(
+        rf"(tznprobe-gui|tznprobe)-{re.escape(tag)}-([a-z0-9_]+-[a-z0-9_]+)\.(?:tar\.gz|zip)"
+    )
+    found = [name.fullmatch(asset) for asset in data["assets"]]
+    expected = sorted(filename(tag, t, p) for t in TOOLS for p in PLATFORMS)
+    if data["tag"] != tag or not all(found) or len(set(data["assets"])) != len(found):
         raise ValueError("mismatched download manifest")
+    if not released and sorted(data["assets"]) != expected:
+        raise ValueError("mismatched download manifest")
+    assets = {(m[1], m[2]): m[0] for m in found}
+    platforms = [p for p in PLATFORMS if any(k[1] == p for k in assets)]
+    platforms += sorted({k[1] for k in assets} - set(PLATFORMS))
+    if not any(k[0] == "tznprobe-gui" for k in assets):
+        raise ValueError("no desktop app in the download manifest")
     root = Path("user-docs")
     cover = (root / "index.html").read_text()
     text = " ".join(p.read_text() for p in root.glob("*.html")).casefold()
@@ -214,10 +238,38 @@ def guide(tag, site, repo, strict=True):
     site.mkdir(exist_ok=False)
     shutil.copytree(root / "assets", site / "assets")
     url = f"https://github.com/{repo}/releases/download/{tag}"
-    links = "".join(
-        f'<li><a href="{url}/{html.escape(name)}">{html.escape(name)}</a></li>'
-        for name in [*data["assets"], "SHA256SUMS", "release.json"]
+
+    def link(tool, platform):
+        # site.js reads these attributes to aim the cover's download button.
+        if (tool, platform) not in assets:
+            return "<td>Not available</td>"
+        name = html.escape(assets[tool, platform])
+        return (
+            f'<td><a href="{url}/{name}" data-tool="{tool}" '
+            f'data-platform="{platform}">{name}</a></td>'
+        )
+
+    rows = "".join(
+        f"<tr><td>{PLATFORM_NAMES.get(p, p)}</td>"
+        f"{link('tznprobe-gui', p)}{link('tznprobe', p)}</tr>"
+        for p in platforms
     )
+    downloads = (
+        f'<section class="content" id="release-downloads"><h2>Downloads · {tag}</h2>'
+        '<div class="table"><table><thead><tr><th>Platform</th><th>Desktop app</th>'
+        f"<th>Command line</th></tr></thead><tbody>{rows}</tbody></table></div>"
+        f'<p>Check a download against <a href="{url}/SHA256SUMS">SHA256SUMS</a> '
+        f'and <a href="{url}/release.json">release.json</a>, as described in '
+        '<a href="install.html#verify">verify what you downloaded</a>.</p></section>'
+    )
+    cover_slots = {
+        "<!-- release-download -->": '<a class="button primary" id="download" '
+        'href="#release-downloads">Download tznprobe</a>',
+        "<!-- release-download-note -->": f'<p class="download-note"><span id="download-build">'
+        f'</span>{tag} · <a href="#release-downloads">All downloads</a> · '
+        '<a href="install.html">Install steps</a></p>',
+        "</article>": downloads + "</article>",
+    }
     for page in root.glob("*.html"):
         body = page.read_text()
         if page.name in ("install.html", "serial-apps.html"):
@@ -232,11 +284,10 @@ def guide(tag, site, repo, strict=True):
             f"{tag} downloads</a><br>",
         )
         if page.name == "index.html":
-            body = body.replace(
-                "</article>",
-                f'<section class="content" id="release-downloads"><h2>Downloads · {tag}</h2>'
-                f"<ul>{links}</ul></section></article>",
-            )
+            for slot, content in cover_slots.items():
+                if body.count(slot) != 1:
+                    raise ValueError(f"missing cover slot: {slot}")
+                body = body.replace(slot, content)
         (site / page.name).write_text(body)
     sys.path.insert(0, str(Path("tests").resolve()))
     import test_user_docs as docs
@@ -252,17 +303,26 @@ def guide(tag, site, repo, strict=True):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["validate", "package", "manifest", "guide", "preview"])
+    parser.add_argument(
+        "action", choices=["validate", "package", "manifest", "guide", "preview", "publish"]
+    )
     parser.add_argument("tag")
     parser.add_argument("--platform", choices=PLATFORMS)
     args = parser.parse_args()
-    validate(args.tag)
+    # publish: the guide on main with the downloads of the latest stable release.
+    validate(args.tag, released=args.action == "publish")
     if args.action == "package":
         package(args.tag, args.platform)
     elif args.action == "manifest":
         manifest(args.tag)
-    elif args.action in ("guide", "preview"):
-        guide(args.tag, Path("_site"), os.environ["GITHUB_REPOSITORY"], args.action == "guide")
+    elif args.action in ("guide", "preview", "publish"):
+        guide(
+            args.tag,
+            Path("_site"),
+            os.environ["GITHUB_REPOSITORY"],
+            strict=args.action != "preview",
+            released=args.action == "publish",
+        )
 
 
 if __name__ == "__main__":

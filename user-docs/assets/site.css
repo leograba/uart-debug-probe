@@ -431,7 +431,8 @@ td code { white-space: nowrap; }
 .button:focus-visible { border-radius: var(--radius-control); }
 
 /* Cover page: a navy band, a figure across its lower edge, then card groups.
-   The release build appends section#release-downloads inside the article. */
+   The publishing build adds the download button and its note to the band and
+   appends section#release-downloads inside the article. */
 main.cover { padding: 0; }
 .cover .band {
   background: var(--color-bg-brand); color: var(--color-text-on-brand);
@@ -458,11 +459,10 @@ figure.cover-figure { margin-top: calc(-1 * clamp(4rem, 14vw, 11rem)); margin-bo
 .cover h2.section { margin-top: var(--space-layout-sm); }
 .cover h2.section:first-of-type { margin-top: 0; }
 .cover .grid { margin-top: var(--space-component-md); }
-#release-downloads ul {
-  list-style: none; padding: 0; margin-top: var(--space-component-md);
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(21rem, 1fr)); gap: var(--space-component-xs) var(--grid-gutter);
-  font: 400 .875rem/1.5rem var(--font-mono); overflow-wrap: anywhere;
-}
+#release-downloads .table { margin-top: var(--space-component-md); }
+#release-downloads td a { font: 400 .875rem/1.5rem var(--font-mono); white-space: nowrap; }
+.cover .hero .download-note { margin: var(--space-component-sm) 0 0; font-size: .875rem; line-height: 1.25rem; color: var(--color-text-on-brand-subtle); }
+.cover .hero .download-note a { color: var(--color-text-on-brand); }
 
 /* Pager and footer */
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--grid-gutter); margin-top: var(--space-layout-lg); }
