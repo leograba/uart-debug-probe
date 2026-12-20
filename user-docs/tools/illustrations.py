@@ -187,7 +187,7 @@ def laptop(x, y):
     parts = [rect(x, y, 260, 168, "f-usb", 10), rect(x + 10, y + 10, 240, 148, "term", 4)]
     parts.append(path(f"M{x - 22} {y + 168}h304l-14 18h-276z", "f-muted"))
     rows = (("console", "muted"), ("UART0", "accent"), ("UART1", "accent"))
-    parts.append(text(x + 24, y + 38, "$ ./probe devices", "termink mono s"))
+    parts.append(text(x + 24, y + 38, "$ tznprobe list", "termink mono s"))
     for i, (name, color) in enumerate(rows):
         cy = y + 68 + i * 28
         parts.append(f'<circle cx="{x + 30}" cy="{cy - 4}" r="5" class="f-{color}"/>')
@@ -781,12 +781,80 @@ def local_port(kind):
     return 960, 300, parts
 
 
-def app():
+def window(height):
+    """Frame, sidebar and product mark shared by the drawings of the desktop app."""
     line = 'stroke="var(--line)"'
-    parts = [rect(20, 20, 920, 480, "bg", 12, line), rect(20, 20, 270, 480, "panel", 12)]
+    parts = [rect(20, 20, 920, height, "bg", 12, line), rect(20, 20, 270, height, "panel", 12)]
     parts.append(rect(40, 40, 28, 28, "f-accent", 7))
     parts.append(path("M46 50h5l8 8h5M46 58h5l8-8h5", "thin", 'stroke="#fff"'))
     parts.append(text(78, 62, "tznprobe", "b l"))
+    return parts
+
+
+def view_switch(firmware):
+    line = 'stroke="var(--line)"'
+    parts = []
+    for x, w, name, on in ((40, 62, "Serial", not firmware), (108, 84, "Firmware", firmware)):
+        parts.append(rect(x, 82, w, 26, "f-accent" if on else "bg", 6, "" if on else line))
+        parts.append(text(x + w / 2, 100, name, "onpill b s" if on else "s", "middle"))
+    return parts
+
+
+def button(x, y, label, primary=False, h=26):
+    w = len(label) * 6.6 + 24
+    cls = "f-accent" if primary else "bg"
+    extra = "" if primary else 'stroke="var(--line)"'
+    return w, rect(x, y, w, h, cls, 6, extra) + text(
+        x + w / 2, y + h / 2 + 4.5, label, "onpill b s" if primary else "s", "middle"
+    )
+
+
+def firmware():
+    parts = window(430)
+    parts += view_switch(True)
+    parts.append(text(40, 134, "Probes", "muted xs b"))
+    parts.append(rect(40, 144, 230, 28, "f-accent", 6) + text(52, 163, "bench   USB", "onpill b s"))
+    for i, row in enumerate(
+        ("Disconnect target wiring before", "updating. Firmware operations", "use USB.")
+    ):
+        parts.append(text(40, 204 + i * 17, row, "muted s"))
+    parts.append(text(306, 62, "Pico W firmware", "b l"))
+    parts.append(text(306, 84, "Original Raspberry Pi Pico W  ·  RP2040  ·  USB only", "muted s"))
+    y = 116
+    parts.append(text(306, y, "Installed on the selected probe", "muted xs b"))
+    w, item = button(306, y + 10, "Read over USB")
+    parts.append(item + text(306 + w + 12, y + 28, "2.0.1 · normal · 0a1b2c3d4e5f", "mono s"))
+    y = 180
+    parts.append(text(306, y, "Latest compatible release", "muted xs b"))
+    w, item = button(306, y + 10, "Check for updates")
+    parts.append(item)
+    x = 306 + w + 12
+    parts.append(text(x, y + 28, "2.1.0", "b s") + text(x + 40, y + 28, "update available", "s"))
+    parts.append(text(x + 142, y + 28, "Release notes", "accent s"))
+    parts.append(button(x + 230, y + 10, "Download…")[1])
+    parts.append(path("M306 232H924", "thin s-line"))
+    y = 256
+    parts.append(text(306, y, "Install firmware", "muted xs b"))
+    w, item = button(306, y + 10, "Latest stable", True)
+    parts.append(item + button(306 + w + 6, y + 10, "Choose UF2…")[1])
+    parts.append(text(306, y + 58, "Selected USB probe · 0123456789abcdef", "s"))
+    w, item = button(306, y + 70, "Review flash", True, 32)
+    parts.append(item + button(306 + w + 8, y + 73, "Enter BOOTSEL…")[1])
+    parts.append(path("M306 374H924", "thin s-line"))
+    parts.append(text(306, 398, "Manual recovery", "muted xs b"))
+    parts.append(button(306, 408, "Refresh recovery drives")[1])
+    for n, (x, y) in enumerate(
+        ((282, 158), (662, 139), (790, 203), (556, 342), (504, 421)), start=1
+    ):
+        parts.append(badge(x, y, str(n)))
+    return 960, 470, parts
+
+
+def app():
+    line = 'stroke="var(--line)"'
+    parts = window(514)
+    parts += view_switch(False)
+    side = len(parts)
     parts.append(text(40, 100, "Probes", "muted xs b"))
     parts.append(
         rect(40, 110, 230, 28, "f-accent", 6)
@@ -816,6 +884,8 @@ def app():
     )
     for i, name in enumerate(("Local RFC 2217", "Virtual serial port", "Pair or import")):
         parts.append(text(40, 440 + i * 20, f"▸ {name}", "s"))
+    # The view switch sits above the probe list, so the rest moves down.
+    parts[side:] = ['<g transform="translate(0 34)">' + "".join(parts[side:]) + "</g>"]
     # Tabs, toolbar and the terminal
     parts.append(
         rect(306, 36, 178, 28, "panel", 6) + text(318, 55, "bench · UART0 · Usb   ×", "b s")
@@ -838,15 +908,15 @@ def app():
     parts.append(
         rect(x, 114, 924 - x, 24, "bg", 6, line) + text(x + 10, 131, "Find in log", "muted s")
     )
-    parts.append(rect(306, 150, 618, 310, "term", 8))
+    parts.append(rect(306, 150, 618, 344, "term", 8))
     for i, row in enumerate(
         ("U-Boot 2024.07", "", "Hit any key to stop autoboot:  0", "=> version", "=> _")
     ):
         parts.append(text(322, 178 + i * 22, row, "termink mono s"))
-    parts.append(text(306, 484, "Ready", "muted s"))
-    for n, (x, y) in enumerate(((282, 124), (282, 263), (860, 51), (700, 94)), start=1):
+    parts.append(text(306, 518, "Ready", "muted s"))
+    for n, (x, y) in enumerate(((282, 158), (282, 297), (860, 51), (700, 94)), start=1):
         parts.append(badge(x, y, str(n)))
-    return 960, 520, parts
+    return 960, 554, parts
 
 
 FIGURES = {
@@ -870,6 +940,7 @@ FIGURES = {
     "tunnel": lambda: local_port("tunnel"),
     "attach": lambda: local_port("attach"),
     "app": app,
+    "firmware": firmware,
 }
 
 

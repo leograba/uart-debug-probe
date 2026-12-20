@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Set up the probe · tznprobe</title>
-  <meta name="description" content="Install or update Pico W firmware over USB.">
+  <meta name="description" content="Install or update the tznprobe firmware on a Pico W over USB.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="tznprobe">
   <meta property="og:title" content="Set up the probe · tznprobe">
-  <meta property="og:description" content="Install or update Pico W firmware over USB.">
+  <meta property="og:description" content="Install or update the tznprobe firmware on a Pico W over USB.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -19,9 +19,9 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html" aria-current="page">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="usage.html">Terminal</a></li>
           <li><a href="automation.html">Lab automation</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
@@ -36,75 +36,147 @@
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 1</p>
+<p class="eyebrow">Step 2</p>
 <h1>Set up the probe</h1>
-<p class="lede">Use tznprobe 3.1 or later to install the firmware over USB. You can use the desktop app or the command line on Windows, Linux and macOS. Already running tznprobe? Go straight to <a href="#update">Update a working probe</a>.</p>
+<p class="lede">The probe is a Raspberry Pi Pico W running the tznprobe firmware. Either tznprobe app downloads the firmware, checks it and installs it over USB, on Linux, macOS or Windows. You do this once per board. Later updates take one click or one command.</p>
 
 <figure><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>What you are building.</b> Each target needs three wires. The computer sees three serial ports over a single USB cable, and Wi-Fi can replace the cable later.</figcaption></figure>
 
-<div class="note"><span class="ico">i</span><div><strong>Check the model printed on the board</strong>
-Use the original Raspberry Pi Pico W with the RP2040. The plain Pico and the Pico 2 series need different firmware. The recovery drive alone cannot tell you whether a board has Wi-Fi.</div></div>
+<div class="grid">
+  <a class="card" href="#bootsel"><h3>A new or blank board</h3><p>Start the bootloader with the button, then install the firmware.</p><span class="go">Install →</span></a>
+  <a class="card" href="#update"><h3>A probe that already runs</h3><p>Check for a newer firmware and install it without touching the board.</p><span class="go">Update →</span></a>
+  <a class="card" href="#build"><h3>Your own build</h3><p>Build the firmware from source on Linux and install that image.</p><span class="go">Build →</span></a>
+</div>
 
 <h2 id="need">What you need</h2>
 <div class="table"><table>
   <thead><tr><th>Item</th><th>Notes</th></tr></thead>
   <tbody>
-    <tr><td>Raspberry Pi Pico W</td><td>The original RP2040 Pico W. Other Pico models are not supported by this firmware. Its LED shows <a href="diagnostics.html#led">jumper tests</a> and optional <a href="wireless.html#led">Wi-Fi status</a>.</td></tr>
+    <tr><td>Raspberry Pi Pico W</td><td>The original Pico W with the RP2040 chip. Its LED shows <a href="diagnostics.html#led">jumper tests</a> and optional <a href="wireless.html#led">Wi-Fi status</a>.</td></tr>
     <tr><td>USB data cable</td><td>Micro-USB. Charge-only cables will not enumerate.</td></tr>
-    <tr><td>Jumper wires</td><td>Three per target: transmit, receive and ground.</td></tr>
-    <tr><td>Computer</td><td><a href="install.html">Install either tznprobe app</a>. Only the optional <a href="#build">source build</a> needs Linux.</td></tr>
+    <tr><td>tznprobe 3.1 or later</td><td>The desktop app or the command-line tool, from <a href="install.html">Install tznprobe</a>. The first installation needs internet access to fetch the firmware, unless you <a href="#offline">saved it earlier</a>.</td></tr>
+    <tr><td>Jumper wires</td><td>Three per target: transmit, receive and ground. Connect them after this page, in <a href="wiring.html">Wiring</a>.</td></tr>
     <tr><td>A Wi-Fi network, optional</td><td>Private, 2.4 GHz, WPA2 Personal. Only needed for <a href="wireless.html">wireless use</a>.</td></tr>
     <tr><td>A target with a 3.3 V UART</td><td>Other voltage levels need a converter. See <a href="wiring.html#voltage">voltage levels</a>.</td></tr>
   </tbody>
 </table></div>
 
-<h2 id="bootsel">Put the Pico W in bootloader mode</h2>
-<p>The RP2040 has a bootloader in ROM that cannot be erased. Holding the BOOTSEL button while power is applied starts it.</p>
+<div class="note warn"><span class="ico">!</span><div><strong>Check the model printed on the board</strong>
+The firmware is for the original Raspberry Pi Pico W only. The plain Pico and the Pico 2 series need different firmware. In bootloader mode every RP2040 board looks the same to a computer, so the apps ask you to confirm the model before they write to a board they cannot identify.</div></div>
+
+<h2 id="bootsel">Start the bootloader</h2>
+<p>A new board has no firmware that the apps can talk to, so you start its bootloader by hand. The bootloader is in ROM and cannot be erased, which also makes it the way back from any failed installation.</p>
 
 <figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels. First: the top of a Pico W with the BOOTSEL button circled and labeled hold. Second: a USB cable being plugged in while the button is still held. Third: a USB drive named RPI-RP2."></div><figcaption><b>Entering the bootloader.</b> Keep the button down until the cable is in, then let go.</figcaption></figure>
 
-<p>Your desktop should mount a drive named <code>RPI-RP2</code>. Leave it mounted.</p>
+<ol>
+  <li>Unplug the board and disconnect any target wires.</li>
+  <li>Hold the white BOOTSEL button, plug in the USB cable, then release the button.</li>
+  <li>A drive named <code>RPI-RP2</code> appears. If your system does not mount drives by itself, mount it writable.</li>
+</ol>
+<p>To leave the bootloader without installing anything, unplug the board and plug it back in without pressing the button.</p>
 
 <h2 id="flash">Install the firmware</h2>
-<div class="note danger"><span class="ico">!</span><div><strong>Flashing replaces whatever is on the board</strong>
-The installer does not keep a backup. If the current contents matter, save them first as described in <code>docs-dev/hardware.md</code>.</div></div>
+<div class="note danger"><span class="ico">!</span><div><strong>Installing replaces whatever is on the board</strong>
+The apps keep no backup of the previous contents. Disconnect both targets before you start and leave the USB cable in until the app reports the running version.</div></div>
 
-<p>Disconnect both targets. Close terminals, tunnels, monitors and virtual ports. Check <a href="https://github.com/leograba/uart-debug-probe/releases/latest">the latest release</a> for the UF2, metadata and firmware notices. The image includes third-party Wi-Fi firmware and regulatory data. Review <code>FIRMWARE-NOTICES.txt</code> before use.</p>
-
-<h3>Desktop app</h3>
+<h3 id="flash-app">With the desktop app</h3>
+<figure><div class="frame"><img src="assets/img/firmware.svg" width="960" height="470" alt="The Firmware view of the tznprobe desktop app. The sidebar has a Serial and Firmware switch with Firmware selected, and the probe named bench. The main area has four groups: Installed on the selected probe with a Read over USB button and a version, Latest compatible release with a Check for updates button, a version, a release notes link and a Download button, Install firmware with Latest stable and Choose UF2 choices and the Review flash and Enter BOOTSEL buttons, and Manual recovery with a Refresh recovery drives button."></div><figcaption><b>The Firmware view.</b> Numbers match the steps on this page. The drawing shows the layout, not a screenshot.</figcaption></figure>
 <ol class="steps">
-  <li><h3>Find your board</h3><p>Open <b>Firmware</b> and click <b>Refresh recovery drives</b>. Select the drive at your USB location. Disconnect other boards if you are unsure.</p></li>
-  <li><h3>Review the image</h3><p>Choose <b>Latest stable</b> and <b>Review flash</b>. The app downloads and checks the UF2. Confirm that this is the original Pico W. Recovery mode cannot report the installed version.</p></li>
-  <li><h3>Flash device</h3><p>Keep USB connected until the app confirms the running version. The drive disappears and three serial ports take its place.</p></li>
+  <li><h3>Open the Firmware view</h3><p>Start the app and choose <b>Firmware</b> at the top of the sidebar.</p></li>
+  <li><h3>Find the board</h3><p>Under <b>Manual recovery</b>, click <b>Refresh recovery drives</b> (5) and select the drive that is listed with its USB location. If more than one is listed, unplug the other boards so there is no doubt which one you are about to overwrite.</p></li>
+  <li><h3>Review</h3><p>Keep <b>Latest stable</b> selected and click <b>Review flash</b> (4). The app downloads the firmware, checks it and shows its version and SHA-256 checksum. Tick the box that confirms the board is an original Pico W.</p></li>
+  <li><h3>Flash</h3><p>Click <b>Flash device</b>. The drive disappears, the board restarts and the app reads the running firmware back. Wait for <i>Verified firmware</i> and the version before you unplug anything.</p></li>
 </ol>
 
-<h3>Command line</h3>
-<p>Run the first command to see the same recovery instructions and the mounted drives. Replace the example location with the one shown for your board. Keep the quotes around it.</p>
-<pre data-copy><code><span class="p">$ </span>tznprobe firmware recovery
-<span class="p">$ </span>tznprobe firmware flash --device "3-3.4.1" --pico-w</code></pre>
-<p>Review the location, version and checksum before typing <code>yes</code>. The <code>--pico-w</code> flag confirms you checked the physical model. You can add <code>--dry-run</code> to check the image and destination without writing.</p>
+<h3 id="flash-cli">With the command line</h3>
+<p><code>tznprobe firmware</code>, or <code>fw</code> for short, does the same. <code>recovery</code> prints the bootloader steps and lists the boards that are waiting, each with its USB location.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session on Linux</span></div>
+<pre><code><span class="p">$ </span>tznprobe firmware recovery
+<span class="o">…
+1-4.2   /media/you/RPI-RP2</span>
+<span class="p">$ </span>tznprobe firmware flash --device "1-4.2" --pico-w
+<span class="o">RP2040 at 1-4.2 · /media/you/RPI-RP2 · model and installed version unknown → official Pico W 2.1.0 (7c2ed2ababb3)
+SHA-256 dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655
+Confirm an original Pico W (RP2040). Disconnect targets. All USB and Wi-Fi links will drop. Type yes to continue &gt; </span>yes
+<span class="o">Writing verified UF2. Keep USB connected
+Waiting for the USB console and checking the running image
+Verified 2.1.0 (7c2ed2ababb3) on USB 0123456789abcdef</span></code></pre></div>
+<ul>
+  <li>Copy the location exactly as <code>recovery</code> prints it and keep the quotes around it. It looks different on Windows and macOS.</li>
+  <li><code>--pico-w</code> is your confirmation that you checked the model on the board. The command refuses to write to a bootloader drive without it.</li>
+  <li>Add <code>--dry-run</code> to download and check the image and the destination without writing. It ends with <i>Device unchanged</i>.</li>
+</ul>
 
-<h3>Manual copy</h3>
-<p>If your computer cannot identify the USB location, <a href="install.html#verify">verify the UF2 checksum</a> and copy just the UF2 to the correct <code>RPI-RP2</code> drive. This bypasses the app’s device checks. Wait for the reboot and run <code>tznprobe info</code> to check the running version.</p>
-
+<h3 id="ports">Check the result</h3>
+<p>The probe now shows up as one USB device with three serial ports, and the apps list it by its serial number.</p>
 <figure><div class="frame"><img src="assets/img/interfaces.svg" width="960" height="330" alt="One box labeled tznprobe, one USB device, fans out into three serial ports: Probe console on interface 00, Probe UART0 on interface 02 bridging GP0 and GP1, and Probe UART1 on interface 04 bridging GP8 and GP9."></div><figcaption><b>One device, three ports.</b> The interface labels stay the same even when the device numbers change.</figcaption></figure>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe list
+<span class="o">0123456789abcdef  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi unconfigured  UART0 -  UART1 -</span></code></pre></div>
+<p>Next, <a href="install.html#first">give the probe a name</a> and <a href="wiring.html">wire your targets</a>.</p>
+
+<h3 id="manual">If the apps cannot find the drive</h3>
+<p>As a last resort, download the UF2 from the <a href="https://github.com/leograba/uart-debug-probe/releases/latest">latest release</a>, <a href="install.html#verify">verify its checksum</a> and copy only that file onto the <code>RPI-RP2</code> drive. A plain copy skips every check the apps make, so be sure of the board and of the drive. After the restart, run <code>tznprobe firmware check</code> to see the running version.</p>
 
 <h2 id="update">Update a working probe</h2>
-<p>Connect by USB and disconnect both targets. Close all sessions and turn off diagnostics. A normal 2.0.x to 2.1.x update leaves the Wi-Fi pairing area intact. Keep your saved profile and keys. Updating interrupts both USB and Wi-Fi.</p>
-<p>In <b>Firmware</b>, select the probe, click <b>Read over USB</b> and <b>Check for updates</b>. Review the version and release notes. Choose <b>Review flash</b>, then <b>Flash device</b>. The app can restart a working probe into BOOTSEL for you. To enter recovery without flashing, choose <b>Enter BOOTSEL</b>.</p>
-<p>On the command line, substitute your profile name or serial for <code>bench</code>. You can omit <code>--probe bench</code> if only one probe is known.</p>
-<pre data-copy><code><span class="p">$ </span>tznprobe firmware check --probe bench
-<span class="p">$ </span>tznprobe firmware flash --probe bench</code></pre>
-<p>Checking is on demand. Flashing verifies the latest compatible stable image before restarting the probe. Reinstalling the same version requires <code>--reinstall</code>. An older version requires <code>--downgrade</code>. For unattended use, <code>--yes</code> requires an explicit probe or recovery location. With <code>--json</code>, results go to standard output and progress and errors go to standard error.</p>
+<p>A probe that already runs tznprobe firmware needs no button. The apps read its version over USB, restart it into the bootloader themselves, write the new image and read the version back.</p>
+<div class="table"><table>
+  <thead><tr><th>Before you update</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>Connect the probe by USB</td><td>Firmware is never installed over Wi-Fi.</td></tr>
+    <tr><td>Disconnect both targets</td><td>The UART pins are not driven while the board restarts.</td></tr>
+    <tr><td>Close terminals, tunnels, virtual ports and monitors, and turn off <a href="diagnostics.html">diagnostics</a></td><td>A busy probe refuses to restart into the bootloader. Every USB and Wi-Fi session would drop anyway.</td></tr>
+  </tbody>
+</table></div>
+<p>Your Wi-Fi pairing survives an update between 2.x versions: the keys are stored in a part of the flash that the installer never writes. Keep your saved profile as it is.</p>
 
-<h3 id="offline">Save for later</h3>
-<p>Click <b>Download</b> after checking for updates, or use these commands. Choose a local folder on the computer. Keep the JSON beside the UF2. The same user profile can verify the saved file offline using the cached release record.</p>
-<pre data-copy><code><span class="p">$ </span>tznprobe fw download --output pico-w.uf2
-<span class="p">$ </span>tznprobe fw flash --file pico-w.uf2 --probe bench</code></pre>
-<p>In the app use <b>Choose UF2</b>. A file from another computer may need an internet connection to match the current release. For connection or verification failures see <a href="troubleshooting.html#board">LED and firmware</a>.</p>
+<h3 id="update-app">With the desktop app</h3>
+<ol class="steps">
+  <li><h3>Read the installed version</h3><p>In the <b>Firmware</b> view, select the probe (1) and click <b>Read over USB</b> (2).</p></li>
+  <li><h3>Check for updates</h3><p>Click <b>Check for updates</b> (3). The app shows the latest compatible version, how it compares with yours and a link to the release notes. Nothing is checked in the background: the app only contacts GitHub when you ask.</p></li>
+  <li><h3>Review and flash</h3><p>Click <b>Review flash</b> (4), read the summary, then <b>Flash device</b>. Reinstalling the same version or going back to an older one needs an extra tick in the review.</p></li>
+</ol>
+<p><b>Enter BOOTSEL</b> restarts the probe into the bootloader without installing anything, for example to copy a file by hand.</p>
 
-<h2 id="build">Optional Linux source build</h2>
-<p>For developers using Ubuntu 24.04 x86-64, Python 3.12 or newer and about 7 GiB of free space. Tools are installed under <code>.probe/</code>.</p>
+<h3 id="update-cli">With the command line</h3>
+<p>Replace <code>bench</code> with your probe's name or serial number. With a single probe you can leave <code>--probe</code> out.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe firmware check --probe bench
+<span class="o">Checking stable GitHub releases
+Installed 2.0.1 (0a1b2c3d4e5f, normal)
+Available 2.1.0 · update available
+https://github.com/leograba/uart-debug-probe/releases/tag/v3.1.0</span>
+<span class="p">$ </span>tznprobe firmware flash --probe bench</code></pre></div>
+<p><code>flash</code> shows the same summary as a first installation and waits for <code>yes</code>.</p>
+<div class="table"><table>
+  <thead><tr><th>Option</th><th>Use it to</th></tr></thead>
+  <tbody>
+    <tr><td><code>--dry-run</code></td><td>Check the image and the probe without restarting or writing.</td></tr>
+    <tr><td><code>--reinstall</code></td><td>Install the version that is already running.</td></tr>
+    <tr><td><code>--downgrade</code></td><td>Install an older version.</td></tr>
+    <tr><td><code>--yes</code></td><td>Skip the prompt in a script. It requires <code>--probe</code> or <code>--device</code>, so a script always names its board.</td></tr>
+    <tr><td><code>--json</code></td><td>Print the result as JSON on standard output. Progress and errors go to standard error, and an error names the stage that failed and whether the board may have been disturbed.</td></tr>
+  </tbody>
+</table></div>
+<p><code>tznprobe firmware bootsel --probe bench</code> restarts the probe into the bootloader without installing.</p>
+
+<h3 id="offline">Install without internet access</h3>
+<p>Download the firmware while you are online and install it later. The app checks the download and remembers it, so the same user on the same computer can install that file offline.</p>
+<pre data-copy><code><span class="p">$ </span>tznprobe firmware download --output pico-w.uf2
+<span class="p">$ </span>tznprobe firmware flash --file pico-w.uf2 --probe bench</code></pre>
+<p>The download writes <code>pico-w.json</code> next to the UF2. Keep the two files together. In the desktop app, use <b>Download</b> after checking for updates, and later <b>Choose UF2</b> in place of <b>Latest stable</b>. A file that was downloaded on another computer or by another user is only accepted while it is still the latest release, which needs internet access to confirm.</p>
+
+<h3 id="checks">What the apps check for you</h3>
+<ul>
+  <li>The image comes from a stable release of this project, matches the checksums that release publishes and is a normal tznprobe image for the Pico W.</li>
+  <li>The board is the one at the USB location you chose, and it is still there right before writing.</li>
+  <li>After the restart, the running firmware reports the version and build that were installed.</li>
+</ul>
+<p>The apps never retry by themselves and never erase the board. If an installation ends without a verified version, see <a href="troubleshooting.html#firmware">firmware installation problems</a>.</p>
+
+<h2 id="build">Build from source</h2>
+<p>You only need this to change the firmware. It takes Ubuntu 24.04 on x86-64, Python 3.12 or newer and about 7 GiB of free disk space. Everything is installed inside the project folder under <code>.probe/</code>.</p>
 <ol class="steps">
   <li><h3>Install the host packages</h3>
 <pre data-copy><code><span class="p">$ </span>sudo apt-get update
@@ -117,11 +189,14 @@ The installer does not keep a backup. If the current contents matter, save them 
 <pre data-copy><code><span class="p">$ </span>./probe doctor
 <span class="p">$ </span>./probe setup
 <span class="p">$ </span>./probe check</code></pre>
-    <p>When it finishes, the installable image is at <code>out/normal/zephyr/zephyr.uf2</code>.</p></li>
+    <p>When it finishes, the image is at <code>out/normal/zephyr/zephyr.uf2</code>.</p></li>
+  <li><h3>Install your build</h3>
+<pre data-copy><code><span class="p">$ </span>tznprobe firmware flash --file out/normal/zephyr/zephyr.uf2 --custom --probe bench</code></pre>
+    <p><code>--custom</code> tells the app to trust this file and the build description next to it, in place of a published release. In the desktop app, choose the file and tick the custom build box.</p></li>
 </ol>
-
-<p>For a build you made and trust, use <code>tznprobe fw flash --file out/normal/zephyr/zephyr.uf2 --custom --probe bench</code> or choose the file and enable custom trust in the app. This skips the GitHub release check. The matching build JSON and normal tznprobe image are still required. Never enable custom trust to bypass a failed download check.</p>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="index.html"><small>Previous</small>Overview</a><a class="next" href="wiring.html"><small>Next</small>Wiring</a></nav>
+<div class="note warn"><span class="ico">!</span><div><strong>Custom trust is for your own builds only</strong>
+Never use it to get past a download that failed its checks. Discard that file and download again.</div></div>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="install.html"><small>Previous</small>Install tznprobe</a><a class="next" href="wiring.html"><small>Next</small>Wiring</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

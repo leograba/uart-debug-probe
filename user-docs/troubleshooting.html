@@ -19,9 +19,9 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="usage.html">Terminal</a></li>
           <li><a href="automation.html">Lab automation</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
@@ -96,8 +96,6 @@
   </tbody>
 </table></div>
 <h3 id="board">LED and firmware</h3>
-<p>If recovery finds no drive, check the model, USB data cable and mount permissions. Mount <code>RPI-RP2</code> read-write and refresh. For a busy probe, close both UARTs, monitors and diagnostics. If a download fails, wait for GitHub access to return or use a previously verified local copy. A checksum mismatch means you should discard that download and fetch a fresh copy.</p>
-<p>If flashing ends without verification, leave the cable connected and run <code>tznprobe info</code>. Check the version, revision and <code>image=normal</code>. If the console stays unavailable, follow <a href="get-started.html#bootsel">manual recovery</a>. Avoid erasing the whole flash, which would remove pairing.</p>
 <div class="table"><table>
   <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
   <tbody>
@@ -105,6 +103,26 @@
     <tr><td>The LED repeats three short and three long flashes and the bridges are silent</td><td>Jumper loopback is still on</td><td>Run <code>loopback off</code>, then check <code>mode=live</code> in <code>status</code>.</td></tr>
     <tr><td><code>loopback on</code> works but the LED stays dark, or <code>status</code> shows <code>led=unknown</code> or a growing <code>errors</code> next to it</td><td>The wireless chip that drives the LED is not answering</td><td>Run <code>reboot</code> and try again. The jumper test results on the console are still valid. If it persists, report it with the <code>status</code> output.</td></tr>
     <tr><td>An <code>RPI-RP2</code> drive appears instead of serial ports</td><td>A guarded image returned to the bootloader after 60 seconds, or the firmware stopped on a fatal error</td><td>Flash the normal image again. If it keeps happening, report it with the steps that led to it.</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="firmware">Installing or updating firmware</h3>
+<p>These are messages from <code>tznprobe firmware</code> and the desktop app's <a href="get-started.html#flash-app">Firmware view</a>.</p>
+<div class="table"><table>
+  <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>No mounted RP2040 recovery drives</code>, or <code>no writable RP2040 BOOTSEL drive here</code></td><td>The board is not in bootloader mode, the cable carries no data, or the <code>RPI-RP2</code> drive is not mounted writable</td><td><a href="get-started.html#bootsel">Start the bootloader</a> again with a data cable. Mount the drive if your system does not, then refresh.</td></tr>
+    <tr><td><code>close both UARTs, monitors and diagnostics first</code>, <code>detach local sessions first</code> or <code>device busy</code></td><td>Something still uses the probe. From firmware 2.1 a busy probe refuses to enter the bootloader</td><td>Close every terminal, tunnel, virtual port and monitor, on this computer and over Wi-Fi. Turn off <code>selftest</code> and <code>loopback</code>. Check with <code>sessions</code>.</td></tr>
+    <tr><td><code>confirm the original RP2040 Pico W</code></td><td>The bootloader cannot tell which Pico model it runs on</td><td>Read the model on the board. Then tick the confirmation in the review, or add <code>--pico-w</code>.</td></tr>
+    <tr><td><code>same version, use --reinstall</code> or <code>older version, use --downgrade</code></td><td>The image is not newer than the running firmware</td><td>Nothing, if you only wanted the latest. Otherwise add the option, or tick the box in the review.</td></tr>
+    <tr><td><code>ambiguous USB location</code> or <code>ambiguous recovery mount</code></td><td>More than one board matches</td><td>Unplug the other boards and refresh.</td></tr>
+    <tr><td><code>GitHub download failed</code> or <code>GitHub request limited, try again later</code></td><td>No route to GitHub, or too many requests from your address</td><td>Try again later, or <a href="get-started.html#offline">install a file you saved earlier</a>.</td></tr>
+    <tr><td><code>no compatible stable firmware in the latest 30 releases</code> or <code>upgrade tznprobe first</code></td><td>The app is older than the firmware releases it finds</td><td><a href="install.html">Install the current tznprobe</a>, then check again.</td></tr>
+    <tr><td><code>UF2 size or SHA-256 mismatch</code>, <code>GitHub digest mismatch</code> or <code>inconsistent release checksum</code></td><td>The download is damaged or is not the published file</td><td>Delete it and download again. Do not install it as a custom build.</td></tr>
+    <tr><td><code>not the latest compatible official image and no matching cached receipt</code></td><td>A local file that this user has not verified on this computer, and that is not the latest release</td><td>Download it again with <code>tznprobe firmware download</code>.</td></tr>
+    <tr><td><code>custom images require the matching build JSON</code></td><td>A custom build without its description file</td><td>Keep the <code>.json</code> that the build wrote next to the <code>.uf2</code>, with the same name.</td></tr>
+    <tr><td><code>BOOTSEL not confirmed</code></td><td>The probe restarted but its drive did not appear in time</td><td>Mount <code>RPI-RP2</code> if needed and refresh the recovery drives. Then install to that drive as for a <a href="get-started.html#flash">new board</a>.</td></tr>
+    <tr><td><code>write status unknown</code>, <code>firmware unconfirmed</code> or <code>write may be incomplete</code></td><td>The installation could not be verified. The apps never retry by themselves</td><td>Leave the cable in and run <code>tznprobe firmware check</code>. If it reports the expected version, you are done. If the probe does not answer, <a href="#recover">recover it</a>.</td></tr>
   </tbody>
 </table></div>
 
@@ -117,19 +135,21 @@
 </ol>
 
 <h2 id="recover">Recover an unresponsive probe</h2>
-<p>If the console answers, <code>bootsel</code> restarts the board into its bootloader. If it does not, use the button. The bootloader is in ROM and is always available. For an offline walkthrough run <code>tznprobe fw recovery</code> or open the desktop Firmware panel. Follow <a href="get-started.html#flash">Set up the probe</a>.</p>
+<p>A probe that still answers can be <a href="get-started.html#update">updated or reinstalled</a> from the apps. If it does not answer, use the button. The bootloader is in ROM and is always available, whatever happened to the firmware.</p>
 
-<figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels: hold the BOOTSEL button, plug in the USB cable while still holding, and release once the RPI-RP2 drive appears."></div><figcaption><b>Manual recovery.</b> Unplug the board, then follow the three steps and flash again.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels: hold the BOOTSEL button, plug in the USB cable while still holding, and release once the RPI-RP2 drive appears."></div><figcaption><b>Manual recovery.</b> Unplug the board, then follow the three steps and install again.</figcaption></figure>
 
-<pre data-copy><code><span class="p">$ </span>./probe devices
-<span class="o">3-3.4.1 RP2040 BOOTSEL</span>
-<span class="p">$ </span>./probe flash --port 3-3.4.1   <span class="c"># use your own path</span></code></pre>
+<pre data-copy><code><span class="p">$ </span>tznprobe firmware recovery
+<span class="o">…
+1-4.2   /media/you/RPI-RP2</span>
+<span class="p">$ </span>tznprobe firmware flash --device "1-4.2" --pico-w   <span class="c"># use your own location</span></code></pre>
+<p><code>recovery</code> prints these steps without internet access, and the desktop app shows them in its Firmware view. The full walkthrough is in <a href="get-started.html#flash">Install the firmware</a>. Installing this way leaves a Wi-Fi pairing in place. Avoid tools that erase the whole flash, which removes it.</p>
 
 <h2 id="limits">Known limits</h2>
 <ul>
   <li>No hardware flow control. There are no RTS or CTS wires.</li>
   <li>Nothing is captured while a port is closed, so there is no replay of earlier output.</li>
-  <li>Only the original Pico W is supported.</li>
+  <li>Only the original Pico W is supported. Firmware is installed over USB only, never over Wi-Fi.</li>
   <li>The LED shows jumper tests or optional Wi-Fi status. Check the console for test results.</li>
   <li>Wi-Fi works on 2.4 GHz WPA2 Personal networks with IPv4 and DHCP. Bluetooth is not used.</li>
   <li>Heavy traffic on both USB bridges can stall Wi-Fi until a reboot. Long-term radio reliability has not been established.</li>
@@ -139,8 +159,8 @@
   <li>A virtual serial port does not forward baud rate changes, break or modem lines, and drops output that its app does not read.</li>
   <li>The local tunnel has no password. It trusts every program on the computer that runs it.</li>
   <li>Virtual serial ports on Windows need a separately installed COM port pair driver.</li>
-  <li>The apps have been tested with a probe on Linux x86-64 only. The macOS, Windows and Linux ARM64 builds are untested on real hardware.</li>
-  <li>Building firmware from source and running developer hardware tests need Linux. Both apps can install a release UF2 over USB.</li>
+  <li>The apps have been tested with a probe on Linux x86-64 only, including installing firmware. The macOS, Windows and Linux ARM64 builds are untested on real hardware.</li>
+  <li>Building the firmware from source needs Linux. Installing a released firmware does not.</li>
 </ul>
         <nav class="pager" aria-label="Pages"><a class="prev" href="diagnostics.html"><small>Previous</small>Diagnostics</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>

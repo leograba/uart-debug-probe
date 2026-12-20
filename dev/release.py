@@ -285,10 +285,12 @@ def guide(tag, site, repo, strict=True, released=False):
     )
     fw_links = (
         f'<h3 id="firmware-download">Pico W firmware {version} · RP2040</h3>'
-        f'<p><a class="button primary" href="{url}/{extras[0]}">Download UF2</a> '
-        f'<a href="{url}/{extras[1]}">Firmware metadata</a> · '
-        f'<a href="{url}/{extras[2]}">Firmware notices</a> · '
-        '<a href="get-started.html#flash">Installation steps</a></p>'
+        "<p>Either app downloads and installs this for you. The files are here for "
+        '<a href="get-started.html#offline">offline use</a>: '
+        f'<a href="{url}/{extras[0]}">{extras[0]}</a> · '
+        f'<a href="{url}/{extras[1]}">metadata</a> · '
+        f'<a href="{url}/{extras[2]}">notices</a> · '
+        '<a href="get-started.html#flash">installation steps</a></p>'
         if extras
         else "<p>Firmware downloads and the Firmware panel start with tznprobe 3.1. "
         'For this release <a href="get-started.html#build">build from source</a>.</p>'

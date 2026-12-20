@@ -19,9 +19,9 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="usage.html">Terminal</a></li>
           <li><a href="automation.html">Lab automation</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
@@ -67,8 +67,8 @@
     <tr><td><code>wifi led-on</code> / <code>led-off</code></td><td>Shows or hides the <a href="wireless.html#led">Wi-Fi status patterns</a> on the LED until the next reboot.</td></tr>
     <tr><td><code>sessions</code></td><td>Lists the owner and monitor of each UART. See <a href="#sessions">reading sessions</a>.</td></tr>
     <tr><td><code>sessions close 0</code> / <code>1</code></td><td>Disconnects the wireless writer and monitor of that UART.</td></tr>
-    <tr><td><code>firmware</code></td><td>Reports the board, image type, version, revision and pairing layout for verification (2.1 and later).</td></tr>
-    <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader. Close UARTs, monitors and diagnostics first. From 2.1, a busy probe refuses this command.</td></tr>
+    <tr><td><code>firmware</code></td><td>Prints one line that identifies the board, the image type, the version and the build. The apps compare it with the image they <a href="get-started.html#checks">just installed</a>. From 2.1.</td></tr>
+    <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader, ready for <a href="get-started.html#flash">new firmware</a>. From 2.1 it answers <code>busy</code> and does nothing while a UART, a monitor or a diagnostic is in use.</td></tr>
     <tr><td><code>reboot</code></td><td>Restarts the installed firmware.</td></tr>
   </tbody>
 </table></div>

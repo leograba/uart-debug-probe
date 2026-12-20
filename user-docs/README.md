@@ -44,7 +44,8 @@ The publishing build edits the pages, so keep these in place:
 
 The same manifest supplies the optional Pico W download row. Only a
 normal firmware metadata object with all three files enables those links.
-Keep the source build anchor for older, host-only releases.
+Keep the source build anchor for older, host-only releases. The build
+also links `get-started.html#flash` from the firmware download.
 
 Preview the result of the build, with a release manifest in `dist/`, using
 `python3 dev/release.py preview TAG`.

@@ -19,9 +19,9 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li><a href="install.html" aria-current="page">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
-          <li><a href="install.html" aria-current="page">Install tznprobe</a></li>
           <li><a href="usage.html">Terminal</a></li>
           <li><a href="automation.html">Lab automation</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
@@ -36,9 +36,9 @@
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 3</p>
+<p class="eyebrow">Step 1</p>
 <h1>Install tznprobe</h1>
-<p class="lede">Two small native apps talk to the probe: <code>tznprobe</code> for the command line and <code>tznprobe-gui</code> for the desktop. Neither needs Python, a driver for the probe or a background service.</p>
+<p class="lede">Two small native apps talk to the probe: <code>tznprobe</code> for the command line and <code>tznprobe-gui</code> for the desktop. Neither needs Python, a driver for the probe or a background service. Install one first: it also puts the firmware on your Pico W.</p>
 
 <h2 id="download">Download</h2>
 <p>Each release has one archive per app and platform. On this site, the menu carries a link to the downloads that match the version this guide describes. Every release is also on the <a href="https://github.com/leograba/uart-debug-probe/releases">releases page</a>. The table and commands below use <code>VERSION</code>. When reading a source checkout, replace this placeholder with the release tag, including its leading <code>v</code>.</p>
@@ -53,8 +53,8 @@
   </tbody>
 </table></div>
 <p>An archive holds the program, named <code>tznprobe</code> or <code>tznprobe-gui</code> (<code>.exe</code> on Windows, <code>tznprobe.app</code> for the macOS desktop app), and <code>THIRD-PARTY.txt</code> with the licenses of the bundled components. The Linux command-line archive adds the optional <a href="serial-apps.html#dev-links"><code>tznprobe-dev-links</code></a> script.</p>
-<div class="note"><span class="ico">i</span><div><strong>Installing the board for the first time?</strong>
-From tznprobe 3.1, download the Pico W UF2 alongside the apps or let either app fetch it. Follow <a href="get-started.html">Set up the probe</a>. Firmware 2.0.x still works with the new apps, including probes labeled UART Debug Probe.</div></div>
+<div class="note"><span class="ico">i</span><div><strong>You do not need to download the firmware</strong>
+From tznprobe 3.1, either app fetches the Pico W firmware, checks it and installs it, as described in <a href="get-started.html">Set up the probe</a>. The release also lists the firmware file for <a href="get-started.html#offline">offline use</a>. A probe that still runs firmware 2.0.x, even one that calls itself UART Debug Probe, works with the current apps.</div></div>
 
 <h2 id="verify">Verify what you downloaded</h2>
 <p>Download <code>SHA256SUMS</code> from the same release into the same folder and compare the checksums before you run anything.</p>
@@ -95,7 +95,7 @@ From tznprobe 3.1, download the Pico W UF2 alongside the apps or let either app 
 <p>The terminal, the tunnel and the probe's own USB serial ports need no extra driver. Only <a href="serial-apps.html#windows">virtual serial ports on Windows</a> do.</p>
 
 <h2 id="first">Find and name your probe</h2>
-<p>Plug the probe in and list what tznprobe can see. A probe is identified by its USB serial number, never by a device number that can change.</p>
+<p>Once the <a href="get-started.html">probe has its firmware</a>, plug it in and list what tznprobe can see. A probe is identified by its USB serial number, never by a device number that can change.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
 <pre><code><span class="p">$ </span>tznprobe list
 0123456789abcdef  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi unconfigured  UART0 -  UART1 -
@@ -110,7 +110,7 @@ A saved profile is never changed afterwards, and pairing saves its own. If you w
   <thead><tr><th>Command</th><th>What it does</th></tr></thead>
   <tbody>
     <tr><td><code>tznprobe list</code></td><td>Lists attached probes and saved profiles, with their sessions.</td></tr>
-    <tr><td><code>tznprobe firmware</code> or <code>fw</code></td><td><a href="get-started.html#update">Check, download and install firmware</a> or show offline recovery steps.</td></tr>
+    <tr><td><code>tznprobe firmware</code> or <code>fw</code></td><td><a href="get-started.html">Check for, download and install the probe's firmware</a>, over USB.</td></tr>
     <tr><td><code>tznprobe info</code></td><td>Reads <code>status</code>, <code>sessions</code> and <code>wifi status</code> from a probe on USB.</td></tr>
     <tr><td><code>tznprobe status</code></td><td>Shows the sessions that tznprobe holds on this computer.</td></tr>
     <tr><td><code>tznprobe doctor</code></td><td>Checks that the console answers and that the saved Wi-Fi name resolves.</td></tr>
@@ -123,8 +123,8 @@ A saved profile is never changed afterwards, and pairing saves its own. If you w
 <p>Every command accepts <code>--probe</code>, <code>--uart 0</code> or <code>1</code>, <code>--via auto</code>, <code>usb</code> or <code>wifi</code>, <code>--baud</code> and <code>--format</code>. Except for <code>terminal</code>, add <code>--json</code> for output a script can parse and <code>--verbose</code> to see which link was chosen. A failed command exits with status 1 and a usage error with status 2.</p>
 
 <h2 id="tested">What has been tested</h2>
-<p>The apps were exercised on Linux x86-64 with a real probe, over USB and Wi-Fi. The Linux ARM64, macOS and Windows builds come from the same source and the same release workflow, but they have not yet been tried on those systems with a probe. Please report what you find.</p>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="wiring.html"><small>Previous</small>Wiring</a><a class="next" href="usage.html"><small>Next</small>Terminal</a></nav>
+<p>The apps were exercised on Linux x86-64 with a real probe, over USB and Wi-Fi, including installing and updating the firmware. The Linux ARM64, macOS and Windows builds come from the same source and the same release workflow, but they have not yet been tried on those systems with a probe. That includes finding the bootloader drive and writing the firmware there. Please report what you find.</p>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="index.html"><small>Previous</small>Overview</a><a class="next" href="get-started.html"><small>Next</small>Set up the probe</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>
