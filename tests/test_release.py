@@ -78,14 +78,24 @@ def test_release_set(tmp_path, monkeypatch):
     meta = sample(tmp_path)
     with pytest.raises(ValueError):
         firmware.verify(tmp_path, "ff" * 20)
+    monkeypatch.setattr(release, "SOURCE", meta["commit"])
+    monkeypatch.setattr(
+        release,
+        "PIN",
+        {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in firmware.FILES},
+    )
     release.manifest(tag)
     data = json.loads((tmp_path / "release.json").read_text())
-    assert len(data["assets"]) == 13 and data["firmware"] == meta
+    assert (
+        len(data["assets"]) == 13 and data["firmware"] is None and data["bundled_firmware"] == meta
+    )
     assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 14
     image = tmp_path / firmware.FILES[0]
     image.write_bytes(image.read_bytes().replace(b"normal", b"danger"))
     with pytest.raises(ValueError):
         firmware.verify(tmp_path)
+    with pytest.raises(ValueError):
+        release.pinned()
 
 
 def test_site(tmp_path, monkeypatch):

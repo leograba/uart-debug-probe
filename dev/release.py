@@ -185,6 +185,22 @@ def package(tag, platform):
             print(name, name.stat().st_size)
 
 
+# Carry the released 2.1.0 image unchanged across host-only updates.
+SOURCE = "7c2ed2ababb3a1197c1f968fab7a54bf5c49e30c"
+PIN = {
+    "tznprobe-firmware-v2.1.0-pico-w.uf2": "dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655",  # noqa: E501
+    "tznprobe-firmware-v2.1.0-pico-w.json": "564061435cc0b16834440af738219f0964267231f745d2633ac5d3a0526747cd",  # noqa: E501
+    "FIRMWARE-NOTICES.txt": "960d057f5b1a0bc1143aa95cd32d0af912f231657653640df6f7ef545e2faa8f",
+}
+
+
+def pinned():
+    for name in firmware.FILES:
+        if hashlib.sha256((DIST / name).read_bytes()).hexdigest() != PIN[name]:
+            raise ValueError("Pinned release asset mismatch")
+    return firmware.verify(DIST, SOURCE)
+
+
 def manifest(tag):
     files = [filename(tag, t, p) for t in TOOLS for p in PLATFORMS] + firmware.FILES
     if sorted(p.name for p in DIST.iterdir()) != sorted(files):
@@ -192,7 +208,9 @@ def manifest(tag):
     data = {
         "tag": tag,
         "commit": os.environ["GITHUB_SHA"],
-        "firmware": firmware.verify(DIST, os.environ["GITHUB_SHA"]),
+        "firmware": None,
+        "bundled_firmware": pinned(),
+        "firmware_source_tag": "v3.1.0",
         "assets": files,
     }
     (DIST / "release.json").write_text(json.dumps(data, indent=2) + "\n")
@@ -213,6 +231,18 @@ def guide(tag, site, repo, strict=True, released=False):
         rf"(tznprobe-gui|tznprobe)-{re.escape(tag)}-([a-z0-9_]+-[a-z0-9_]+)\.(?:tar\.gz|zip)"
     )
     meta = data.get("firmware")
+    source = data.get("commit")
+    if "bundled_firmware" in data:
+        if meta is not None or data.get("firmware_source_tag") != "v3.1.0":
+            raise ValueError("ambiguous firmware source")
+        source = SOURCE
+        meta = data["bundled_firmware"]
+        if (
+            not isinstance(meta, dict)
+            or meta.get("sha256") != PIN["tznprobe-firmware-v2.1.0-pico-w.uf2"]
+            or (not released and meta != pinned())
+        ):
+            raise ValueError("invalid pinned firmware")
     extras = []
     if isinstance(meta, dict):
         version = meta.get("version")
@@ -222,14 +252,14 @@ def guide(tag, site, repo, strict=True, released=False):
             or meta.get("board") != firmware.BOARD
             or meta.get("variant") != "normal"
             or not meta.get("commit")
-            or meta["commit"] != data.get("commit")
+            or meta["commit"] != source
         ):
             raise ValueError("unsupported firmware manifest")
         base = f"tznprobe-firmware-v{version}-pico-w"
         extras = [base + ".uf2", base + ".json", "FIRMWARE-NOTICES.txt"]
         if any(data["assets"].count(a) != 1 for a in extras):
             raise ValueError("missing firmware downloads")
-        if not released and meta != firmware.verify(DIST, data["commit"]):
+        if not released and meta != firmware.verify(DIST, source):
             raise ValueError("firmware metadata mismatch")
     elif not released:
         raise ValueError("missing firmware manifest")
@@ -357,7 +387,7 @@ def main():
     if args.action == "package":
         package(args.tag, args.platform)
     elif args.action == "firmware":
-        firmware.package(DIST)
+        pinned()
     elif args.action == "manifest":
         manifest(args.tag)
     elif args.action in ("guide", "preview", "publish"):

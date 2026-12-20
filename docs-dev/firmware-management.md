@@ -126,3 +126,15 @@ physical Wi-Fi client run. Both UARTs returned to idle with Wi-Fi online.
 The [Pages deployment](https://github.com/leograba/uart-debug-probe/actions/runs/50618646908)
 succeeded. All 11 public HTML pages matched a fresh local build. The
 cover included links to all 15 assets and featured labgrid.
+
+## Host-only releases
+
+For hosts 3.2 through 3.5, publish the exact three firmware files from v3.1.0.
+The workflow checks the original tag, commit, signing workflow and hashes
+and rejects firmware source changes. The new release attestation covers
+redistribution of those files. The original attestation identifies their build.
+The manifest keeps the host commit and sets firmware to null so 3.1 clients
+continue to search older releases. New clients recognize bundled_firmware
+and firmware_source_tag and check the pinned digest and original source.
+When changing firmware, restore the direct build and same-commit manifest
+and retain support for reading older bundles.

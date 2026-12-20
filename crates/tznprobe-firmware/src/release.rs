@@ -32,6 +32,10 @@ struct Manifest {
     commit: String,
     assets: Vec<String>,
     firmware: serde_json::Value,
+    #[serde(default)]
+    bundled_firmware: Option<serde_json::Value>,
+    #[serde(default)]
+    firmware_source_tag: Option<String>,
 }
 #[derive(Clone, Debug, Serialize)]
 pub struct Release {
@@ -131,6 +135,9 @@ fn find(fetch: &Fetch) -> Result<Release> {
         }
         let data: Manifest = serde_json::from_slice(&e.get(fetch, "release.json", 65536)?)?;
         ensure!(data.tag == e.tag_name, "release tag mismatch");
+        let Some(data) = resolve_bundle(data)? else {
+            continue;
+        };
         if data.firmware["schema"] != 1 || data.firmware["pairing_layout"] != 1 {
             continue;
         }
@@ -226,4 +233,37 @@ fn github_chain_and_stable_selection() {
     }
     rows[2]["draft"] = json!(true);
     assert!(get(&rows).is_err());
+}
+
+const BUNDLE_HASH: &str = "dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655";
+const BUNDLE_SOURCE: &str = "7c2ed2ababb3a1197c1f968fab7a54bf5c49e30c";
+
+fn resolve_bundle(mut data: Manifest) -> Result<Option<Manifest>> {
+    if let Some(bundled) = data.bundled_firmware.take() {
+        ensure!(data.firmware.is_null(), "ambiguous firmware bundle");
+        if data.firmware_source_tag.as_deref() != Some("v3.1.0") || bundled["sha256"] != BUNDLE_HASH
+        {
+            return Ok(None);
+        }
+        data.commit = BUNDLE_SOURCE.into();
+        data.firmware = bundled;
+    }
+    Ok((!data.firmware.is_null()).then_some(data))
+}
+
+#[test]
+fn host_only_provenance() -> Result<()> {
+    use serde_json::json;
+    let mut data = json!({"tag":"v3.2.0","commit":"host","firmware":null,"assets":[],"firmware_source_tag":"v3.1.0"});
+    let check = |v: &serde_json::Value| resolve_bundle(serde_json::from_value(v.clone())?);
+    assert!(check(&data)?.is_none());
+    data["bundled_firmware"] = json!({"sha256":"bad"});
+    assert!(check(&data)?.is_none());
+    data["bundled_firmware"]["sha256"] = json!(BUNDLE_HASH);
+    assert_eq!(check(&data)?.unwrap().commit, BUNDLE_SOURCE);
+    data["firmware_source_tag"] = json!("other");
+    assert!(check(&data)?.is_none());
+    data["firmware"] = json!({});
+    assert!(check(&data).is_err());
+    Ok(())
 }
