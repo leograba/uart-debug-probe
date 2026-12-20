@@ -78,24 +78,18 @@ def test_release_set(tmp_path, monkeypatch):
     meta = sample(tmp_path)
     with pytest.raises(ValueError):
         firmware.verify(tmp_path, "ff" * 20)
-    monkeypatch.setattr(release, "SOURCE", meta["commit"])
-    monkeypatch.setattr(
-        release,
-        "PIN",
-        {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in firmware.FILES},
-    )
+    monkeypatch.setenv("GITHUB_SHA", "ff" * 20)
+    with pytest.raises(ValueError, match="Unexpected firmware commit"):
+        release.manifest(tag)
+    monkeypatch.setenv("GITHUB_SHA", meta["commit"])
     release.manifest(tag)
     data = json.loads((tmp_path / "release.json").read_text())
-    assert (
-        len(data["assets"]) == 13 and data["firmware"] is None and data["bundled_firmware"] == meta
-    )
+    assert len(data["assets"]) == 13 and data["firmware"] == meta
     assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 14
     image = tmp_path / firmware.FILES[0]
     image.write_bytes(image.read_bytes().replace(b"normal", b"danger"))
     with pytest.raises(ValueError):
         firmware.verify(tmp_path)
-    with pytest.raises(ValueError):
-        release.pinned()
 
 
 def test_site(tmp_path, monkeypatch):
@@ -121,6 +115,20 @@ def test_site(tmp_path, monkeypatch):
             }
         )
     )
+    manifest = release.DIST / "release.json"
+    original = manifest.read_text()
+    wrong = json.loads(original)
+    wrong["firmware"]["sha256"] = "ff" * 32
+    manifest.write_text(json.dumps(wrong))
+    with pytest.raises(ValueError, match="digest"):
+        release.guide(tag, tmp_path / "tampered", "test/repo", released=True)
+    wrong["bundled_firmware"] = wrong.pop("firmware")
+    wrong["firmware_source_tag"] = "v3.1.0"
+    monkeypatch.setitem(release.PIN, "tznprobe-firmware-v2.1.0-pico-w.uf2", "ff" * 32)
+    manifest.write_text(json.dumps(wrong))
+    with pytest.raises(ValueError, match="pinned"):
+        release.guide(tag, tmp_path / "pinned", "test/repo")
+    manifest.write_text(original)
     site = tmp_path / "preview"
     cover = root / "index.html"
     old = cover.read_text()

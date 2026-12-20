@@ -31,7 +31,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x and 2.1.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 2.2.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -46,7 +46,7 @@
 <div class="table"><table>
   <thead><tr><th>Item</th><th>Notes</th></tr></thead>
   <tbody>
-    <tr><td>A probe with firmware 2.0.x or 2.1.x</td><td>Finish <a href="install.html">Install tznprobe</a> and <a href="get-started.html">Set up the probe</a> first. USB keeps working with or without Wi-Fi.</td></tr>
+    <tr><td>A probe with firmware 2.0.x through 2.2.x</td><td>Finish <a href="install.html">Install tznprobe</a> and <a href="get-started.html">Set up the probe</a> first. USB keeps working with or without Wi-Fi.</td></tr>
     <tr><td>A private Wi-Fi network</td><td>2.4 GHz, WPA2 Personal, with DHCP. The network name has 1 to 32 bytes and the passphrase 8 to 63. Guest networks that isolate clients from each other will not work.</td></tr>
     <tr><td>A trusted computer</td><td>It will hold the keys, and its local programs can use an open tunnel. Do not use a shared machine.</td></tr>
     <tr><td>A USB cable, once</td><td>Pairing and all Wi-Fi management happen over USB.</td></tr>
@@ -55,7 +55,7 @@
 
 <h2 id="pair">Pair over USB</h2>
 <div class="note warn"><span class="ico">!</span><div><strong>Pairing replaces everything</strong>
-It stores a new network and four new keys on the probe and restarts it. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
+It stores a new network and four new UART keys on the probe and restarts it. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
 <ol class="steps">
   <li><h3>Free the probe</h3>
     <p>Close every terminal, tunnel and virtual port on both UARTs, on USB and Wi-Fi, and turn diagnostics off. Pairing refuses to start otherwise, because it writes to flash while both UARTs are reserved.</p></li>
@@ -82,6 +82,7 @@ Saved bench</code></pre></div>
   <li>Open a Wi-Fi terminal with the new name. If it connects, the probe has the new keys: remove the pending folder. If it fails, keep both sets of keys. A busy UART or a network problem can also prevent a connection. Check <code>sessions</code> and <code>wifi status</code> over USB, then retry. Only discard the pending keys once you have confirmed which pairing works.</li>
 </ol>
 
+<p>With tznprobe 3.6 and firmware 2.2, pairing also creates <code>control.key</code>. Keep this key private. It permits physical pulses on both channels. A firmware update preserves an existing four-key pairing and leaves wireless pulse control unavailable. Pair again only if you need wireless pulses. This replaces every UART key too.</p>
 <h2 id="import">Use an existing pairing</h2>
 <p>Importing copies keys into a tznprobe profile. It changes nothing on the probe and needs no new pairing.</p>
 <h3>From the project's developer tools</h3>
@@ -109,6 +110,7 @@ Anyone who has a key can use that role on your network, so protect the folder an
     <tr><td>UART1 writer</td><td><code>uart1.key</code></td><td>Send, receive and change the line settings</td><td>4001</td></tr>
     <tr><td>UART0 monitor</td><td><code>monitor0.key</code></td><td>Receive only</td><td>4100</td></tr>
     <tr><td>UART1 monitor</td><td><code>monitor1.key</code></td><td>Receive only</td><td>4101</td></tr>
+    <tr><td>Fixture control</td><td><code>control.key</code></td><td><a href="automation.html#workflow">Reset and button pulses</a></td><td>4200</td></tr>
   </tbody>
 </table></div>
 <ul>
@@ -116,7 +118,7 @@ Anyone who has a key can use that role on your network, so protect the folder an
   <li><b>A monitor only listens.</b> It follows the writer's current settings, or the last ones if no writer is connected. A slow monitor can miss bytes without holding up the writer. The <code>drops</code> value in <code>sessions</code> counts them.</li>
   <li><b>See and end sessions from USB.</b> <code>sessions</code> on the console shows who owns each UART. <code>sessions close 1</code> removes the wireless writer and monitor from UART1. See <a href="console.html#sessions">reading sessions</a>.</li>
   <li><b>Let data finish.</b> Wait for the reply, or for the transmission time, before closing, changing baud rate or starting a diagnostic. Pending bytes can be discarded and nothing is replayed after a disconnect.</li>
-  <li><b>Share one role, not all four.</b> Give each computer only the key files it needs, as in <a href="#share">On another computer</a>.</li>
+  <li><b>Share only the required role.</b> Give each computer only the key files it needs, as in <a href="#share">On another computer</a>.</li>
   <li><b>The probe speaks RFC 2217 inside TLS.</b> Each role authenticates with its key on its own port. A plain Telnet or RFC 2217 client cannot connect to the probe directly: point it at a local <a href="automation.html">tunnel</a>.</li>
 </ul>
 

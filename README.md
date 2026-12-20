@@ -145,7 +145,7 @@ Remote traffic uses RFC 2217 over authenticated TLS. The local tunnel
 trusts programs on your computer. Keep the browser link private and
 never forward the ports to the internet.
 
-Protect the four keys in `.probe/private/` and the board itself. Anyone
+Protect all endpoint keys in `.probe/private/` and the board itself. Anyone
 with flash access could read the Wi-Fi profile and keys. Back up the
 keys securely before deleting the workspace. See the [Wi-Fi guide](user-docs/wireless.html)
 for role-specific keys, different computers, rotation and recovery.

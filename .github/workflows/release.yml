@@ -27,7 +27,6 @@ jobs:
       - id: check
         run: |
           set -eu
-          git diff --exit-code 7c2ed2ababb3a1197c1f968fab7a54bf5c49e30c HEAD -- app west.yml requirements.lock dev/firmware.py
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             git merge-base --is-ancestor HEAD refs/remotes/origin/main
             tag="$GITHUB_REF_NAME"
@@ -117,9 +116,6 @@ jobs:
           retention-days: 5
 
   interoperability:
-    permissions:
-      contents: read
-      attestations: read
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -134,21 +130,7 @@ jobs:
           sudo apt-get install -y python3-venv libudev-dev gensio-bin picocom tio minicom
           ./probe setup
           ./probe check
-          mkdir -p dist
-          for file in tznprobe-firmware-v2.1.0-pico-w.{uf2,json} FIRMWARE-NOTICES.txt; do
-            curl --fail --location --retry 3 --max-time 90 "https://github.com/${GITHUB_REPOSITORY}/releases/download/v3.1.0/$file" -o "dist/$file"
-          done
           python3 dev/release.py firmware "$TAG"
-      - name: Verify original firmware provenance
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for file in dist/{tznprobe-firmware-v2.1.0-pico-w.{uf2,json},FIRMWARE-NOTICES.txt}; do
-            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --source-ref refs/tags/v3.1.0 \
-              --source-digest 7c2ed2ababb3a1197c1f968fab7a54bf5c49e30c \
-              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
-          done
-      - run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           cargo +"$RUST_VERSION" build --locked -p tznprobe-cli
           .probe/bootstrap/bin/uv pip install --python .probe/runtime/bin/python --target .probe/interop --require-hashes -r dev/interop.lock
@@ -235,7 +217,12 @@ jobs:
 
           The **UF2** is for the original Raspberry Pi Pico W (RP2040) only. Disconnect targets and use the Firmware panel or tznprobe firmware to install over USB. See **FIRMWARE-NOTICES.txt** for third-party terms. This unofficial build uses a prototype USB identity. The apps also work with firmware 2.0.x. Windows builds are unsigned and macOS builds are ad hoc signed.'
           fi
+          find dist -type f -printf '%f\n' | sort > expected-assets
+          gh release view "$TAG" --json assets --jq '.assets[].name' | sort > current-assets
+          test -z "$(comm -13 expected-assets current-assets)"
           gh release upload "$TAG" dist/* --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name' | sort > current-assets
+          diff -u expected-assets current-assets
           if [[ "$STABLE" == true ]]; then
             gh release edit "$TAG" --draft=false --latest
           else

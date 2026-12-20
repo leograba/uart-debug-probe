@@ -138,3 +138,18 @@ continue to search older releases. New clients recognize bundled_firmware
 and firmware_source_tag and check the pinned digest and original source.
 When changing firmware, restore the direct build and same-commit manifest
 and retain support for reading older bundles.
+
+## Firmware 2.2 distribution
+
+3.6 returns to same-commit host and firmware assembly. The boot seed
+and UART profile remain layout 1 in the original NVS partition. The
+optional control record has a separate ID. The original USB provisioning
+and UART protocols remain available for older hosts. The new operations
+require a 3.6 client. See [wireless](wireless.md) for downgrade behavior.
+
+Claude Fable 5.2 reviewed the release changes once. Added rejection of
+unexpected draft assets, an exact post-upload comparison, negative tests
+for commit mismatch and pinned manifests on new builds, plus a digest
+and sidecar check for Pages. Reproduced acceptance of a mismatched digest
+before correcting it. Verified the 3.2 release against the new guide.
+The client suite invokes the workflow tests using a synthetic server.
