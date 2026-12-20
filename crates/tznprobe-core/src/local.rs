@@ -55,9 +55,27 @@ pub fn subscribe(serial: &str, uart: u8, detach: bool) -> Result<Stream> {
     conn.set_nonblocking(true)?;
     Ok(conn)
 }
-pub fn connect_worker(opts: &crate::Options, op: u8) -> Result<Stream> {
+pub fn worker_id(opts: &crate::Options) -> Result<String> {
     let r = record(&opts.profile.serial, opts.uart)?;
     ensure!(r.protocol == 1, "start a programmable session first");
+    Ok(identity(&r))
+}
+fn identity(r: &Record) -> String {
+    openssl::sha::sha256(&r.secret)[..16]
+        .iter()
+        .map(|v| format!("{v:02x}"))
+        .collect()
+}
+pub fn connect_worker(opts: &crate::Options, op: u8) -> Result<Stream> {
+    connect_scoped(opts, op, None)
+}
+pub fn connect_scoped(opts: &crate::Options, op: u8, expected: Option<&str>) -> Result<Stream> {
+    let r = record(&opts.profile.serial, opts.uart)?;
+    ensure!(r.protocol == 1, "start a programmable session first");
+    ensure!(
+        expected.is_none_or(|k| k == identity(&r)),
+        "session changed"
+    );
     ensure!(
         !r.status.starts_with("wifi ") || opts.profile.host == r.host,
         "session host mismatch"

@@ -1,4 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod agents;
 mod firmware;
 mod history;
 mod terminal;
@@ -50,6 +51,7 @@ enum Update {
     Notice(String),
 }
 struct App {
+    agents: agents::Panel,
     history: history::Timeline,
     firmware: firmware::Panel,
     profiles: Vec<Profile>,
@@ -105,6 +107,7 @@ impl App {
         });
         Self {
             history: Default::default(),
+            agents: Default::default(),
             firmware: firmware::Panel::default(),
             profiles: vec![],
             sessions: vec![],
@@ -250,6 +253,9 @@ impl App {
             return;
         }
         theme::section(ui, "Connection");
+        if ui.button(self.agents.button()).clicked() {
+            self.agents.visible = true;
+        }
         if ui.button("Receive history").clicked() {
             self.history.open();
         }
@@ -461,6 +467,7 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.firmware.poll(ctx);
         self.history.show(ctx);
+        self.agents.show(ctx);
         for event in self.rx.try_iter() {
             match event {
                 Update::Devices(p, sessions) => {

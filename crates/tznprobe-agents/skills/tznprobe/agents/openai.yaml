@@ -1,0 +1,4 @@
+interface:
+  display_name: "tznprobe"
+  short_description: "Inspect UART history and debug connected targets"
+  default_prompt: "Use $tznprobe to diagnose the latest recorded boot and cite the evidence."

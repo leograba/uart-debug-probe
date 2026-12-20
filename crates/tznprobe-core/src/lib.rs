@@ -7,7 +7,7 @@ pub use recorder::recording_failed;
 mod tunnel;
 use anyhow::{Context, Result, bail, ensure};
 use interprocess::local_socket::Stream;
-pub use local::{lock_writer, status};
+pub use local::{lock_writer, status, worker_id};
 pub use profiles::*;
 use std::{path::PathBuf, thread, time::Duration};
 pub use tznprobe_transport::Line;

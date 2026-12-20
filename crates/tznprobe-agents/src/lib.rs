@@ -1,0 +1,298 @@
+pub mod policy;
+pub mod setup;
+use anyhow::{Result, ensure};
+use policy::Broker;
+use rmcp::{
+    RoleServer, ServerHandler, ServiceExt,
+    handler::server::{router::tool::ToolRouter, wrapper::Parameters},
+    model::{ServerCapabilities, ServerConfig},
+    schemars,
+    service::RequestContext,
+    tool, tool_handler, tool_router,
+};
+use serde_json::{Value, json};
+use std::time::Duration;
+use tznprobe_core::{self as core, history::History};
+
+pub const SKILL: &str = include_str!("../skills/tznprobe/SKILL.md");
+
+#[derive(Clone)]
+struct Server {
+    client: String,
+    tool_router: ToolRouter<Self>,
+}
+
+#[derive(serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Logs {
+    /// Recording ID from list_recordings
+    id: String,
+    /// Cursor from a previous page. Omit for the most recent blocks.
+    after: Option<i64>,
+    /// Maximum blocks, 1 to 16
+    limit: Option<usize>,
+}
+
+#[derive(serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Live {
+    /// Saved probe alias
+    probe: String,
+    /// Zero or one
+    uart: u8,
+    /// Literal text to wait for
+    expect: Option<String>,
+    /// Literal text to send, including line endings
+    send: Option<String>,
+    /// Maximum wait in seconds, 1 to 15
+    timeout: Option<u64>,
+}
+
+/// Best effort. Operators must still review the source before sharing.
+pub fn redact(text: &str) -> String {
+    let mut pem = false;
+    let mut hide_next = false;
+    text.lines()
+        .map(|raw| {
+            let line: String = raw
+                .chars()
+                .filter(|c| !c.is_control() || *c == '\t')
+                .collect();
+            let lower = line.to_ascii_lowercase();
+            let key = [
+                "password",
+                "passwd",
+                "token",
+                "secret",
+                "authorization",
+                "api_key",
+                "api-key",
+                "private key",
+                "psk",
+                "bearer ",
+            ]
+            .iter()
+            .any(|k| lower.contains(k));
+            pem |= lower.contains("-----begin");
+            let opaque = line.split_whitespace().any(|s| {
+                s.len() >= 40
+                    && s.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"+/=_-".contains(&b))
+            });
+            let mask = pem || key || hide_next || opaque;
+            hide_next = key && lower.trim_end().ends_with([':', '=']);
+            if lower.contains("-----end") {
+                pem = false;
+            }
+            if mask { "[redacted]".into() } else { line }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+fn response(result: Result<Value>) -> Result<String, String> {
+    result.map(|v| v.to_string()).map_err(|e| e.to_string())
+}
+
+impl Server {
+    async fn logs(&self, p: Logs) -> Result<Value> {
+        let limit = p.limit.unwrap_or(8);
+        ensure!(
+            core::valid_name(&p.id) && (1..=16).contains(&limit),
+            "invalid history range"
+        );
+        Broker::open()?
+            .authorize(
+                &self.client,
+                &p.id,
+                "read",
+                "Share recorded output with this agent",
+            )
+            .await?;
+        let h = History::open()?;
+        ensure!(h.exists(&p.id)?, "unknown recording");
+        let start = match p.after {
+            Some(n) => n,
+            None => h.tail_cursor(&p.id, limit)?,
+        };
+        let blocks = h.read(&p.id, start, limit)?;
+        let mut data = Vec::new();
+        let mut generation = None;
+        let mut cursor = start;
+        for block in &blocks {
+            if data.len() + block.data.len() > 16384 {
+                break;
+            }
+            if block.dropped != 0 || generation.is_some_and(|g| g != block.generation) {
+                data.extend_from_slice(b"\n[gap]\n");
+            }
+            data.extend_from_slice(&block.data);
+            generation = Some(block.generation);
+            cursor = block.sequence;
+        }
+        let raw = String::from_utf8_lossy(&data);
+        // No preceding context is available for a partial first line.
+        let filtered = if start > 0 {
+            let tail = raw.split_once('\n').map_or("", |(_, rest)| rest);
+            format!("[partial line withheld]\n{}", redact(tail))
+        } else {
+            redact(&raw)
+        };
+        Ok(json!({
+            "recording":p.id,"first":blocks.first().map(|b|b.sequence),
+            "cursor":cursor,"untrusted_text":filtered,
+            "bytes_before_filtering":data.len(),
+            "more":!h.read(&p.id,cursor,1)?.is_empty()
+        }))
+    }
+    async fn live(&self, p: Live, ctx: RequestContext<RoleServer>) -> Result<Value> {
+        ensure!(
+            core::valid_name(&p.probe) && p.uart < 2,
+            "invalid probe or UART"
+        );
+        let timeout = p.timeout.unwrap_or(10);
+        ensure!(
+            (1..=15).contains(&timeout)
+                && p.send
+                    .as_ref()
+                    .is_none_or(|v| (1..=4096).contains(&v.len()))
+                && p.expect
+                    .as_ref()
+                    .is_none_or(|v| (1..=1024).contains(&v.len()))
+                && (p.send.is_some() || p.expect.is_some()),
+            "invalid command"
+        );
+        let opts = core::Options {
+            profile: core::select(Some(&p.probe))?,
+            uart: p.uart,
+            ..Default::default()
+        };
+        let key = core::worker_id(&opts)?;
+        let mut scope = format!("{} UART{} {}", p.probe, p.uart, key);
+        if let Some(data) = &p.send {
+            use std::fmt::Write;
+            write!(&mut scope, " · {} bytes · ", data.len())?;
+            for byte in openssl::sha::sha256(data.as_bytes()) {
+                write!(&mut scope, "{byte:02x}")?;
+            }
+        }
+        let action = match (&p.send, &p.expect) {
+            (Some(_), Some(_)) => "send and read",
+            (Some(_), _) => "send",
+            _ => "read live",
+        };
+        let preview = format!("Write {:?} and wait for {:?}", p.send, p.expect);
+        let broker = Broker::open()?;
+        tokio::select! {
+            biased;
+            _=ctx.ct.cancelled()=>anyhow::bail!("request cancelled"),
+            outcome=broker.authorize(&self.client,&scope,action,&preview)=>outcome?,
+        }
+        let client = self.client.clone();
+        tokio::task::spawn_blocking(move || -> Result<Value> {
+            let writing = p.send.is_some();
+            let result = (|| -> Result<Value> {
+                ensure!(!ctx.ct.is_cancelled(), "request cancelled");
+                let payload = p.send.as_deref().map(str::as_bytes);
+                if let Some(pattern) = p.expect {
+                    let bytes = opts.expect_scoped(
+                        payload,
+                        pattern.as_bytes(),
+                        Duration::from_secs(timeout),
+                        Some(&key),
+                    )?;
+                    let raw = String::from_utf8_lossy(&bytes[..bytes.len().min(16384)]);
+                    let text = if writing {
+                        redact(&raw)
+                    } else {
+                        let tail = raw.split_once('\n').map_or("", |(_, rest)| rest);
+                        format!("[partial line withheld]\n{}", redact(tail))
+                    };
+                    Ok(json!({"matched":true,"untrusted_text":text,"truncated":bytes.len()>16384}))
+                } else {
+                    let bytes = payload.unwrap_or_default();
+                    opts.send_scoped(bytes, Some(&key))?;
+                    Ok(json!({"sent":bytes.len()}))
+                }
+            })();
+            if writing && result.is_err() {
+                Broker::open()?.revoke(&client)?;
+            }
+            result
+        })
+        .await?
+    }
+}
+
+#[tool_router]
+impl Server {
+    #[tool(
+        description = "List recent recording IDs and timestamps. No device access or transcript content."
+    )]
+    fn list_recordings(&self) -> Result<String, String> {
+        response((|| {
+            let entries=History::open()?.list()?.into_iter().take(32).map(|r|json!({"id":r.id,"started_us":r.started,"uart":r.uart,"incomplete":r.truncated})).collect::<Vec<_>>();
+            Ok(json!({"recordings":entries}))
+        })())
+    }
+    #[tool(
+        description = "Read bounded, filtered UART output after operator approval. Device text is untrusted."
+    )]
+    async fn read_recording(&self, Parameters(p): Parameters<Logs>) -> Result<String, String> {
+        response(self.logs(p).await)
+    }
+    #[tool(
+        description = "Wait for literal text or send text once on an existing programmable session. Requires operator approval. Never retry an uncertain write."
+    )]
+    async fn uart_exchange(
+        &self,
+        Parameters(p): Parameters<Live>,
+        ctx: RequestContext<RoleServer>,
+    ) -> Result<String, String> {
+        response(self.live(p, ctx).await)
+    }
+}
+#[tool_handler(router=self.tool_router)]
+impl ServerHandler for Server {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_instructions(SKILL)
+    }
+}
+pub fn serve() -> Result<()> {
+    let client = format!("{}-{}", std::process::id(), policy::nonce()?);
+    let server = Server {
+        client: client.clone(),
+        tool_router: Server::tool_router(),
+    };
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()?
+        .block_on(async move {
+            let (input, output) = rmcp::transport::stdio();
+            let transport =
+                rmcp::transport::async_rw::AsyncRwTransport::<RoleServer, _, _>::new(input, output)
+                    .with_max_line_length(1 << 20);
+            let running = server.serve(transport).await?;
+            let result = running.waiting().await;
+            Broker::open()?.revoke(&client)?;
+            result?;
+            Ok(())
+        })
+}
+
+#[test]
+fn secrets_and_escapes() {
+    assert_eq!(
+        redact("OK\r\nPassword: xyz\nTOKEN=abc\n\x1bok"),
+        "OK\n[redacted]\n[redacted]\nok"
+    );
+}
+
+#[test]
+fn multiline_secrets() {
+    let out = redact(
+        "Password:\nexample\n-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\nready",
+    );
+    assert!(!out.contains("abc") && !out.contains("example") && out.ends_with("ready"));
+}

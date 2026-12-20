@@ -23,15 +23,23 @@ impl Options {
         bail!("worker shutdown unconfirmed")
     }
     pub fn send(&self, data: &[u8]) -> Result<()> {
-        self.transmit(data, 2).map(drop)
+        self.send_scoped(data, None)
     }
-    fn transmit(&self, data: &[u8], op: u8) -> Result<interprocess::local_socket::Stream> {
+    pub fn send_scoped(&self, data: &[u8], expected: Option<&str>) -> Result<()> {
+        self.transmit(data, 2, expected).map(drop)
+    }
+    fn transmit(
+        &self,
+        data: &[u8],
+        op: u8,
+        expected: Option<&str>,
+    ) -> Result<interprocess::local_socket::Stream> {
         ensure!(!self.monitor, "monitor is read-only");
         ensure!(
             (1..=MAX_WRITE).contains(&data.len()),
             "expected 1..4096 bytes"
         );
-        let mut stream = local::connect_worker(self, op)?;
+        let mut stream = local::connect_scoped(self, op, expected)?;
         let deadline = Instant::now() + Duration::from_secs(2);
         let mut frame = (data.len() as u16).to_be_bytes().to_vec();
         frame.extend_from_slice(data);
@@ -59,14 +67,23 @@ impl Options {
         bail!("write outcome unknown, do not retry automatically")
     }
     pub fn expect(&self, send: Option<&[u8]>, needle: &[u8], timeout: Duration) -> Result<Vec<u8>> {
+        self.expect_scoped(send, needle, timeout, None)
+    }
+    pub fn expect_scoped(
+        &self,
+        send: Option<&[u8]>,
+        needle: &[u8],
+        timeout: Duration,
+        expected: Option<&str>,
+    ) -> Result<Vec<u8>> {
         ensure!((1..=1024).contains(&needle.len()), "expected 1..1024 bytes");
         ensure!(
             !timeout.is_zero() && timeout <= Duration::from_secs(300),
             "invalid timeout"
         );
         let mut stream = match send {
-            Some(bytes) => self.transmit(bytes, 4)?,
-            None => local::connect_worker(self, 3)?,
+            Some(bytes) => self.transmit(bytes, 4, expected)?,
+            None => local::connect_scoped(self, 3, expected)?,
         };
         let end = Instant::now() + timeout;
         let mut data = Vec::new();

@@ -1,3 +1,4 @@
+mod agent;
 mod firmware;
 mod history;
 use anyhow::{Context, Result, ensure};
@@ -56,6 +57,9 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Set up coding agents, MCP and permissions
+    #[command(subcommand)]
+    Agent(agent::Command),
     /// Keep a UART open for scripted use
     #[command(subcommand)]
     Session(SessionCommand),
@@ -144,6 +148,9 @@ fn main() {
     }
 }
 fn run(args: &Args) -> Result<()> {
+    if let Action::Agent(cmd) = &args.action {
+        return agent::run(cmd, args.json);
+    }
     if let Action::History(cmd) = &args.action {
         return history::run(cmd, args.json);
     }
