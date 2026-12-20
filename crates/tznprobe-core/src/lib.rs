@@ -1,3 +1,4 @@
+pub mod analysis;
 mod automation;
 pub mod history;
 mod local;

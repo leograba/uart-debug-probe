@@ -27,3 +27,9 @@ inferences. Report the next smallest diagnostic step.
 Respect an unanswered or denied permission prompt. Do not bypass it with
 a shell command, change pairing, or interrupt another owner. Leave a session
 you did not start running unless the operator asked to close it.
+
+Use list_targets and analyze_recording to locate boot stages, ready times
+and failures without requesting a raw transcript. A reference recording
+compares the latest boots. Specify a reference target for two-UART timing.
+Use cursor and next_skip together for another page. Do not infer a missing
+stage from a gap or a partial page. Timing uses host receive timestamps.

@@ -3724,7 +3724,7 @@ dependencies = [
 
 [[package]]
 name = "tznprobe-agents"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "openssl",
@@ -3738,7 +3738,7 @@ dependencies = [
 
 [[package]]
 name = "tznprobe-cli"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3757,11 +3757,12 @@ dependencies = [
 
 [[package]]
 name = "tznprobe-core"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "dirs",
  "interprocess",
+ "memchr",
  "openssl",
  "rusqlite",
  "serde",
@@ -3775,7 +3776,7 @@ dependencies = [
 
 [[package]]
 name = "tznprobe-firmware"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "libc",
@@ -3794,7 +3795,7 @@ dependencies = [
 
 [[package]]
 name = "tznprobe-gui"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "eframe",
@@ -3810,7 +3811,7 @@ dependencies = [
 
 [[package]]
 name = "tznprobe-protocol"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "crc32fast",
@@ -3818,7 +3819,7 @@ dependencies = [
 
 [[package]]
 name = "tznprobe-transport"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "openssl",
@@ -3829,7 +3830,7 @@ dependencies = [
 
 [[package]]
 name = "tznprobe-virtual"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "libc",

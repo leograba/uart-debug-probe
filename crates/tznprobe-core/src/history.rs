@@ -84,8 +84,16 @@ impl History {
     }
 
     pub fn list(&self) -> Result<Vec<Recording>> {
-        let mut q=self.db.prepare("SELECT id,probe,uart,transport,started,ended,pinned,truncated,paused FROM sessions ORDER BY started DESC LIMIT 500")?;
-        Ok(q.query_map([], |row| {
+        self.recordings(None)
+    }
+    pub fn recording(&self, id: &str) -> Result<Recording> {
+        self.recordings(Some(id))?
+            .pop()
+            .ok_or_else(|| anyhow::anyhow!("unknown recording"))
+    }
+    fn recordings(&self, id: Option<&str>) -> Result<Vec<Recording>> {
+        let mut q=self.db.prepare("SELECT id,probe,uart,transport,started,ended,pinned,truncated,paused FROM sessions WHERE ?1 IS NULL OR id=?1 ORDER BY started DESC LIMIT 500")?;
+        Ok(q.query_map([id], |row| {
             Ok(Recording {
                 id: row.get(0)?,
                 probe: row.get(1)?,
@@ -223,6 +231,9 @@ impl History {
         Ok(self.db.query_row("SELECT coalesce((SELECT seq FROM chunks WHERE session=? ORDER BY seq DESC LIMIT 1 OFFSET ?),0)",params![id,n as i64], |r| r.get(0))?)
     }
 
+    pub fn latest_sequence(&self, id: &str) -> Result<i64> {
+        Ok(self.db.query_row("SELECT coalesce((SELECT seq FROM chunks WHERE session=?1 ORDER BY seq DESC LIMIT 1),0) FROM sessions WHERE id=?1",[id],|r|r.get(0))?)
+    }
     pub fn extent(&self, id: &str) -> Result<(i64, i64, bool)> {
         Ok(self.db.query_row("SELECT coalesce(max(seq),0),count(seq),truncated FROM sessions LEFT JOIN chunks ON session=id WHERE id=? GROUP BY id",[id],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?)
     }
@@ -235,6 +246,33 @@ impl History {
         )?)
     }
 
+    /// A bounded lookbehind for a marker split at the requested cursor.
+    pub(crate) fn prefix(&self, id: &str, after: i64, max: usize) -> Result<Vec<Chunk>> {
+        let mut q = self.db.prepare(
+            "SELECT seq,received,generation,lost,payload FROM chunks
+            WHERE session=? AND seq<=? ORDER BY seq DESC LIMIT 256",
+        )?;
+        let mut rows = q.query(params![id, after])?;
+        let mut out = Vec::new();
+        let mut remaining = max;
+        while remaining > 0
+            && let Some(r) = rows.next()?
+        {
+            let bytes: Vec<u8> = r.get(4)?;
+            let data = bytes[bytes.len().saturating_sub(remaining)..].to_vec();
+            remaining -= data.len();
+            out.push(Chunk {
+                session: id.into(),
+                sequence: r.get(0)?,
+                received_us: r.get(1)?,
+                generation: r.get(2)?,
+                dropped: r.get(3)?,
+                data,
+            });
+        }
+        out.reverse();
+        Ok(out)
+    }
     pub fn read(&self, id: &str, after: i64, count: usize) -> Result<Vec<Chunk>> {
         ensure!(
             after >= 0 && (1..=256).contains(&count),

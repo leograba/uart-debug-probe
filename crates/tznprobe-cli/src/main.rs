@@ -1,6 +1,7 @@
 mod agent;
 mod firmware;
 mod history;
+mod target;
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
 use serde_json::json;
@@ -57,6 +58,9 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Describe hardware and analyze recorded boots
+    #[command(subcommand)]
+    Target(target::Command),
     /// Set up coding agents, MCP and permissions
     #[command(subcommand)]
     Agent(agent::Command),
@@ -148,6 +152,9 @@ fn main() {
     }
 }
 fn run(args: &Args) -> Result<()> {
+    if let Action::Target(cmd) = &args.action {
+        return target::run(cmd, args.json);
+    }
     if let Action::Agent(cmd) = &args.action {
         return agent::run(cmd, args.json);
     }

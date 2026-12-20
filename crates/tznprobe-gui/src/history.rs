@@ -5,6 +5,7 @@ use tznprobe_core::history::{History, Recording};
 type Page = (Vec<Recording>, String, String);
 #[derive(Default)]
 pub struct Timeline {
+    analysis: crate::analysis::View,
     visible: bool,
     page: Page,
     pending: Option<mpsc::Receiver<anyhow::Result<Page>>>,
@@ -127,12 +128,14 @@ impl Timeline {
                                 .clicked()
                             {
                                 if self.confirm {
+                                    let id = id.clone();
                                     self.load(String::new(), move |h, _| h.delete(&id));
                                 } else {
                                     self.confirm = true;
                                 }
                             }
                         });
+                        self.analysis.show(ui, &id);
                         ui.label("Latest 64 blocks · Filter lines");
                         ui.text_edit_singleline(&mut self.filter);
                         egui::ScrollArea::both().max_height(280.).show(ui, |ui| {

@@ -1,5 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod agents;
+mod analysis;
 mod firmware;
 mod history;
 mod terminal;
