@@ -25,6 +25,7 @@ struct Block {
     bytes: Vec<u8>,
 }
 pub(crate) struct Recorder {
+    pub id: String,
     tx: Option<SyncSender<Block>>,
     lost: Arc<AtomicU64>,
     done: Receiver<()>,
@@ -48,6 +49,7 @@ impl Recorder {
         let (finish, done) = mpsc::channel();
         let lost = Arc::new(AtomicU64::new(0));
         let tail = lost.clone();
+        let recording_id = id.clone();
         std::thread::Builder::new()
             .name("rx-history".into())
             .spawn(move || {
@@ -62,6 +64,7 @@ impl Recorder {
                 let _ = finish.send(());
             })?;
         Ok(Self {
+            id: recording_id,
             tx: Some(tx),
             lost,
             done,
@@ -145,6 +148,7 @@ fn queue_reports_loss_without_blocking() {
     let (tx, rx) = mpsc::sync_channel(1);
     let (finish, done) = mpsc::channel();
     let mut r = Recorder {
+        id: "fixture".into(),
         tx: Some(tx),
         lost: Arc::default(),
         done,

@@ -185,7 +185,7 @@ pub struct Wifi {
     pending: Vec<u8>,
 }
 impl Wifi {
-    pub fn connect(host: &str, port: u16, key: [u8; 32]) -> Result<Self> {
+    fn tls(host: &str, port: u16, key: [u8; 32]) -> Result<SslStream<Socket>> {
         let addr = (host, port)
             .to_socket_addrs()?
             .find(|a| a.is_ipv4())
@@ -211,6 +211,27 @@ impl Wifi {
         stream
             .connect()
             .context("TLS authentication failed or endpoint busy")?;
+        Ok(stream)
+    }
+    pub fn pulse(
+        host: &str,
+        key: [u8; 32],
+        line: u8,
+        before: impl FnOnce() -> Result<()>,
+    ) -> Result<bool> {
+        ensure!(line < 4, "invalid pulse line");
+        let mut stream = Self::tls(host, 4200, key)?;
+        before()?;
+        let mut result = [0u8];
+        stream
+            .write_all(&[b'T', b'P', b'1', line])
+            .and_then(|_| stream.read_exact(&mut result))
+            .context("pulse outcome unknown, do not retry automatically")?;
+        ensure!(result[0] <= 1, "pulse outcome unknown");
+        Ok(result == [0])
+    }
+    pub fn connect(host: &str, port: u16, key: [u8; 32]) -> Result<Self> {
+        let mut stream = Self::tls(host, port, key)?;
         stream
             .get_ref()
             .0

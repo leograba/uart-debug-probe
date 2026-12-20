@@ -51,6 +51,17 @@ struct Live {
     timeout: Option<u64>,
 }
 
+#[derive(serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Workflow {
+    /// Inline TOML with target and steps. Never a path.
+    toml: String,
+    /// Explicit usb or wifi
+    via: String,
+    /// Do not retain UART receive history
+    private: Option<bool>,
+}
+
 /// Best effort. Operators must still review the source before sharing.
 pub fn redact(text: &str) -> String {
     let mut pem = false;
@@ -147,6 +158,43 @@ impl Server {
             "more":!h.read(&p.id,cursor,1)?.is_empty()
         }))
     }
+    async fn workflow(&self, p: Workflow, ctx: RequestContext<RoleServer>) -> Result<Value> {
+        let via = match p.via.as_str() {
+            "usb" => core::Via::Usb,
+            "wifi" => core::Via::Wifi,
+            _ => anyhow::bail!("choose usb or wifi"),
+        };
+        let run =
+            core::workflow::Plan::parse(&p.toml)?.prepare(via, p.private.unwrap_or_default())?;
+        let mut preview = run.preview();
+        if run.has_pulse() {
+            preview.push_str("\nPhysical pulse. Allow for session permits repeated identical runs. Choose once for a single pulse.");
+        }
+        ensure!(
+            preview.len() <= 4096,
+            "reduce workflow or marker size for operator review"
+        );
+        let scope = run.scope()?;
+        let broker = Broker::open()?;
+        tokio::select! {
+            biased;
+            _=ctx.ct.cancelled()=>anyhow::bail!("request cancelled"),
+            result=broker.authorize(&self.client,&scope,"run workflow",&preview)=>result?,
+        }
+        let client = self.client.clone();
+        tokio::task::spawn_blocking(move || -> Result<Value> {
+            ensure!(run.scope()? == scope, "workflow scope changed");
+            let report = run.execute(&|| ctx.ct.is_cancelled());
+            let mut value = json!(report);
+            if report.error.is_some() && Broker::open().and_then(|mut b| b.revoke(&client)).is_err()
+            {
+                value["warning"] = json!("Revocation failed. Stop this agent connection.");
+            }
+            Ok(value)
+        })
+        .await?
+    }
+
     async fn live(&self, p: Live, ctx: RequestContext<RoleServer>) -> Result<Value> {
         ensure!(
             core::valid_name(&p.probe) && p.uart < 2,
@@ -228,6 +276,16 @@ impl Server {
 
 #[tool_router]
 impl Server {
+    #[tool(
+        description = "Run an approved finite TOML workflow on an installed target. Use explicit usb or wifi. Requires operator approval even for reads. Never retry a failed pulse or send."
+    )]
+    async fn run_workflow(
+        &self,
+        Parameters(p): Parameters<Workflow>,
+        ctx: RequestContext<RoleServer>,
+    ) -> Result<String, String> {
+        response(self.workflow(p, ctx).await)
+    }
     #[tool(description = "List local target names. Descriptions cannot execute commands.")]
     fn list_targets(&self) -> Result<String, String> {
         response(

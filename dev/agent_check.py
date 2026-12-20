@@ -155,6 +155,28 @@ def check(server, live=False):
     assert result["comparison"]["ready_delta_ms"] == 60
 
     if live:
+        plan = (
+            'target="host"\n[[steps]]\naction="send"\ntext="ping"'
+            '\n[[steps]]\naction="expect"\ntext="ping"\nseconds=2'
+        )
+        for i, choice in [(21, "deny"), (22, "once")]:
+            send(
+                "tools/call",
+                {"name": "run_workflow", "arguments": {"via": "wifi", "toml": plan}},
+                i,
+            )
+            for _ in range(40):
+                pending = invoke("agent", "permissions")["requests"]
+                if pending:
+                    break
+                time.sleep(0.05)
+            assert len(pending) == 1 and "ping" in pending[0]["preview"]
+            invoke("agent", "decide", pending[0]["id"], choice)
+            result = read(i)
+            if choice == "deny":
+                assert result["isError"]
+            else:
+                assert json.loads(result["content"][0]["text"])["completed"] == 2
 
         def session(action):
             invoke("--probe", "fixture", "--via", "wifi", "session", action)

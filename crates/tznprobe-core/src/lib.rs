@@ -4,6 +4,7 @@ pub mod history;
 mod local;
 mod profiles;
 mod recorder;
+pub mod workflow;
 pub use recorder::recording_failed;
 mod tunnel;
 use anyhow::{Context, Result, bail, ensure};

@@ -3,6 +3,7 @@ mod ask;
 mod firmware;
 mod history;
 mod target;
+mod workflow;
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
 use serde_json::json;
@@ -59,6 +60,9 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Run bounded UART checks and fixture pulses
+    #[command(subcommand)]
+    Workflow(workflow::Command),
     /// Ask a local model, your provider or an ACP agent
     Ask(ask::Ask),
     /// Describe hardware and analyze recorded boots
@@ -155,6 +159,9 @@ fn main() {
     }
 }
 fn run(args: &Args) -> Result<()> {
+    if let Action::Workflow(cmd) = &args.action {
+        return workflow::run(cmd, args);
+    }
     if let Action::Ask(cmd) = &args.action {
         return cmd.run(args.json);
     }

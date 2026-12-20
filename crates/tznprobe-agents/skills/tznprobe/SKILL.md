@@ -33,3 +33,18 @@ and failures without requesting a raw transcript. A reference recording
 compares the latest boots. Specify a reference target for two-UART timing.
 Use cursor and next_skip together for another page. Do not infer a missing
 stage from a gap or a partial page. Timing uses host receive timestamps.
+
+Use run_workflow only for an explicitly authorized test on an installed
+target. It takes via (usb or wifi) and inline TOML such as
+
+```toml
+target = "linux-board"
+[[steps]]
+action = "ready"
+seconds = 30
+```
+
+Other actions are expect (text and seconds), send (literal text with line
+endings), reset and power_button. Both physical actions need a connected
+fixture. Never guess wiring or retry a pulse. A failed report may include
+a recording for analysis. A timeout does not establish that a write failed.

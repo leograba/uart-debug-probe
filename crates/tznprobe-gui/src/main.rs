@@ -6,6 +6,7 @@ mod firmware;
 mod history;
 mod terminal;
 mod theme;
+mod workflow;
 use anyhow::Result;
 use eframe::egui::{self, RichText};
 use std::{
@@ -53,6 +54,7 @@ enum Update {
     Notice(String),
 }
 struct App {
+    workflow: workflow::Panel,
     assistant: assistant::Assistant,
     agents: agents::Panel,
     history: history::Timeline,
@@ -111,6 +113,7 @@ impl App {
         Self {
             history: Default::default(),
             agents: Default::default(),
+            workflow: Default::default(),
             assistant: Default::default(),
             firmware: firmware::Panel::default(),
             profiles: vec![],
@@ -257,6 +260,9 @@ impl App {
             return;
         }
         theme::section(ui, "Connection");
+        if ui.button("Target workflow").clicked() {
+            self.workflow.visible = true;
+        }
         if ui.button("Ask about a target").clicked() {
             self.assistant.visible = true;
         }
@@ -479,6 +485,7 @@ impl eframe::App for App {
             self.assistant.record(&id);
         }
         self.assistant.show(ctx);
+        self.workflow.show(ctx, self.via, self.private);
         for event in self.rx.try_iter() {
             match event {
                 Update::Devices(p, sessions) => {

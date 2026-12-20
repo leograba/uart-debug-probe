@@ -19,6 +19,7 @@ import hardware
 import pexpect
 import serial
 import wireless
+import workflow_check
 from labgrid import Target
 from labgrid.driver import SerialDriver
 from labgrid.resource import NetworkSerialPort
@@ -188,7 +189,10 @@ def programmable(args):
 
 async def synthetic(folder):
     key = os.urandom(32)
-    wireless.activate_keys(wireless.stage_keys(folder / "keys", [key]))
+    control = os.urandom(32)
+    wireless.activate_keys(
+        wireless.stage_keys(folder / "keys", [key, *[os.urandom(32) for _ in range(3)], control])
+    )
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.maximum_version = ssl.TLSVersion.TLSv1_2
     ctx.set_ciphers(wireless.CIPHER)
@@ -217,6 +221,7 @@ async def synthetic(folder):
             "--host", "127.0.0.1", "--keys", folder / "keys", "import", "--alias", "fixture"
         )
         await asyncio.to_thread(agent_check.exercise, True)
+        await workflow_check.exercise(control)
         await asyncio.to_thread(
             programmable,
             ["tznprobe", "--via", "wifi", "--host", "127.0.0.1", "--keys", folder / "keys"],

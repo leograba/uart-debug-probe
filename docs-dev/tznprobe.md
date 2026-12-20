@@ -235,3 +235,29 @@ synthetic data. Qwen2.5 0.5B missed a simple extraction. The 1.5B
 variant returned the expected word after line numbering. Neither is
 qualified to control hardware. Cloud account billing, ACP vendor agents
 and provider-specific model availability have no live coverage here.
+
+### Workflows, 3.6
+
+The CLI, GUI and MCP use the same bounded plan runner. Target selection,
+baud and fixture flags come from installed descriptions. Descriptions
+cannot grant permission. A plan cannot interpolate console output, execute
+host code, loop or retry. A UART workflow uses a dedicated writer and the
+ordinary recorder. A pulse alone does not acquire or disrupt a UART lease.
+A reset can still interrupt the device under test. Review physical effects.
+A positive acknowledgement reports acceptance, never a verified reboot.
+
+Claude Fable 5.2 reviewed the shared host changes once. Added quiet
+draining before sends and pulses, fault scanning during the drain, explicit
+pulse outcomes, panel-close cancellation and failure evidence even on a
+revocation error. The socket already bounds reads and writes to six seconds.
+A stalled TLS fixture confirmed a single frame and unknown outcome.
+Host name resolution still depends on the OS. Output in flight can arrive
+late. Faults are detected on received bytes during waits and draining.
+A late fault after the final step is outside the observation window.
+The operator can explicitly allow identical repeats, including physical
+actions. The preview calls this out. Use once for single-run consent.
+A failed MCP workflow attempts to revoke its connection grants.
+
+Linux GUI smoke, Windows GNU cross-check, 39 Rust tests, synthetic MCP
+deny and once, per-role TLS, private RX, fault stop, same-block marker
+matching, pytest and serial interoperability passed. No wired fixture.
