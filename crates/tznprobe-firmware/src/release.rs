@@ -1,0 +1,229 @@
+use crate::{
+    Image, Metadata, Progress,
+    image::{MAX, digest},
+};
+use anyhow::{Context, Result, bail, ensure};
+use semver::Version;
+use serde::{Deserialize, Serialize};
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+const REPO: &str = "leograba/uart-debug-probe";
+
+#[derive(Deserialize)]
+struct Entry {
+    tag_name: String,
+    draft: bool,
+    prerelease: bool,
+    assets: Vec<Asset>,
+}
+#[derive(Deserialize)]
+struct Asset {
+    name: String,
+    size: usize,
+    digest: Option<String>,
+}
+#[derive(Deserialize)]
+struct Manifest {
+    tag: String,
+    commit: String,
+    assets: Vec<String>,
+    firmware: serde_json::Value,
+}
+#[derive(Clone, Debug, Serialize)]
+pub struct Release {
+    tag: String,
+    pub firmware: Metadata,
+    pub notes: String,
+}
+impl Entry {
+    fn asset(&self, name: &str) -> Result<&Asset> {
+        let mut found = self.assets.iter().filter(|a| a.name == name);
+        let item = found.next().context("incomplete GitHub release")?;
+        ensure!(found.next().is_none(), "duplicate release asset");
+        Ok(item)
+    }
+    fn get(&self, fetch: &Fetch, name: &str, max: usize) -> Result<Vec<u8>> {
+        let asset = self.asset(name)?;
+        ensure!(
+            asset.size > 0 && asset.size <= max,
+            "invalid size of {name}"
+        );
+        let data = fetch(&url(&self.tag_name, name), asset.size)?;
+        ensure!(
+            data.len() == asset.size
+                && asset.digest.as_deref() == Some(&format!("sha256:{}", digest(&data))),
+            "GitHub digest mismatch for {name}"
+        );
+        Ok(data)
+    }
+}
+fn url(tag: &str, name: &str) -> String {
+    format!("https://github.com/{REPO}/releases/download/{tag}/{name}")
+}
+type Fetch<'a> = dyn Fn(&str, usize) -> Result<Vec<u8>> + 'a;
+fn client(progress: &Progress) -> impl Fn(&str, usize) -> Result<Vec<u8>> + '_ {
+    use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
+    let agent = ureq::Agent::config_builder()
+        .https_only(true)
+        .max_redirects(4)
+        .tls_config(
+            TlsConfig::builder()
+                .provider(TlsProvider::NativeTls)
+                .root_certs(RootCerts::PlatformVerifier)
+                .build(),
+        )
+        .timeout_global(Some(Duration::from_secs(45)))
+        .timeout_per_read(Some(Duration::from_secs(12)))
+        .user_agent(concat!("tznprobe/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .new_agent();
+    move |uri, max| {
+        progress.check()?;
+        let mut response = match agent.get(uri).call() {
+            Err(ureq::Error::StatusCode(403 | 429)) => {
+                bail!("GitHub request limited, try again later")
+            }
+            r => r.context("GitHub download failed")?,
+        };
+        ensure!(
+            response.status().as_u16() == 200,
+            "unexpected download status"
+        );
+        let mut data = Vec::new();
+        let mut buf = [0; 16384];
+        let mut body = response.body_mut().as_reader();
+        loop {
+            progress.check()?;
+            let n = body.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            ensure!(data.len() + n <= max, "oversized GitHub response");
+            data.extend_from_slice(&buf[..n]);
+            if uri.ends_with(".uf2") {
+                progress.report(&format!("Downloading {} of {max} bytes", data.len()));
+            }
+        }
+        Ok(data)
+    }
+}
+fn find(fetch: &Fetch) -> Result<Release> {
+    let entries: Vec<Entry> = serde_json::from_slice(&fetch(
+        &format!("https://api.github.com/repos/{REPO}/releases?per_page=30"),
+        4 * 1024 * 1024,
+    )?)?;
+    let mut stable: Vec<_> = entries
+        .into_iter()
+        .filter(|e| !e.draft && !e.prerelease)
+        .filter_map(|e| {
+            let v = Version::parse(e.tag_name.strip_prefix('v')?).ok()?;
+            (v.pre.is_empty() && v.build.is_empty()).then_some((v, e))
+        })
+        .collect();
+    stable.sort_by(|a, b| b.0.cmp(&a.0));
+    for (v, e) in stable {
+        if v < Version::new(3, 1, 0) || !e.assets.iter().any(|a| a.name == "release.json") {
+            continue;
+        }
+        let data: Manifest = serde_json::from_slice(&e.get(fetch, "release.json", 65536)?)?;
+        ensure!(data.tag == e.tag_name, "release tag mismatch");
+        if data.firmware["schema"] != 1 || data.firmware["pairing_layout"] != 1 {
+            continue;
+        }
+        if let Some(hosts) = data.firmware["hosts"].as_str()
+            && !semver::VersionReq::parse(hosts)?
+                .matches(&Version::parse(env!("CARGO_PKG_VERSION"))?)
+        {
+            continue;
+        }
+        let firmware: Metadata = serde_json::from_value(data.firmware)?;
+        firmware.validate(false)?;
+        ensure!(firmware.commit == data.commit, "firmware source mismatch");
+        let name = firmware.filename();
+        let side = name.replace(".uf2", ".json");
+        for file in [&name, &side, "FIRMWARE-NOTICES.txt"] {
+            ensure!(
+                data.assets.iter().filter(|n| n.as_str() == file).count() == 1,
+                "missing or duplicate firmware asset"
+            );
+            e.asset(file)?;
+        }
+        let asset = e.asset(&name)?;
+        ensure!(
+            asset.size == firmware.size
+                && asset.digest.as_deref() == Some(&format!("sha256:{}", firmware.sha256)),
+            "inconsistent release checksum"
+        );
+        if !firmware.compatible() {
+            continue;
+        }
+        ensure!(
+            serde_json::from_slice::<Metadata>(&e.get(fetch, &side, 16384)?)? == firmware,
+            "firmware metadata mismatch"
+        );
+        let notes = format!("https://github.com/{REPO}/releases/tag/{}", data.tag);
+        return Ok(Release {
+            tag: data.tag,
+            firmware,
+            notes,
+        });
+    }
+    bail!("no compatible stable firmware in the latest 30 releases")
+}
+
+pub fn latest(progress: &Progress) -> Result<Release> {
+    progress.report("Checking stable GitHub releases");
+    find(&client(progress))
+}
+impl Release {
+    pub fn download(&self, output: Option<&Path>, progress: &Progress) -> Result<(Image, PathBuf)> {
+        let data = client(progress)(
+            &url(&self.tag, &self.firmware.filename()),
+            self.firmware.size.min(MAX),
+        )?;
+        progress.check()?;
+        let image = Image::new(self.firmware.clone(), data, false)?;
+        let path = image.save(output)?;
+        Ok((image, path))
+    }
+}
+#[test]
+fn github_chain_and_stable_selection() {
+    use serde_json::json;
+    let (m, bytes) = crate::tests::fixture();
+    let tag = "v3.1.0";
+    let name = m.filename();
+    let side = name.replace(".uf2", ".json");
+    let asset = |n: &str, data: &[u8]| json!({"name":n,"size":data.len(),"digest":format!("sha256:{}",digest(data))});
+    let manifest=json!({"tag":tag,"commit":m.commit,"assets":[name,side,"FIRMWARE-NOTICES.txt"],"firmware":m}).to_string();
+    let metadata = json!(m).to_string();
+    let row = json!({"tag_name":tag,"draft":false,"prerelease":false,"assets":[asset(&name,&bytes),asset(&side,metadata.as_bytes()),asset("release.json",manifest.as_bytes()),asset("FIRMWARE-NOTICES.txt",b"ok")]});
+    let mut rows = json!([{"tag_name":"v3.0.0","draft":false,"prerelease":false,"assets":[]},{"tag_name":"v4.0.0","draft":false,"prerelease":true,"assets":[]},row]);
+    let get = |entries: &serde_json::Value| {
+        find(&|url, _| {
+            if url.starts_with("https://api.github.com/") {
+                return Ok(entries.to_string().into_bytes());
+            }
+            if url.ends_with("/release.json") {
+                return Ok(manifest.clone().into_bytes());
+            }
+            ensure!(url.ends_with(&side), "unexpected url");
+            Ok(metadata.clone().into_bytes())
+        })
+    };
+    rows.as_array_mut()
+        .unwrap()
+        .push(json!({"tag_name":"v4.0.0","draft":false,"prerelease":false,"assets":[]}));
+    assert_eq!(get(&rows).unwrap().firmware, m);
+    for i in 0..3 {
+        let mut bad = rows.clone();
+        bad[2]["assets"][i]["digest"] = json!("bad");
+        assert!(get(&bad).is_err());
+    }
+    rows[2]["draft"] = json!(true);
+    assert!(get(&rows).is_err());
+}

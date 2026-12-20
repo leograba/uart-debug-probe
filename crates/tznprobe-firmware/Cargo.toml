@@ -1,0 +1,23 @@
+[package]
+name = "tznprobe-firmware"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serialport.workspace = true
+openssl.workspace = true
+tznprobe-core.workspace = true
+tznprobe-transport.workspace = true
+semver = { version = "1", features = ["serde"] }
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
+tempfile = "3"
+wait-timeout = "0.2"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+plist = "1"

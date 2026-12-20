@@ -3,7 +3,7 @@ members = ["crates/*"]
 resolver = "3"
 
 [workspace.package]
-version = "3.0.0"
+version = "3.1.0"
 edition = "2024"
 
 [profile.dev]
@@ -27,3 +27,4 @@ tznprobe-protocol = { path = "crates/tznprobe-protocol" }
 tznprobe-transport = { path = "crates/tznprobe-transport" }
 tznprobe-core = { path = "crates/tznprobe-core" }
 tznprobe-virtual = { path = "crates/tznprobe-virtual" }
+tznprobe-firmware = { path = "crates/tznprobe-firmware" }
