@@ -39,6 +39,13 @@ impl Progress {
             send: Arc::new(send),
         }
     }
+    /// Keep cancellation control without retaining the worker's event channel.
+    pub fn control(&self) -> Self {
+        Self {
+            state: self.state.clone(),
+            send: Arc::new(|_| {}),
+        }
+    }
     pub fn cancel(&self) -> bool {
         self.change(1)
     }

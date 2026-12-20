@@ -1,3 +1,4 @@
+mod firmware;
 use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
 use serde_json::json;
@@ -51,6 +52,9 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Check, download, recover or flash Pico W firmware
+    #[command(subcommand, visible_alias = "fw")]
+    Firmware(firmware::Command),
     /// List known and USB-connected probes
     List,
     /// Identify a probe and query its USB console
@@ -94,7 +98,17 @@ fn main() {
     let args = Args::parse();
     if let Err(e) = run(&args) {
         if args.json {
-            eprintln!("{}", json!({"error":format!("{e:#}")}))
+            let message = format!("{e:#}");
+            let mut report = json!({"error":message});
+            if let Action::Firmware(cmd) = &args.action {
+                report["operation"] = json!(cmd.name());
+                let stage = e
+                    .downcast_ref::<firmware::Stage>()
+                    .map_or("arguments", |s| s.0);
+                report["stage"] = json!(stage);
+                report["device_disrupted"] = json!(stage == "device");
+            }
+            eprintln!("{report}")
         } else {
             eprintln!("tznprobe: {e:#}")
         }
@@ -102,6 +116,13 @@ fn main() {
     }
 }
 fn run(args: &Args) -> Result<()> {
+    if let Action::Firmware(cmd) = &args.action {
+        ensure!(
+            args.via != Via::Wifi && args.host.is_none() && args.keys.is_none(),
+            "firmware operations use local USB only"
+        );
+        return firmware::run(cmd, args.probe.as_deref(), args.json);
+    }
     let show = |v: serde_json::Value, text: String| {
         if args.json {
             println!("{v}")

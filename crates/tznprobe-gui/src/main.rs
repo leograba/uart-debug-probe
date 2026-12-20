@@ -1,4 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
+mod firmware;
 mod terminal;
 mod theme;
 use anyhow::Result;
@@ -48,6 +49,7 @@ enum Update {
     Notice(String),
 }
 struct App {
+    firmware: firmware::Panel,
     profiles: Vec<Profile>,
     sessions: Vec<[Option<String>; 2]>,
     chosen: String,
@@ -99,6 +101,7 @@ impl App {
             }
         });
         Self {
+            firmware: firmware::Panel::default(),
             profiles: vec![],
             sessions: vec![],
             chosen: String::new(),
@@ -190,9 +193,23 @@ impl App {
             });
         });
         ui.add_space(16.);
+        ui.add_enabled_ui(!self.firmware.busy(), |ui| {
+            ui.horizontal(|ui| {
+                ui.selectable_value(&mut self.firmware.visible, false, "Serial");
+                ui.selectable_value(&mut self.firmware.visible, true, "Firmware");
+            })
+        });
+        ui.add_space(10.);
         theme::section(ui, "Probes");
+        if self.firmware.busy() {
+            ui.disable();
+        }
         if self.profiles.is_empty() {
-            ui.label("Connect a Pico W over USB or import Wi-Fi keys below.");
+            ui.label(if self.firmware.visible {
+                "Connect a Pico W over USB or refresh recovery drives."
+            } else {
+                "Connect a Pico W over USB or import Wi-Fi keys below."
+            });
         }
         for (p, states) in self.profiles.iter().zip(&self.sessions) {
             ui.push_id(&p.alias, |ui| {
@@ -209,7 +226,7 @@ impl App {
                     self.host.clear();
                     self.confirm = false;
                 }
-                if self.chosen == p.alias {
+                if self.chosen == p.alias && !self.firmware.visible {
                     if let Some(h) = &p.host {
                         ui.small(h);
                     }
@@ -222,6 +239,10 @@ impl App {
         }
         ui.add_space(10.);
         ui.separator();
+        if self.firmware.visible {
+            ui.label("Disconnect target wiring before updating. Firmware operations use USB.");
+            return;
+        }
         theme::section(ui, "Connection");
         ui.horizontal(|ui| {
             for (v, l) in [(Via::Auto, "Auto"), (Via::Usb, "USB"), (Via::Wifi, "Wi-Fi")] {
@@ -404,6 +425,7 @@ impl App {
 }
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.firmware.poll(ctx);
         for event in self.rx.try_iter() {
             match event {
                 Update::Devices(p, sessions) => {
@@ -453,6 +475,20 @@ impl eframe::App for App {
                 egui::ScrollArea::vertical().show(ui, |ui| self.sidebar(ui))
             });
         egui::CentralPanel::default().show(ctx, |ui| {
+            if self.firmware.visible || self.smoke == 2 {
+                let id = self
+                    .selected()
+                    .ok()
+                    .and_then(|p| p.usb)
+                    .map(|u| u.serial)
+                    .unwrap_or_default();
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    egui::Frame::NONE
+                        .inner_margin(egui::Margin::symmetric(14, 0))
+                        .show(ui, |ui| self.firmware.show(ui, &id));
+                });
+                return;
+            }
             if self.tabs.is_empty() {
                 ui.vertical_centered(|ui| {
                     ui.add_space(ui.available_height() * 0.29);

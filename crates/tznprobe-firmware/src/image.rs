@@ -211,13 +211,13 @@ impl Image {
                 .is_some_and(|e| e.eq_ignore_ascii_case("uf2")),
             "destination must end in .uf2"
         );
+        save(&path, &self.bytes)?;
         if output.is_some() {
             save(
                 &path.with_extension("json"),
                 &serde_json::to_vec_pretty(&self.meta)?,
             )?;
         }
-        save(&path, &self.bytes)?;
         Ok(path)
     }
 }
