@@ -129,3 +129,35 @@ or notarization service are configured here.
   and text selection. Checked both themes under Xvfb. The macOS install
   creates the destination directory and the app bundle retains notices.
   Rehearsal on main exercises the full guide check before tagging.
+
+## Programmable session qualification for 3.2
+
+The background worker opens the same Options and Session as a terminal.
+Only its explicit v1 lease accepts scripted sends. A request uses a bounded
+frame and is acknowledged after transport write completion. The combined
+send and expect operation subscribes before the next receive loop. Independent
+clients may send between responses. There is no automatic retry. A timeout
+can leave the outcome unknown. Protect the per-user profile directory and
+restrict Windows ACLs to the current user. Anyone running as that user can
+control these sessions.
+
+RX recording uses a bounded queue and one SQLite writer thread per recording.
+Sequence numbers are database-wide. Pause and resume boundaries use the host
+clock. Avoid changing it during capture. Overflow counts appear on later
+blocks. Pinning exempts data from the retention budget. SQLite files may
+retain allocated space. Concurrent pruning can interrupt a binary replay
+after partial output. Check the exit status before using it.
+
+Local Linux checks passed for both USB and Wi-Fi on a paired RP2040 Pico W
+running normal firmware 2.1.0. Internal UART loopback covered binary sends,
+expect after five timeouts, six combined exchanges, private mode, writer
+exclusion, virtual port reopening and the client suite. No wired DUT was
+tested. Both UARTs returned idle with Wi-Fi online. The guarded build left
+16,608 bytes of static RAM headroom. A future control role needs measured
+TLS heap and stack margins before a device trial.
+
+Claude Fable 5.2 reviewed recording, session IPC and release packaging once
+each. Corrections included SQLite contention and stale metadata, explicit
+worker protocol selection, subscriber capacity and rejection handling,
+and pinned source verification. Port writes already use write_all. The
+legacy monitor receives no acknowledgement bytes.

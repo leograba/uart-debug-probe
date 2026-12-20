@@ -251,6 +251,8 @@ def main():
             )
         hardware.command(console, "selftest on", "selftest enabled")
         try:
+            programmable(["tznprobe", "--via", args.via, "--probe", args.profile])
+            time.sleep(0.4)
             clients(["tznprobe", "--via", args.via, "--probe", args.profile], physical=True)
         finally:
             hardware.command(console, "selftest off", "selftest disabled")
