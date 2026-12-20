@@ -161,3 +161,35 @@ each. Corrections included SQLite contention and stale metadata, explicit
 worker protocol selection, subscriber capacity and rejection handling,
 and pinned source verification. Port writes already use write_all. The
 legacy monitor receives no acknowledgement bytes.
+
+## Agent integration qualification for 3.3
+
+The official Rust MCP SDK handles stdio framing and discovery. The server
+shares the scoped connection path with scripted sessions. It has no shell,
+pairing, firmware or approval tool. A separate operator CLI or desktop window
+handles local decisions. A client with a shell has the access of its OS
+account. Use a restricted account or the agent's sandbox when appropriate.
+The approval database is private to the account. It stores escaped previews
+until decision, cancellation or expiry cleanup. Audit entries include a
+payload digest. Filtered text can still contain secrets, especially across
+page boundaries. The current policy is intended for trusted local peers.
+
+Run dev/agent_check.py with the built CLI on PATH for synthetic stdio
+checks. The release interoperability job runs the same test against the
+synthetic TLS echo endpoint and replaces the worker while consent is pending.
+Five-platform CI builds both apps. External client compatibility requires
+a separate test with the installed clients and disposable homes.
+
+Linux preview, registration, configuration readback and removal passed with
+Claude Code, Codex, Pi, Command Code, Cline and Hermes. Hermes used a Python
+3.14 editable install and needed network for first-run bootstrap. Pi reported
+three tools. Live Claude Code and Codex tests used isolated synthetic data,
+subscription credentials and only two MCP read tools. Both retrieved the
+expected phrases without the planted secret. Codex needed explicit client
+approval of the two tools for its noninteractive test. No external client
+registration was tested on Windows or macOS.
+
+Claude Fable 5.2 completed two passes. Corrections cover the OS account
+boundary, typed decisions, cancellation, scope including write bytes,
+client process handling, independent GUI polling and masking. The second
+pass found no blockers. Uncertain exchanges now revoke connection grants.

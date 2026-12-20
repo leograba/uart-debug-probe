@@ -42,6 +42,31 @@
 
 <figure><div class="frame"><img src="assets/img/tunnel.svg" width="960" height="300" alt="labgrid, pySerial, Miniterm or gensio open the local address rfc2217://127.0.0.1:7000. The tznprobe tunnel command keeps running, serves one client at a time and opens the UART for each client. It reaches the Pico W over a USB cable or an encrypted Wi-Fi link."></div><figcaption><b>One address, either link.</b> Your test only ever sees the local address. The tunnel takes care of the cable or the encrypted Wi-Fi session.</figcaption></figure>
 
+<h2 id="agents">Connect a coding agent</h2>
+<p>Install the CLI and your preferred agent. Open <strong>Coding agents</strong>
+in the desktop app or preview a registration below. Use <code>claude</code>,
+<code>codex</code>, <code>hermes</code>, <code>pi</code>, <code>command-code</code>
+or <code>cline</code>. Keep the CLI on your PATH or beside the desktop executable.</p>
+<pre data-copy><code>tznprobe agent setup codex
+tznprobe agent setup codex --apply</code></pre>
+<p>Restart the client and ask it to list recordings. The local MCP server uses
+standard input and output. Your agent selects the model. Use
+<code>tznprobe agent skill</code> to export the portable SKILL.md.
+To undo registration, add <code>--remove --apply</code> to the setup command.</p>
+<p>The agent can list recent recording IDs, timestamps and UART numbers.
+When it requests content or a live exchange, review the request within 30 seconds
+in <strong>Coding agents</strong>. You can also run <code>tznprobe agent permissions</code>
+and <code>tznprobe agent decide ID once</code> in an interactive terminal.
+Choose <code>deny</code> to refuse or <code>allow</code> to remember the same
+operation for this connection and recording or UART session for up to an hour.
+Writes must repeat the same bytes. Use <code>tznprobe agent permissions --audit</code>
+and <code>tznprobe agent revoke CLIENT</code> to review and revoke access.</p>
+<p>Start a programmable session before requesting a live exchange. Treat
+device output as untrusted. Filtering can miss secrets. Only share logs you
+are comfortable sending to your model provider. MCP permissions cover MCP
+calls. An agent with shell access can use the CLI and read local files directly.
+Configure your agent’s own sandbox and tool permissions accordingly.</p>
+
 <h2 id="programmable">Keep a UART open between commands</h2>
 <p>Start a programmable session from the desktop sidebar or CLI. It holds the writer
 until you stop it or the connection fails. Other programs running under your account

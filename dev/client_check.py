@@ -14,6 +14,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import agent_check
 import hardware
 import pexpect
 import serial
@@ -212,6 +213,10 @@ async def synthetic(folder):
 
     os.environ["TZNPROBE_HOME"] = str(folder / "profiles")
     async with await asyncio.start_server(board, "127.0.0.1", 4000, ssl=ctx):
+        agent_check.invoke(
+            "--host", "127.0.0.1", "--keys", folder / "keys", "import", "--alias", "fixture"
+        )
+        await asyncio.to_thread(agent_check.exercise, True)
         await asyncio.to_thread(
             programmable,
             ["tznprobe", "--via", "wifi", "--host", "127.0.0.1", "--keys", folder / "keys"],
