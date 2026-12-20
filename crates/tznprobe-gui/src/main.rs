@@ -300,6 +300,25 @@ impl App {
             self.open(true)
         }
         ui.add_space(8.);
+        ui.collapsing("Programmable session", |ui|{
+            ui.label("Keep the UART open after closing the app. Scripts can send bytes. Use a read-only terminal to watch.");
+            ui.horizontal(|ui|{
+                if ui.button("Start session").clicked(){
+                    let opts=self.options();
+                    self.task(move||{
+                        tznprobe_virtual::start_session(&opts?)?;
+                        Ok("Session started".into())
+                    });
+                }
+                if ui.button("Stop session").clicked(){
+                    let opts=self.options();
+                    self.task(move||{
+                        opts?.stop_session()?;
+                        Ok("Session stopped".into())
+                    });
+                }
+            });
+        });
         ui.collapsing("Local RFC 2217", |ui| {
             ui.label("Loopback only. Other local users can connect.");
             ui.horizontal(|ui| {

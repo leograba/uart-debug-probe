@@ -42,6 +42,19 @@
 
 <figure><div class="frame"><img src="assets/img/tunnel.svg" width="960" height="300" alt="labgrid, pySerial, Miniterm or gensio open the local address rfc2217://127.0.0.1:7000. The tznprobe tunnel command keeps running, serves one client at a time and opens the UART for each client. It reaches the Pico W over a USB cable or an encrypted Wi-Fi link."></div><figcaption><b>One address, either link.</b> Your test only ever sees the local address. The tunnel takes care of the cable or the encrypted Wi-Fi session.</figcaption></figure>
 
+<h2 id="programmable">Keep a UART open between commands</h2>
+<p>Start a programmable session from the desktop sidebar or CLI. It holds the writer
+until you stop it or the connection fails. Other programs running under your account
+can send bytes. Use a read-only terminal to watch. Use <code>--private</code> at
+startup for sensitive sessions.</p>
+<pre><code>tznprobe --probe bench session start
+tznprobe --probe bench session expect ready --timeout 15 --json
+tznprobe --probe bench session stop</code></pre>
+<p>Expect watches new bytes for a literal string. It stops after 64 KiB or the
+timeout. To write a request and wait for a fast response, pipe the request into
+<code>session expect ready --send</code>. For a write alone, pipe 1 to 4096 bytes
+into <code>session send</code>. Supply your own line endings. A timeout can mean
+the target already received your command. Check its state before trying again.</p>
 <h2 id="tunnel">Start a tunnel</h2>
 <p>Run the tunnel on the computer that runs your tests and leave it running.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>

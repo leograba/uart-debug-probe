@@ -21,6 +21,10 @@ struct Record {
     name: String,
     secret: [u8; 32],
     pub status: String,
+    #[serde(default)]
+    protocol: u8,
+    #[serde(default)]
+    host: Option<String>,
 }
 impl Record {
     fn endpoint(&self) -> Result<Name<'_>> {
@@ -51,7 +55,46 @@ pub fn subscribe(serial: &str, uart: u8, detach: bool) -> Result<Stream> {
     conn.set_nonblocking(true)?;
     Ok(conn)
 }
+pub fn connect_worker(opts: &crate::Options, op: u8) -> Result<Stream> {
+    let r = record(&opts.profile.serial, opts.uart)?;
+    ensure!(r.protocol == 1, "start a programmable session first");
+    ensure!(
+        !r.status.starts_with("wifi ") || opts.profile.host == r.host,
+        "session host mismatch"
+    );
+    ensure!(
+        opts.via == crate::Via::Auto
+            || r.status.starts_with(if opts.via == crate::Via::Usb {
+                "usb "
+            } else {
+                "wifi "
+            }),
+        "session transport mismatch"
+    );
+    let mut conn = Stream::connect(r.endpoint()?)?;
+    conn.write_all(&r.secret)?;
+    conn.write_all(&[op])?;
+    conn.set_nonblocking(true)?;
+    let end = std::time::Instant::now() + Duration::from_secs(2);
+    let mut ack = [0; 1];
+    while std::time::Instant::now() < end {
+        if tznprobe_transport::read_some(&mut conn, &mut ack)? == 1 {
+            ensure!(ack == [1], "worker busy");
+            return Ok(conn);
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    anyhow::bail!("worker handshake timed out")
+}
+
+struct Pending {
+    watch: bool,
+    stream: Stream,
+    bytes: Vec<u8>,
+    deadline: std::time::Instant,
+}
 pub struct Lease {
+    pending: Option<Pending>,
     path: PathBuf,
     record: Record,
     listener: Listener,
@@ -59,7 +102,7 @@ pub struct Lease {
     _lock: fs::File,
 }
 impl Lease {
-    pub fn begin(serial: &str, uart: u8, status: String) -> Result<Self> {
+    pub fn begin(serial: &str, uart: u8, status: String, host: Option<String>) -> Result<Self> {
         let path = path(serial, uart)?;
         let file = fs::OpenOptions::new()
             .create(true)
@@ -84,7 +127,12 @@ impl Lease {
         let record = Record {
             name,
             secret,
+            protocol: u8::from(matches!(
+                status.as_str(),
+                "usb session-v1" | "wifi session-v1"
+            )),
             status,
+            host,
         };
         let listener = ListenerOptions::new()
             .name(record.endpoint()?)
@@ -100,6 +148,7 @@ impl Lease {
             record,
             listener,
             watchers: vec![],
+            pending: None,
         })
     }
     pub fn update(&mut self, detail: &str) -> Result<()> {
@@ -114,6 +163,31 @@ impl Lease {
         fs::write(&temp, serde_json::to_vec(&self.record)?)?;
         fs::rename(temp, &self.path)?;
         Ok(())
+    }
+    pub fn acknowledge(&mut self, mut client: Stream, watch: bool) {
+        if client.write_all(&[1]).is_ok() && watch {
+            self.watchers.push(client);
+        }
+    }
+    pub fn command(&mut self) -> Option<(Stream, Vec<u8>, bool)> {
+        let mut p = self.pending.take()?;
+        if std::time::Instant::now() >= p.deadline {
+            return None;
+        }
+        let mut buf = [0; crate::automation::MAX_WRITE + 2];
+        let n = tznprobe_transport::read_some(&mut p.stream, &mut buf).ok()?;
+        p.bytes.extend_from_slice(&buf[..n]);
+        if p.bytes.len() >= 2 {
+            let size = u16::from_be_bytes([p.bytes[0], p.bytes[1]]) as usize;
+            if size == 0 || size > crate::automation::MAX_WRITE || p.bytes.len() > size + 2 {
+                return None;
+            }
+            if p.bytes.len() == size + 2 {
+                return Some((p.stream, p.bytes.split_off(2), p.watch));
+            }
+        }
+        self.pending = Some(p);
+        None
     }
     pub fn poll(&mut self, data: &[u8]) -> Result<()> {
         if let Ok(mut conn) = self.listener.accept()
@@ -136,8 +210,35 @@ impl Lease {
                 if request[32] == 1 {
                     return Err(Detached.into());
                 }
-                if self.watchers.len() < 4 {
-                    self.watchers.push(conn);
+                let managed = self.record.protocol == 1;
+                self.watchers
+                    .retain_mut(|w| matches!(tznprobe_transport::read_some(w, &mut [0]), Ok(0)));
+                let room = self.watchers.len()
+                    + usize::from(self.pending.as_ref().is_some_and(|p| p.watch))
+                    < 4;
+                match request[32] {
+                    5 if managed && conn.write_all(&[1]).is_ok() => return Err(Detached.into()),
+                    0 if room => self.watchers.push(conn),
+                    2 | 4
+                        if managed
+                            && (request[32] == 2 || room)
+                            && self.pending.is_none()
+                            && conn.write_all(&[1]).is_ok() =>
+                    {
+                        self.pending = Some(Pending {
+                            watch: request[32] == 4,
+                            stream: conn,
+                            bytes: vec![],
+                            deadline: std::time::Instant::now() + Duration::from_secs(2),
+                        });
+                    }
+                    3 if managed && room && conn.write_all(&[1]).is_ok() => {
+                        self.watchers.push(conn)
+                    }
+                    0 => {}
+                    _ => {
+                        let _ = conn.write_all(&[0]);
+                    }
                 }
             }
         }

@@ -148,6 +148,43 @@ def clients(args, *, physical=False):
     print("virtual port open, reopen and detach passed", flush=True)
 
 
+def programmable(args):
+    def run(*cmd, data=b"", check=True):
+        return subprocess.run(
+            [*args, *cmd, "--json"], input=data, capture_output=True, timeout=12, check=check
+        )
+
+    for private in (False, True):
+        before = json.loads(run("history", "list").stdout)["sessions"]
+        run("session", "start", *(["--private"] if private else []))
+        try:
+            assert run("session", "start", check=False).returncode
+            assert run("session", "send", data=bytes(4097), check=False).returncode
+            with subprocess.Popen(
+                [*args, "session", "expect", "ready", "--json"], stdout=subprocess.PIPE
+            ) as watch:
+                time.sleep(0.3)
+                packet = b"\x00\xffready"
+                result = run("session", "send", data=packet)
+                assert json.loads(result.stdout)["sent"] == len(packet)
+                assert bytes(json.loads(watch.communicate(timeout=12)[0])["data"]) == packet
+            if not private:
+                for _ in range(5):
+                    failure = run("session", "expect", "idle", "--timeout", "1", check=False)
+                    assert b"expect timed out" in failure.stderr
+            for _ in range(6):
+                result = run("session", "expect", "ready", "--send", data=packet)
+                assert bytes(json.loads(result.stdout)["data"]) == packet
+        finally:
+            run("session", "stop")
+        after = json.loads(run("history", "list").stdout)["sessions"]
+        assert len(after) == len(before) + int(not private)
+        if not private:
+            logs = json.loads(run("history", "logs", after[0]["id"]).stdout)
+            assert b"".join(bytes(b["data"]) for b in logs["blocks"]) == packet * 7
+    print("programmable session send, expect, exclusion and private history passed", flush=True)
+
+
 async def synthetic(folder):
     key = os.urandom(32)
     wireless.activate_keys(wireless.stage_keys(folder / "keys", [key]))
@@ -175,6 +212,10 @@ async def synthetic(folder):
 
     os.environ["TZNPROBE_HOME"] = str(folder / "profiles")
     async with await asyncio.start_server(board, "127.0.0.1", 4000, ssl=ctx):
+        await asyncio.to_thread(
+            programmable,
+            ["tznprobe", "--via", "wifi", "--host", "127.0.0.1", "--keys", folder / "keys"],
+        )
         await asyncio.to_thread(
             clients, ["tznprobe", "--via", "wifi", "--host", "127.0.0.1", "--keys", folder / "keys"]
         )

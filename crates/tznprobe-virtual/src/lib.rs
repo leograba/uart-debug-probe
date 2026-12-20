@@ -11,6 +11,12 @@ use tznprobe_core::{Options, list};
 pub const WORKER: &str = "--tznprobe-attach-worker";
 
 pub fn start(options: &Options, pair: &str) -> Result<String> {
+    spawn(options, Some(pair))
+}
+pub fn start_session(options: &Options) -> Result<String> {
+    spawn(options, None)
+}
+fn spawn(options: &Options, pair: Option<&str>) -> Result<String> {
     ensure!(!options.monitor, "attach requires a writer");
     let mut command = Command::new(std::env::current_exe()?);
     #[cfg(unix)]
@@ -63,7 +69,8 @@ pub fn worker() {
     }
 }
 fn run() -> Result<()> {
-    let (mut options, pair): (Options, String) = serde_json::from_reader(std::io::stdin().lock())?;
+    let (mut options, pair): (Options, Option<String>) =
+        serde_json::from_reader(std::io::stdin().lock())?;
     let p = &mut options.profile;
     ensure!(
         tznprobe_core::valid_name(&p.alias) && options.uart < 2 && !options.monitor,
@@ -73,6 +80,15 @@ fn run() -> Result<()> {
         .into_iter()
         .find(|d| d.serial == p.serial && d.usb.is_some())
         .and_then(|d| d.usb);
+    let Some(pair) = pair else {
+        let mut session = options.open("session-v1")?;
+        println!("OK session-v1");
+        std::io::stdout().flush()?;
+        let mut buf = [0; 4096];
+        loop {
+            session.read(&mut buf)?;
+        }
+    };
     let mut session = options.open("attach")?;
     let mut local = endpoint(&options, &pair)?;
     let mut dropped = 0;

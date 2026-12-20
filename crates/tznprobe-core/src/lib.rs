@@ -1,3 +1,4 @@
+mod automation;
 pub mod history;
 mod local;
 mod profiles;
@@ -76,10 +77,21 @@ impl Options {
                 &p.serial,
                 self.uart,
                 format!("{} {kind}", if via == Via::Usb { "usb" } else { "wifi" }),
+                p.host.clone(),
             )?)
         } else {
             None
         };
+        if self.monitor && status(&p.serial, self.uart).is_some_and(|s| s.ends_with(" session-v1"))
+        {
+            return Ok(Session {
+                port: None,
+                recording: None,
+                watch: Some(local::connect_worker(self, 3)?),
+                lease: None,
+                monitor: true,
+            });
+        }
         let mut port = if via == Via::Usb {
             if self.monitor {
                 ensure!(
@@ -169,7 +181,14 @@ impl Session {
             r.receive(&buf[..n]);
         }
         if let Some(l) = &mut self.lease {
-            l.poll(&buf[..n])?
+            l.poll(&buf[..n])?;
+            if let Some((client, bytes, watch)) = l.command() {
+                self.port
+                    .as_mut()
+                    .context("writer disconnected")?
+                    .write(&bytes)?;
+                l.acknowledge(client, watch);
+            }
         }
         Ok(n)
     }

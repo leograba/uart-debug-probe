@@ -56,6 +56,9 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Keep a UART open for scripted use
+    #[command(subcommand)]
+    Session(SessionCommand),
     /// Browse and manage local UART receive recordings
     #[command(subcommand)]
     History(history::Command),
@@ -97,6 +100,24 @@ enum Action {
     },
     /// End the managed writer on the selected UART
     Detach,
+}
+#[derive(Subcommand)]
+enum SessionCommand {
+    /// Open a background writer until detached
+    Start,
+    /// Send stdin bytes once, up to 4096
+    Send,
+    /// Wait for literal text in new output
+    Expect {
+        text: String,
+        /// Send stdin once before waiting for the response
+        #[arg(long)]
+        send: bool,
+        #[arg(long, default_value_t = 10,value_parser=clap::value_parser!(u64).range(1..=300))]
+        timeout: u64,
+    },
+    /// Close the background session
+    Stop,
 }
 fn main() {
     if std::env::args_os().nth(1).as_deref() == Some(tznprobe_virtual::WORKER.as_ref()) {
@@ -220,7 +241,10 @@ fn run(args: &Args) -> Result<()> {
     if !args.json
         && matches!(
             args.action,
-            Action::Terminal | Action::Tunnel { .. } | Action::Attach { .. }
+            Action::Session(SessionCommand::Start)
+                | Action::Terminal
+                | Action::Tunnel { .. }
+                | Action::Attach { .. }
         )
     {
         if args.monitor {
@@ -254,6 +278,42 @@ fn run(args: &Args) -> Result<()> {
             };
             let profile = core::setup(opts.profile, alias, mode)?;
             show(profile.info(), format!("Saved {}", profile.alias));
+        }
+        Action::Session(command) => {
+            use SessionCommand::*;
+            let report = match command {
+                Start => {
+                    tznprobe_virtual::start_session(&opts)?;
+                    json!({"started":true,"schema":1})
+                }
+                Send => {
+                    let mut bytes = Vec::new();
+                    io::stdin().take(4097).read_to_end(&mut bytes)?;
+                    opts.send(&bytes)?;
+                    json!({"sent":bytes.len(),"schema":1})
+                }
+                Expect {
+                    text,
+                    timeout,
+                    send,
+                } => {
+                    let mut bytes = Vec::new();
+                    if *send {
+                        io::stdin().take(4097).read_to_end(&mut bytes)?;
+                    }
+                    let data = opts.expect(
+                        send.then_some(bytes.as_slice()),
+                        text.as_bytes(),
+                        std::time::Duration::from_secs(*timeout),
+                    )?;
+                    json!({"data":data,"matched":true,"schema":1})
+                }
+                Stop => {
+                    opts.stop_session()?;
+                    json!({"stopped":true,"schema":1})
+                }
+            };
+            show(report.clone(), serde_json::to_string_pretty(&report)?);
         }
         Action::Tunnel { local } => {
             let listener = TcpListener::bind(("127.0.0.1", *local))?;
