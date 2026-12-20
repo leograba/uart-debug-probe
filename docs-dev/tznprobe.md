@@ -261,3 +261,23 @@ A failed MCP workflow attempts to revoke its connection grants.
 Linux GUI smoke, Windows GNU cross-check, 39 Rust tests, synthetic MCP
 deny and once, per-role TLS, private RX, fault stop, same-block marker
 matching, pytest and serial interoperability passed. No wired fixture.
+
+### Published AI milestones
+
+| Release | Rehearsal | Publication | Pages |
+| --- | --- | --- | --- |
+| 3.2.0 | 50629292814 | 50645270905 | 50647900722 |
+| 3.3.0 | 50680720741 | 50683405615 | 50685601418 |
+| 3.4.0 | 50685870143 | 50689161706 | 50691672698 |
+| 3.5.0 | 50691958502 | 50693898002 | 50695838646 |
+
+Each stable tag passed all five platform builds, checksums, archive
+inspection and provenance verification for all 15 assets. Each guide
+matched its 11 deployed pages and all cover downloads. Downloaded Linux
+x86-64 CLI and desktop tests included the firmware update check, original
+2.1.0 image download, USB dry run and synthetic serial clients. 3.3 added
+MCP tests and 3.4 added target checks. The 3.4 rehearsal retried one
+Linux runner after an unrelated APT feed returned HTTP 403. For 3.5,
+the released CLI passed the assistant fixtures and the local 1.5B model
+returned the expected word from synthetic data. None of these tests
+used a real target transcript or wired external target.

@@ -192,7 +192,7 @@ static void check_radio(void *a, void *b, void *c)
 		}
 		if (restart && !probe_usb_seen() && atomic_get(&enabled)) {
 			watchdog_hw->scratch[2] = RECOVERY_USED;
-			sys_reboot(SYS_REBOOT_COLD);
+			probe_restart(false);
 		}
 	}
 }

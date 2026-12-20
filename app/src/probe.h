@@ -1,6 +1,7 @@
 #pragma once
 #include <zephyr/drivers/uart.h>
 
+bool probe_recovered(void);
 void probe_restart(bool bootsel);
 int probe_usb_start(void);
 void wireless_start(void);

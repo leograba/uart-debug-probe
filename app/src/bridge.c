@@ -131,12 +131,17 @@ static void kick(struct link *link)
 	}
 }
 
+static void flush_rx(uart_hw_t *hw);
+
 static void physical_irq(const struct device *dev, void *context)
 {
 	struct link *link = context;
 	uart_hw_t *hw = link->hw;
 	ARG_UNUSED(dev);
 	if (!link->io.active && !link->observing) {
+		/* A late level IRQ must not retrigger forever after close. */
+		hw->imsc = 0;
+		flush_rx(hw);
 		return;
 	}
 	uint8_t bytes[32];
@@ -176,6 +181,7 @@ static void cdc_irq(const struct device *dev, void *context)
 		int got = space ? uart_fifo_read(dev, bytes, space) : 0;
 		if (got < 0) {
 			link->stats.errors++;
+			uart_irq_rx_disable(dev);
 		} else if (!connected) {
 			io->discarded += got;
 		} else {
@@ -187,7 +193,9 @@ static void cdc_irq(const struct device *dev, void *context)
 			}
 		}
 	}
-	if (connected && uart_irq_tx_ready(dev)) {
+	if (!connected) {
+		uart_irq_tx_disable(dev);
+	} else if (uart_irq_tx_ready(dev)) {
 		int sent = transfer(&io->to_host, write_cdc, link);
 		if (sent < 0) {
 			link->stats.errors++;

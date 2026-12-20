@@ -26,12 +26,17 @@ Kconfig, the OS adapters and all discovery checks together. See
    timer at POST_KERNEL priority 0, before AIROC device initialization.
    The clock interrupt calls the RP2040 ROM loader after 60 seconds.
    Normal firmware cancels this timer after successful USB startup.
-   Guarded builds also arm the hardware watchdog for seven seconds and
-   feed it from a separate one-second clock callback. The ROM itself uses
-   a watchdog reset after a UF2 upload. Only a timer reset with the armed
-   marker in watchdog scratch register 1 requests ROM entry before starting
-   the radio. Intentional resets clear that marker. This protects against a stopped
-   kernel clock after arming. A live timer cannot detect a hung USB thread.
+   Both images arm a seven-second hardware watchdog and feed it once
+   per second from the timer. A low-priority thread submits a progress
+   check to the system workqueue, which runs the CDC ACM callbacks.
+   Twenty consecutive missed checks stop feeding until hardware reset.
+   A stalled kernel clock prevents feeding immediately. A failure
+   confined to a shell, endpoint or radio can escape this check. The ROM
+   uses watchdog reset after upload too. Scratch register 1 distinguishes
+   an armed timeout from a deliberate reset. Guarded timeouts return to
+   ROM. Normal firmware retries startup once, then enters ROM on another
+   timeout before 300 consecutive successful checks. Check `watchdog_recovered` in
+   `status` after reconnect. Intentional resets clear the marker.
    Initialization errors and faults reaching Zephyr's fatal handler
    enter ROM in either image to avoid reboot loops.
 2. USB control messages run synchronously on the USB stack thread. DTR opens

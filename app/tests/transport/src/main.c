@@ -216,3 +216,38 @@ ZTEST(transport, test_controller_restart_budget_survives_reset_and_rearms_after_
 	zassert_false(radio_sample(&h, true, true));
 	zassert_false(h.recovery_used);
 }
+
+#include "recovery.h"
+
+ZTEST(transport, test_boot_watchdog_and_stall_budget)
+{
+	zassert_equal(recovery_marker(0, true, false), NORMAL_ARMED);
+	zassert_equal(recovery_marker(NORMAL_ARMED, false, false), NORMAL_ARMED);
+	zassert_equal(recovery_marker(NORMAL_ARMED, true, false), RETRY_ARMED);
+	zassert_equal(recovery_marker(RETRY_ARMED, true, false), ENTER_ROM);
+	zassert_equal(recovery_marker(GUARD_ARMED, true, true), ENTER_ROM);
+	zassert_equal(recovery_marker(0, true, true), GUARD_ARMED);
+	zassert_equal(recovery_marker(RETRY_ARMED, false, true), GUARD_ARMED);
+}
+
+ZTEST(transport, test_workqueue_progress_and_starvation)
+{
+	struct progress_budget p = {0};
+	for (int i = 0; i < 299; i++) {
+		zassert_true(recovery_feed(&p, true));
+	}
+	zassert_equal(p.good, 299);
+	for (int i = 0; i < 19; i++) {
+		zassert_true(recovery_feed(&p, false));
+	}
+	zassert_equal(p.good, 0);
+	for (int i = 0; i < 305; i++) {
+		zassert_true(recovery_feed(&p, true));
+	}
+	zassert_equal(p.good, 300);
+	for (int i = 0; i < 19; i++) {
+		zassert_true(recovery_feed(&p, false));
+	}
+	zassert_false(recovery_feed(&p, false));
+	zassert_false(recovery_feed(&p, true));
+}

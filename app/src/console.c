@@ -35,6 +35,7 @@ static int status(const struct shell *sh, size_t argc, char **argv)
 	ARG_UNUSED(argv);
 	shell_print(sh, "tznprobe %s rev=%s image=%s pair=2", APP_VERSION_STRING, PROBE_REVISION,
 		    IMAGE_TYPE);
+	shell_print(sh, "watchdog_recovered=%d", probe_recovered());
 	shell_print(sh, "usb=%s uptime_ms=%u mode=%s",
 		    probe_configured() ? "configured" : "offline", k_uptime_get_32(),
 		    modes[bridge_snapshot(0, false).mode]);

@@ -42,8 +42,9 @@ PORT=3-3.4.1   # replace with the observed USB path
 
 Wait at least 60 seconds and allow a few seconds for remount. Confirm that
 `./probe devices` shows RP2040 BOOTSEL again on that path. This proves
-timed recovery on this build. Guarded images also have a seven-second
-hardware watchdog fallback for a stopped system clock after arming.
+timed recovery on this build. Both images have a seven-second hardware watchdog.
+The guarded image goes directly to ROM after a watchdog timeout.
+The normal image retries once before falling back to ROM.
 Automatic recovery can still fail. If the device stops responding,
 unplug the Pico, hold BOOTSEL, reconnect the same port and release the
 button. Verify the ROM identity again before any further write.
@@ -152,8 +153,8 @@ acknowledgement means started. Never automatically retry a missing reply.
 | B / 1 | GP10, pin 14 | GP11, pin 15 |
 
 The release timer survives host loss. It depends on interrupts and a working
-kernel. The fatal path releases the lines before ROM recovery. Only guarded
-builds have the additional recovery watchdog. Software cannot guarantee a
+kernel. The fatal path releases the lines before ROM recovery. Both builds use a
+hardware watchdog, which is slower than the nominal pulse. Software cannot guarantee a
 maximum low time during a hardware or kernel lockup. Use an independently
 limited, isolated, fail-safe fixture. Do not drive loads or wire directly to
 unverified inputs. Check reset, BOOTSEL, probe power loss, weak pull-ups,
@@ -175,3 +176,30 @@ is cleared from RAM on a binding mismatch. Staging rejects an existing
 key destination and preserves pending material on uncertain outcomes.
 Offline checks passed 66 Python tests and 19 native Zephyr tests, including
 the four-line GPIO simulation. Verify concurrent sessions on real hardware.
+
+### 2.2 stress incident and recovery changes
+
+On isolated RP2040 Pico W hardware, candidate `365867d` entered guarded
+mode, remained online past 15 seconds and returned to ROM at the timed
+deadline. Normal firmware retained the old profile. All four TLS roles
+authenticated and the control port remained unavailable. Dual USB internal
+loopback matched 512, 65536 and 4096 bytes per link at the requested
+rates. During the next phase with delayed host reads, the cleanup request
+to disable self-test received no response. The host still enumerated all
+three CDC interfaces. Status, BOOTSEL and reboot received no confirmation.
+No pairing write or pulse occurred. The earlier radio-only issue left USB
+usable. There is no evidence establishing the same root cause here.
+
+Claude Fable 5.2 pass two of two reviewed the recovery design. Verified
+that the Pico SDK release path uses SIO direction writes and the indicator
+path only signals the worker. Mask inactive UART interrupts and disable
+unproductive CDC interrupts. Both images now require progress from the
+system workqueue and a low-priority thread, with a 20-second grace period
+before the hardware watchdog is left to expire. This detects starvation
+even if an interrupt or a busy workqueue is still running. The existing
+fatal fault handler continues to enter ROM. Intentional reset paths clear
+the watchdog marker. The watchdog cannot detect every individual endpoint
+stall and does not identify its cause. The revised build passed 66 Python
+tests and 21 native Zephyr tests. Repeat guarded recovery and the delayed
+read test before approving normal firmware. Preserve the old profile until
+all legacy roles are verified after the upgrade.

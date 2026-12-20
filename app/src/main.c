@@ -5,27 +5,44 @@
 #include <pico/bootrom.h>
 #include "probe.h"
 
-#ifdef CONFIG_PROBE_GUARDED
+#include "recovery.h"
 #include <hardware/structs/watchdog.h>
 #include <zephyr/drivers/watchdog.h>
 
-/* Independent fallback if an experiment wedges the kernel or masks
- * interrupts before the ROM timer can run. A real watchdog timeout
- * returns to BOOTSEL at the next boot, before radio initialization.
- */
+/* A low-priority thread submits a job to the queue that runs CDC.
+ * Progress requires both ordinary scheduling and a working queue. */
 static const struct device *const watchdog = DEVICE_DT_GET(DT_NODELABEL(wdt0));
+static atomic_t progressed;
+
+static void acknowledge(struct k_work *work)
+{
+	ARG_UNUSED(work);
+	atomic_set(&progressed, 1);
+}
+K_WORK_DEFINE(progress_check, acknowledge);
+static bool recovered;
+
+bool probe_recovered(void)
+{
+	return recovered;
+}
 
 static void feed_watchdog(struct k_timer *timer)
 {
 	ARG_UNUSED(timer);
-	(void)wdt_feed(watchdog, 0);
+	static struct progress_budget progress;
+	if (!recovery_feed(&progress, atomic_clear(&progressed))) {
+		pulse_release_all();
+		return;
+	}
+	if (wdt_feed(watchdog, 0)) {
+		probe_restart(true);
+	}
+	if (recovered && progress.good == 300 && watchdog_hw->scratch[1] == RETRY_ARMED) {
+		watchdog_hw->scratch[1] = NORMAL_ARMED;
+	}
 }
 K_TIMER_DEFINE(heartbeat, feed_watchdog, NULL);
-
-/* The ROM also uses a watchdog reset after a UF2 upload. Reserve scratch
- * 1 for the armed guard, separate from radio recovery (2) and ROM (4-7).
- */
-#define GUARD_ARMED 0x47554152u
 
 static void guard_watchdog(void)
 {
@@ -33,25 +50,23 @@ static void guard_watchdog(void)
 		.window.max = 7000,
 		.flags = WDT_FLAG_RESET_SOC,
 	};
-	bool expired = watchdog_hw->scratch[1] == GUARD_ARMED &&
-		       (watchdog_hw->reason & WATCHDOG_REASON_TIMER_BITS);
-
-	if (expired || !device_is_ready(watchdog) || wdt_install_timeout(watchdog, &timeout) != 0 ||
-	    wdt_setup(watchdog, 0)) {
+	uint32_t marker = recovery_marker(watchdog_hw->scratch[1],
+					  watchdog_hw->reason & WATCHDOG_REASON_TIMER_BITS,
+					  IS_ENABLED(CONFIG_PROBE_GUARDED));
+	recovered = marker == RETRY_ARMED;
+	if (marker == ENTER_ROM || !device_is_ready(watchdog) ||
+	    wdt_install_timeout(watchdog, &timeout) != 0 || wdt_setup(watchdog, 0)) {
 		probe_restart(true);
 	}
-	watchdog_hw->scratch[1] = GUARD_ARMED;
+	watchdog_hw->scratch[1] = marker;
 	k_timer_start(&heartbeat, K_SECONDS(1), K_SECONDS(1));
 }
-#endif
 
 void probe_restart(bool bootsel)
 {
 	irq_lock();
 	pulse_release_all();
-#ifdef CONFIG_PROBE_GUARDED
 	watchdog_hw->scratch[1] = 0;
-#endif
 	if (bootsel) {
 		reset_usb_boot(0, 0);
 	}
@@ -70,9 +85,7 @@ K_TIMER_DEFINE(recovery, return_to_rom, NULL);
 static int arm_recovery(void)
 {
 	k_timer_start(&recovery, K_SECONDS(60), K_NO_WAIT);
-#ifdef CONFIG_PROBE_GUARDED
 	guard_watchdog();
-#endif
 	return 0;
 }
 SYS_INIT(arm_recovery, POST_KERNEL, 0);
@@ -101,5 +114,9 @@ int main(void)
 	if (!IS_ENABLED(CONFIG_PROBE_GUARDED)) {
 		k_timer_stop(&recovery);
 	}
-	return 0;
+	k_thread_priority_set(k_current_get(), K_LOWEST_APPLICATION_THREAD_PRIO);
+	while (true) {
+		(void)k_work_submit(&progress_check);
+		k_sleep(K_MSEC(400));
+	}
 }
