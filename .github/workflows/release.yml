@@ -84,13 +84,19 @@ jobs:
           "OPENSSL_SRC_PERL=$perl" >> $env:GITHUB_ENV
           "PERL=$perl" >> $env:GITHUB_ENV
           "RUSTFLAGS=-C target-feature=+crt-static" >> $env:GITHUB_ENV
-      - run: |
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            perl_path=$(cygpath -u "$OPENSSL_SRC_PERL")
-            export PATH="${perl_path%/*}:$PATH"
-          fi
+      - if: runner.os != 'Windows'
+        run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt,clippy
           rustup override set "$RUST_VERSION"
+          cargo fmt --all --check
+          cargo clippy --workspace --locked --all-targets -- -D warnings
+          cargo test --workspace --locked
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          . dev/windows_build_env.ps1
+          rustup toolchain install $env:RUST_VERSION --profile minimal --component rustfmt,clippy
+          rustup override set $env:RUST_VERSION
           cargo fmt --all --check
           cargo clippy --workspace --locked --all-targets -- -D warnings
           cargo test --workspace --locked
@@ -138,13 +144,17 @@ jobs:
           "OPENSSL_SRC_PERL=$perl" >> $env:GITHUB_ENV
           "PERL=$perl" >> $env:GITHUB_ENV
           "RUSTFLAGS=-C target-feature=+crt-static" >> $env:GITHUB_ENV
-      - run: |
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            perl_path=$(cygpath -u "$OPENSSL_SRC_PERL")
-            export PATH="${perl_path%/*}:$PATH"
-          fi
+      - if: runner.os != 'Windows'
+        run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup override set "$RUST_VERSION"
+          cargo build --release --workspace --locked
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          . dev/windows_build_env.ps1
+          rustup toolchain install $env:RUST_VERSION --profile minimal
+          rustup override set $env:RUST_VERSION
           cargo build --release --workspace --locked
       - name: Smoke test and package
         timeout-minutes: 4

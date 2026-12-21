@@ -294,6 +294,44 @@ saving was uncertain with thin LTO per test binary. Its recommendation
 of two jobs was adopted. Its wording for Intel Mac users was later
 removed from the guide, as above.
 
+### Parallel OpenSSL build on Windows
+
+The vendored OpenSSL was the slow part on Windows because `openssl-src`
+runs `nmake`, one compiler at a time. It asks the `cc` crate for
+`nmake.exe`, and inside a Visual Studio developer environment
+(`VCINSTALLDIR` set, x64 target) `cc` takes the first one on `PATH`.
+`dev/windows_build_env.ps1` loads that environment into the step, puts
+jom 1.1.7 (Qt's parallel nmake) first on `PATH` under that name and sets
+`CL=/FS` for the shared `.pdb`. The Windows cargo steps of `test` and
+`build` dot-source it and run in PowerShell, not Git Bash, whose
+`link.exe` would otherwise come before the MSVC one. The script stops
+the build if `nmake.exe`, `cl.exe`, `link.exe` or `lib.exe` resolve
+anywhere else, so there is no silent return to `nmake`.
+
+jom is a build tool only and nothing of it is linked. It is downloaded
+from `download.qt.io/official_releases/jom/` and checked against a
+SHA-256 in the script, taken from the `.sha256` file Qt publishes beside
+the archive and matched against the download. The provenance
+attestation does not list it; the pinned hash is the control. If the
+download host is down, a release run fails at that step and can be
+rerun. A bump of `openssl-src`, `cc` or `find-msvc-tools` can change the
+lookup: the script's checks or a slower Windows job would show it.
+
+Rehearsals 50856176335 and 50858574411 (manual dispatch from a branch,
+nothing published) passed with 13 files assembled. Windows build 10m21
+and test 8m51 in the second, against 14 and 11 minutes with `nmake`;
+the whole run under 11 minutes against 15. A separate Windows job
+confirmed that a failing command still fails the PowerShell step and
+stops it there. Not checked: a byte comparison of the Windows binaries
+against an `nmake` build; the toolset now comes from `vcvars64.bat`
+defaults instead of the registry lookup.
+
+Claude Fable 5.2 (`claude-fable-5-2`) reviewed the change once: no
+blocking defect. Addressed: PowerShell version check for fail-fast,
+tool resolution checks, download retries, the hash origin recorded
+here. Left as is: a second download source and a per-step timeout (the
+jobs keep their 45-minute limit).
+
 ### Published AI milestones
 
 | Release | Rehearsal | Publication | Pages |
