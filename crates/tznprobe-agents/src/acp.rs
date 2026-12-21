@@ -12,6 +12,11 @@ use std::{
 };
 
 pub fn ask(path: PathBuf, args: Vec<String>, prompt: String) -> Result<String> {
+    let program = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
     let agent = AcpAgent::new(AcpAgentConfig::new(path).args(args));
     let mut exe = std::env::current_exe()?;
     if exe.file_stem().is_some_and(|s| s == "tznprobe-gui") {
@@ -22,6 +27,8 @@ pub fn ask(path: PathBuf, args: Vec<String>, prompt: String) -> Result<String> {
     let sink = output.clone();
     let client = format!("acp-{}", crate::policy::nonce()?);
     let owner = client.clone();
+    let _ =
+        crate::policy::Broker::open().and_then(|b| b.name(&client, &format!("{program} over ACP")));
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;

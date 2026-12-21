@@ -83,7 +83,7 @@ pub fn run(cmd: &Command, args: &Args) -> Result<()> {
         );
         eprintln!(
             "{}\nCheck wiring and target state. A pulse can reset or shut down equipment. Type run to proceed.",
-            run.preview()
+            run.summary()
         );
         let mut input = String::new();
         io::stdin().read_line(&mut input)?;

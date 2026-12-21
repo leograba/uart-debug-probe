@@ -166,14 +166,68 @@ impl Run {
             .iter()
             .any(|s| matches!(s, Step::Reset {} | Step::PowerButton {}))
     }
+    /// The probe pin a fixture pulse drives: GP2/GP3 for UART0, GP10/GP11 for UART1.
+    fn gpio(&self, button: bool) -> u8 {
+        2 + u8::from(button) + 8 * self.options.uart
+    }
     pub fn preview(&self) -> String {
         let o = &self.options;
         let gpio = self.plan.steps.iter().find_map(|step| match step {
-            Step::Reset {} => Some(2 + 8 * o.uart),
-            Step::PowerButton {} => Some(3 + 8 * o.uart),
+            Step::Reset {} => Some(self.gpio(false)),
+            Step::PowerButton {} => Some(self.gpio(true)),
             _ => None,
         });
         serde_json::json!({"gpio":gpio,"probe":o.profile.alias,"uart":o.uart,"via":o.via,"baud":self.target.baud,"record_rx":self.uart && !o.private,"plan":self.plan,"ready":self.target.ready,"faults":self.target.faults}).to_string()
+    }
+    /// The same facts as `preview`, as lines an operator reads before approving.
+    /// Text is quoted with escapes, so control characters cannot change the layout.
+    pub fn summary(&self) -> String {
+        let o = &self.options;
+        let list = |items: &[String]| {
+            items
+                .iter()
+                .map(|m| format!("{m:?}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let mut out = format!(
+            "Target {} on probe {}, UART{} over {}, {} baud\n{}\n",
+            self.plan.target,
+            o.profile.alias,
+            o.uart,
+            match o.via {
+                Via::Usb => "USB",
+                Via::Wifi => "Wi-Fi",
+                Via::Auto => "auto",
+            },
+            self.target.baud,
+            if self.uart && !o.private {
+                "What the target prints is recorded"
+            } else {
+                "Nothing is recorded"
+            },
+        );
+        for (n, step) in self.plan.steps.iter().enumerate() {
+            let line = match step {
+                Step::Send { text } => format!("send {text:?}"),
+                Step::Expect { text, seconds } => {
+                    format!("wait up to {seconds} s for {text:?}")
+                }
+                Step::Ready { seconds } => format!(
+                    "wait up to {seconds} s for ready: {}",
+                    list(&self.target.ready)
+                ),
+                Step::Reset {} => format!("PULSE reset on GP{}", self.gpio(false)),
+                Step::PowerButton {} => format!("PULSE power button on GP{}", self.gpio(true)),
+            };
+            out.push_str(&format!("{}. {line}\n", n + 1));
+        }
+        out.push_str(&if self.target.faults.is_empty() {
+            "No fault markers".to_string()
+        } else {
+            format!("Stops at a fault marker: {}", list(&self.target.faults))
+        });
+        out
     }
     pub fn scope(&self) -> Result<String> {
         let o = &self.options;
@@ -406,4 +460,45 @@ fn finite_plans_only() {
         ))
         .is_err()
     );
+}
+
+#[test]
+fn summary_states_every_reviewed_fact() -> Result<()> {
+    let plan = Plan::parse(
+        "target = \"linux-board\"\n[[steps]]\naction = \"reset\"\n[[steps]]\naction = \"send\"\ntext = \"reboot\\r\\n9. PULSE\\u001b[2J\"\n[[steps]]\naction = \"expect\"\ntext = \"U-Boot\"\nseconds = 7\n[[steps]]\naction = \"ready\"\nseconds = 30\n",
+    )?;
+    let mut options = Options {
+        uart: 1,
+        via: Via::Usb,
+        ..Default::default()
+    };
+    options.profile.alias = "bench".into();
+    let run = Run {
+        target: Target::parse(crate::analysis::EXAMPLE)?,
+        options,
+        plan,
+        control: None,
+        uart: true,
+    };
+    let text = run.summary();
+    for fact in [
+        "Target linux-board on probe bench, UART1 over USB, 115200 baud",
+        "What the target prints is recorded",
+        "1. PULSE reset on GP10",
+        "3. wait up to 7 s for \"U-Boot\"",
+        "4. wait up to 30 s for ready: \"login:\"",
+        "Stops at a fault marker: \"Kernel panic\", \"Oops:\", \"watchdog\"",
+    ] {
+        assert!(text.contains(fact), "{fact} missing from\n{text}");
+    }
+    // Sent text is escaped: it cannot add a line or clear the screen.
+    assert_eq!(text.lines().count(), 7);
+    assert!(text.contains("2. send \"reboot\\r\\n9. PULSE\\u{1b}[2J\""));
+    assert!(run.preview().contains("\"gpio\":10"));
+    let mut button = run;
+    button.options.uart = 0;
+    button.plan = Plan::parse("target = \"linux-board\"\n[[steps]]\naction = \"power_button\"\n")?;
+    assert!(button.summary().contains("1. PULSE power button on GP3"));
+    assert!(button.preview().contains("\"gpio\":3"));
+    Ok(())
 }

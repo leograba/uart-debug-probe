@@ -43,7 +43,10 @@ pub fn run(command: &Command, json: bool) -> Result<()> {
             apply,
             remove,
         } => setup::configure(client, *apply, *remove)?,
-        Permissions { audit } => json!({"requests":Broker::open()?.list(*audit)?}),
+        Permissions { audit } => {
+            let broker = Broker::open()?;
+            json!({"requests":broker.list(*audit)?,"grants":broker.grants()?})
+        }
         Decide { id, choice } => {
             use std::io::IsTerminal;
             anyhow::ensure!(
@@ -56,8 +59,13 @@ pub fn run(command: &Command, json: bool) -> Result<()> {
                 .into_iter()
                 .find(|r| r.id == *id)
                 .ok_or_else(|| anyhow::anyhow!("no pending request"))?;
+            let name = if pending.agent.is_empty() {
+                "gave no name".to_string()
+            } else {
+                format!("calls itself {:?}", pending.agent)
+            };
             eprintln!(
-                "{} · {} · {}\n{}\nType {choice} to confirm",
+                "{} ({name}) · {} · {}\n{}\nType {choice} to confirm",
                 pending.client, pending.scope, pending.action, pending.preview
             );
             let mut input = String::new();
