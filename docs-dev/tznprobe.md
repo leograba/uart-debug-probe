@@ -278,6 +278,12 @@ both. A platform takes the longer job instead of the sum, every OS
 keeps debug-profile lint and tests, and release binaries stay clean
 builds without a cache.
 
+Rehearsal 50808629284 (manual dispatch from a branch, nothing
+published) passed and assembled 13 files. The whole run took 15 minutes
+against 28 for the 3.7.0 publication. Windows: build 14 minutes, test
+11, in parallel, against 25m44 before. Linux and macOS jobs took 3 to 5
+minutes each.
+
 Claude Fable 5.2 (`claude-fable-5-2`) reviewed the first version once
 (release-profile lint and tests on Windows and macOS in one job): no
 blocking defect, but it loses debug assertions on platform code and the
