@@ -30,9 +30,10 @@ if (download) {
   } else if (/^win/i.test(system)) {
     aim("windows-x86_64", "Windows", "Windows x86-64");
   } else if (/^mac/i.test(system)) {
-    // Safari and Firefox cannot tell Intel from Apple silicon.
+    // Safari and Firefox do not report the processor. Where Chromium reports
+    // one without a build, "macos-x86" matches no download.
     aim("macos-arm64", "macOS", "macOS Apple silicon");
-    processor((cpu) => cpu === "x86" && aim("macos-x86_64", "macOS", "macOS Intel"));
+    processor((cpu) => cpu === "x86" && aim("macos-x86", "macOS", "macOS"));
   } else if (/Linux/.test(system) || /Linux/.test(agent)) {
     const arm = /aarch64|arm64/i.test(`${navigator.platform} ${agent}`);
     if (arm) aim("linux-arm64", "Linux", "Linux ARM64");

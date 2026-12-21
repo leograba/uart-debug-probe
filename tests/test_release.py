@@ -201,9 +201,10 @@ def test_site(tmp_path, monkeypatch):
         release.guide(tag, tmp_path / "strict", "test/repo")
     release.guide(tag, tmp_path / "older", "test/repo", released=True)
     page = (tmp_path / "older" / "index.html").read_text()
-    assert all(f'/{name}"' in page for name in older)
+    assert all(f'/{name}"' in page for name in older if "macos-x86_64" not in name)
     assert "-linux-arm64." not in page and "Not available" in page
-    assert "<td>macOS Intel</td>" in page and "<td>linux-riscv64</td>" in page
+    assert "<td>linux-riscv64</td>" in page
+    assert "macos-x86_64" not in page and "intel" not in page.casefold()
     for bad in (["notes.txt"], [f"tznprobe-{tag}-linux-x86_64.tar.gz"]):
         (release.DIST / "release.json").write_text(json.dumps({"tag": tag, "assets": bad}))
         with pytest.raises(ValueError):

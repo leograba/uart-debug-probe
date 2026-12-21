@@ -94,7 +94,7 @@ From tznprobe 3.1, either app fetches the Pico W firmware, checks it and install
 <span class="p">$ </span>unzip tznprobe-gui-VERSION-macos-arm64.zip -d tznprobe-gui
 <span class="p">$ </span>cp -R tznprobe-gui/tznprobe.app /Applications/
 <span class="p">$ </span>tznprobe --version</code></pre>
-<p>The macOS builds are for Apple silicon. On an Intel Mac, use the <code>x86_64</code> archives of <a href="https://github.com/leograba/uart-debug-probe/releases/tag/v3.7.0">tznprobe 3.7.0</a>, the last release that has them. The builds carry an ad hoc signature and are not notarized by Apple, so macOS asks you to confirm the first time you open each one. Verify the checksum first, then approve that one program under <b>System Settings › Privacy &amp; Security</b>. Leave Gatekeeper itself on.</p>
+<p>The builds carry an ad hoc signature and are not notarized by Apple, so macOS asks you to confirm the first time you open each one. Verify the checksum first, then approve that one program under <b>System Settings › Privacy &amp; Security</b>. Leave Gatekeeper itself on.</p>
 
 <h2 id="windows">Install on Windows</h2>
 <pre data-copy><code><span class="p">&gt; </span>Expand-Archive tznprobe-VERSION-windows-x86_64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\tznprobe"

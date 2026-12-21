@@ -266,8 +266,11 @@ matching, pytest and serial interoperability passed. No wired fixture.
 ### Release workflow after 3.7
 
 The Intel macOS build is dropped: four platforms, eight archives, 13
-assets. The guide of a published release still lists the archives in
-its own manifest, so 3.7.0 keeps its Intel downloads on the site.
+assets. By the owner's decision the user guide does not mention Intel
+Macs at all: `release.py` leaves `macos-x86_64` archives (`UNLISTED`)
+out of the download table, also for 3.7.0 whose release still has them,
+and the cover's button falls back to the plain download link on a Mac
+that reports an x86 processor.
 
 On Windows the 3.7.0 build job took about 25 minutes: lint in the debug
 profile 8m35, of which the vendored OpenSSL source build (nmake, one
@@ -288,7 +291,8 @@ Claude Fable 5.2 (`claude-fable-5-2`) reviewed the first version once
 (release-profile lint and tests on Windows and macOS in one job): no
 blocking defect, but it loses debug assertions on platform code and the
 saving was uncertain with thin LTO per test binary. Its recommendation
-of two jobs was adopted, with its wording for Intel Mac users.
+of two jobs was adopted. Its wording for Intel Mac users was later
+removed from the guide, as above.
 
 ### Published AI milestones
 

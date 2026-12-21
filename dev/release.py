@@ -25,9 +25,9 @@ PLATFORM_NAMES = {
     "linux-arm64": "Linux ARM64",
     "windows-x86_64": "Windows x86-64",
     "macos-arm64": "macOS Apple silicon",
-    # Built up to 3.7.0. Named here for the guide of such a release.
-    "macos-x86_64": "macOS Intel",
 }
+# Archives of releases up to 3.7.0 that the guide does not offer.
+UNLISTED = ("macos-x86_64",)
 DIST = Path("dist")
 VERSION = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
 
@@ -299,7 +299,7 @@ def guide(tag, site, repo, strict=True, released=False):
         raise ValueError("mismatched download manifest")
     if not released and sorted(archives) != expected:
         raise ValueError("mismatched download manifest")
-    assets = {(m[1], m[2]): m[0] for m in found}
+    assets = {(m[1], m[2]): m[0] for m in found if m[2] not in UNLISTED}
     platforms = [p for p in PLATFORMS if any(k[1] == p for k in assets)]
     platforms += sorted({k[1] for k in assets} - set(PLATFORMS))
     if not any(k[0] == "tznprobe-gui" for k in assets):
