@@ -19,12 +19,22 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
           <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
           <li><a href="usage.html">Terminal</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
@@ -106,6 +116,36 @@
   </tbody>
 </table></div>
 
+<h3 id="recordings">Recordings, agents and workflows</h3>
+<div class="table"><table>
+  <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>private directory required (chmod 700)</code></td><td>The tznprobe folder, or the one named in <code>TZNPROBE_HOME</code>, is readable by other users.</td><td>Run <code>chmod 700</code> on that folder. tznprobe refuses to keep recordings and keys anywhere less private.</td></tr>
+    <tr><td><i>RX recording stopped. Check disk space and profile permissions.</i>, or <code>Recording stopped</code> in a terminal</td><td>The disk is full or the history database cannot be written.</td><td>Free space, check the folder's permissions and open the session again. The session itself kept working. See <a href="recordings.html#keep">how recordings are kept</a>.</td></tr>
+    <tr><td>A recording is marked <code>incomplete</code>, or a log shows <code>[gap]</code></td><td>It was paused, bytes were dropped, or old data expired.</td><td>Nothing to fix. Do not read a missing line as proof that the target did not print it.</td></tr>
+    <tr><td><code>unknown session</code> or <code>unknown recording</code></td><td>The ID is wrong, or the recording expired or was deleted.</td><td>Copy the full ID from <code>tznprobe history list</code>.</td></tr>
+    <tr><td><code>invalid history range</code></td><td><code>--limit</code> is outside 1 to 256.</td><td>Use a smaller page and follow the <code>cursor</code>.</td></tr>
+    <tr><td>The agent says <code>permission denied or expired</code> or <code>approval timed out</code></td><td>You chose Deny, or 30 seconds passed without an answer.</td><td>Keep <b>Coding agents</b> open, or watch <code>tznprobe agent permissions</code>, and ask the agent to try again.</td></tr>
+    <tr><td><code>request no longer pending</code></td><td>You answered after the 30 seconds, or the agent cancelled.</td><td>Ask the agent to repeat the call.</td></tr>
+    <tr><td>The agent does not list any tznprobe tools</td><td>It was not restarted after registration, the <code>tznprobe</code> command moved, or the agent's own settings block the tools.</td><td>Run <code>tznprobe agent setup CLIENT</code> again to see the registered path, restart the agent and check its tool permissions.</td></tr>
+    <tr><td><code>target does not match recording</code></td><td>The recording was made on another probe name or UART than the target description says.</td><td>Use a recording from that UART, or fix <code>probe</code> and <code>uart</code> in the <a href="targets.html#describe">description</a>.</td></tr>
+    <tr><td><code>choose a new target name or remove the previous description first</code></td><td>A target of that name is installed.</td><td><code>tznprobe target remove NAME</code>, then import again.</td></tr>
+    <tr><td><code>workflows select the probe, UART and line from their installed target</code></td><td>You passed <code>--probe</code>, <code>--uart</code>, <code>--baud</code> or <code>--format</code> to a workflow.</td><td>Leave them out. Set them in the target description.</td></tr>
+    <tr><td><code>inspect with --preview and use --yes to run</code></td><td>A workflow was started without a terminal to confirm at.</td><td>Review with <code>--preview</code>, then add <code>--yes</code>.</td></tr>
+    <tr><td><code>marker timeout</code></td><td>The expected text did not arrive in time.</td><td>Read the run's <a href="workflows.html#report">recording</a>. Check the exact text, case included, and the time allowed.</td></tr>
+    <tr><td><code>target fault marker</code></td><td>The target printed one of the description's <code>faults</code>.</td><td>The check did its job. Read the recording.</td></tr>
+    <tr><td><code>UART did not become quiet</code></td><td>The target printed continuously for a second before a send or a pulse.</td><td>Wait for a marker first, or stop the output on the target.</td></tr>
+    <tr><td><code>expect timed out</code> or <code>write outcome unknown, do not retry automatically</code></td><td>No match arrived, or a send could not be confirmed.</td><td>The target may still have received the bytes. Check its state before sending again.</td></tr>
+    <tr><td><code>confirm the connected fixture in the installed target description</code></td><td>A pulse was requested for a target without a declared fixture.</td><td>See <a href="workflows.html#pulse-enable">enabling a pulse</a>. Do this only with a real, checked fixture.</td></tr>
+    <tr><td><code>requires live firmware 2.2</code></td><td>The probe runs older firmware, or a diagnostic mode is on.</td><td><a href="get-started.html#update">Update</a> the firmware, or turn <code>selftest</code> and <code>loopback</code> off.</td></tr>
+    <tr><td><code>pulse rejected, check cooldown and diagnostics</code></td><td>Another pulse or its two-second pause was in progress, or the probe was busy.</td><td>Wait a few seconds and check <code>status</code> on the console.</td></tr>
+    <tr><td><code>pulse unconfirmed, do not retry automatically</code>, or a report with <code>"pulse":"unknown"</code></td><td>The request was sent and no answer came back.</td><td>Look at the equipment first. The pulse may have happened.</td></tr>
+    <tr><td><code>set OPENAI_API_KEY in the app environment</code>, or the same for another provider</td><td>The key for the chosen provider is not in the environment tznprobe was started from.</td><td>Export it in the shell that starts tznprobe, or start the app from that shell. See <a href="ask.html#choose">providers</a>.</td></tr>
+    <tr><td><code>provider returned HTTP 401</code>, another status, or <code>provider request failed or timed out</code></td><td>The provider refused the key or the model, a local server is not running, or the answer took longer than 90 seconds.</td><td>Check the model name and the key, or that the local server listens on the port shown in the preview.</td></tr>
+    <tr><td><code>recording has no retained bytes</code></td><td>The recording you asked about is empty or expired.</td><td>Choose another recording.</td></tr>
+  </tbody>
+</table></div>
+
 <h3 id="firmware">Installing or updating firmware</h3>
 <p>These are messages from <code>tznprobe firmware</code> and the desktop app's <a href="get-started.html#flash-app">Firmware view</a>.</p>
 <div class="table"><table>
@@ -148,7 +188,13 @@
 <h2 id="limits">Known limits</h2>
 <ul>
   <li>No hardware flow control. There are no RTS or CTS wires.</li>
-  <li>Nothing is captured while a port is closed, so there is no replay of earlier output.</li>
+  <li>Nothing is captured while no session is open, so a boot that happened before you connected is not in any recording.</li>
+  <li>Recordings and approvals are protected by your user account only. Any program running as you can read them. Filters that hide secrets before sharing are a best effort.</li>
+  <li>Agent approvals cover tznprobe's own tools. They do not restrict an agent that has shell access.</li>
+  <li>Reset and power-button pulses have been checked only as far as the probe accepting the request. No fixture, voltage, pulse width or effect on a target has been tested. The probe cannot switch target power.</li>
+  <li>Boot timings are arrival times at the computer, not electrical measurements.</li>
+  <li>Asking a model has been tested with simulated providers and a small local model only. Coding agent registration has been tested on Linux only.</li>
+  <li>Reopening a Wi-Fi session immediately after closing one has failed intermittently in testing. Wait a second before reconnecting.</li>
   <li>Only the original Pico W is supported. Firmware is installed over USB only, never over Wi-Fi.</li>
   <li>The LED shows jumper tests or optional Wi-Fi status. Check the console for test results.</li>
   <li>Wi-Fi works on 2.4 GHz WPA2 Personal networks with IPv4 and DHCP. Bluetooth is not used.</li>

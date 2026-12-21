@@ -50,6 +50,9 @@ def test_pages_share_navigation_and_resolve_local_references():
                 continue
             target, _, anchor = link.partition("#")
             target = target or name
+            if target == "llms.txt":  # the one published file that is not a page
+                assert not anchor and (SITE / target).is_file(), f"{name}: {link}"
+                continue
             assert target in pages, f"{name}: {link}"
             assert not anchor or anchor in pages[target].ids, f"{name}: {link}"
 
@@ -60,3 +63,9 @@ def test_illustrations_are_generated_and_self_contained():
     for figure in figures:
         text = figure.read_text()
         assert "<svg" in text and "href=" not in text.replace('href="#', ""), figure.name
+
+
+def test_plain_index_for_agents_lists_every_page():
+    index = (SITE / "llms.txt").read_text()
+    links = re.findall(r"\]\(([^)]+)\)", index)
+    assert sorted(links) == sorted(path.name for path in PAGES)

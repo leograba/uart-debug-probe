@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tznprobe</title>
-  <meta name="description" content="Two debug UARTs from one Pico W, over USB or Wi-Fi.">
+  <meta name="description" content="Two debug UARTs from one Raspberry Pi Pico W, over USB or Wi-Fi, recorded locally and ready for terminals, scripts, labgrid and coding agents.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="tznprobe">
   <meta property="og:title" content="tznprobe">
-  <meta property="og:description" content="Two debug UARTs from one Pico W, over USB or Wi-Fi.">
+  <meta property="og:description" content="Two debug UARTs from one Raspberry Pi Pico W, over USB or Wi-Fi, recorded locally and ready for terminals, scripts, labgrid and coding agents.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -19,12 +19,22 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html" aria-current="page">Overview</a></li>
+          <li class="group">Set up</li>
           <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
           <li><a href="usage.html">Terminal</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
@@ -39,23 +49,33 @@
 <header class="band"><div class="content hero">
   <p class="eyebrow">tznprobe · Raspberry Pi Pico W</p>
   <h1>Two debug UARTs from <span>one Pico W</span></h1>
-  <p class="lede">tznprobe turns a Raspberry Pi Pico W into two independent UART bridges, with a command-line tool and a desktop app for Linux, macOS and Windows. Reach either UART over USB or Wi-Fi, from a terminal, from labgrid or from the serial apps you already use.</p>
+  <p class="lede">tznprobe turns a Raspberry Pi Pico W into two independent UART bridges, over USB or Wi-Fi, with a command-line tool and a desktop app for Linux, macOS and Windows. It records what your target prints, so you, your scripts and the coding agent you already use can work from the same evidence.</p>
   <div class="actions">
     <!-- release-download -->
     <a class="button on-brand" href="get-started.html">Get started</a>
-    <a class="button on-brand" href="automation.html#agents">Connect a coding agent</a>
+    <a class="button on-brand" href="agents.html">Connect a coding agent</a>
     <a class="button on-brand" href="automation.html#labgrid">Use it with labgrid</a>
   </div>
   <!-- release-download-note -->
         </div></header>
         <div class="content">
-<figure class="cover-figure"><div class="frame"><img src="assets/img/paths.svg" width="960" height="400" alt="Three ways in on the left: a terminal, lab automation with labgrid, pySerial and gensio, and existing serial apps such as picocom, tio and Minicom. Each goes through one tznprobe command on your computer: terminal, tunnel or attach. From there a USB cable or an encrypted Wi-Fi link reaches the Pico W and its two UARTs."></div><figcaption><b>Three ways in, two links.</b> Pick how you work, then pick USB or Wi-Fi for each session.</figcaption></figure>
+<figure class="cover-figure"><div class="frame"><img src="assets/img/ways.svg" width="960" height="490" alt="Five ways in on the left: a terminal, coding agents such as Claude Code and Codex, asking a model, scripts and lab automation with workflows, labgrid and pySerial, and existing serial apps such as picocom, tio and Minicom. Each goes through one tznprobe command on your computer: terminal, agent mcp, ask, workflow or tunnel, and attach. The two AI paths ask you first. From tznprobe a USB cable or an encrypted Wi-Fi link reaches the Pico W and its two UARTs. What the target prints is recorded on your computer, and an agent or a model reads it only after you approve."></div><figcaption><b>Five ways in, two links.</b> Pick how you work, then pick USB or Wi-Fi for each session.</figcaption></figure>
 
 <h2 class="section" id="ways">Choose how you work</h2>
 <div class="grid">
-  <a class="card" href="usage.html"><p class="tag">USB or Wi-Fi</p><h3>Terminal</h3><p>Open a UART with <code>tznprobe terminal</code> or in the desktop app, with tabs, logs and a read-only monitor.</p><span class="go">Open a terminal →</span></a>
-  <a class="card" href="automation.html"><p class="tag">USB or Wi-Fi</p><h3>Lab automation</h3><p>Give labgrid, pySerial, Miniterm or gensio a local RFC 2217 address. The labgrid setup is a few lines of YAML.</p><span class="go">Automate with labgrid →</span></a>
-  <a class="card" href="serial-apps.html"><p class="tag">USB or Wi-Fi</p><h3>Existing serial apps</h3><p>Attach a virtual serial port and keep using picocom, tio, Minicom or your own tool.</p><span class="go">Attach a port →</span></a>
+  <a class="card" href="usage.html"><p class="tag">By hand</p><h3>Terminal</h3><p>Open a UART with <code>tznprobe terminal</code> or in the desktop app, with tabs, logs and a read-only monitor.</p><span class="go">Open a terminal →</span></a>
+  <a class="card" href="agents.html"><p class="tag">With your agent</p><h3>Coding agents</h3><p>Connect Claude Code, Codex and others in one command. The agent reads recordings and types on the UART only when you approve.</p><span class="go">Connect an agent →</span></a>
+  <a class="card" href="ask.html"><p class="tag">With a model</p><h3>Ask about a recording</h3><p>Send a question and a reviewed excerpt to a model on your computer or at your provider.</p><span class="go">Ask a question →</span></a>
+  <a class="card" href="workflows.html"><p class="tag">Automated</p><h3>Workflows and scripts</h3><p>Send, wait and report from a short file, in CI or from pytest, with boot analysis on the result.</p><span class="go">Write a workflow →</span></a>
+  <a class="card" href="automation.html"><p class="tag">Automated</p><h3>Lab automation</h3><p>Give labgrid, pySerial, Miniterm or gensio a local RFC 2217 address. The labgrid setup is a few lines of YAML.</p><span class="go">Automate with labgrid →</span></a>
+  <a class="card" href="serial-apps.html"><p class="tag">By hand</p><h3>Existing serial apps</h3><p>Attach a virtual serial port and keep using picocom, tio, Minicom or your own tool.</p><span class="go">Attach a port →</span></a>
+</div>
+
+<h2 class="section" id="privacy">What stays on your computer</h2>
+<div class="grid">
+  <a class="card" href="recordings.html"><h3>Recording is local</h3><p>Sessions save what the target prints for seven days or 1 GiB, on your computer only. Mark a session private to save nothing.</p><span class="go">Recordings →</span></a>
+  <a class="card" href="agents.html#approve"><h3>Sharing asks first</h3><p>An agent's request to read a recording or touch a UART waits for your answer. A question to a model is shown to you before it is sent.</p><span class="go">Approvals →</span></a>
+  <a class="card" href="agents.html#limits"><h3>Know the limits</h3><p>Approvals cover tznprobe's own tools. An agent with a shell needs its own sandbox, and filters can miss a secret.</p><span class="go">Read the limits →</span></a>
 </div>
 
 <h2 class="section">Set it up</h2>
@@ -67,9 +87,9 @@
 
 <h2 class="section">Go further</h2>
 <div class="grid">
+  <a class="card" href="targets.html"><h3>Targets and boot analysis</h3><p>Describe your board's boot markers once, then find, time and compare boots.</p><span class="go">Analyze →</span></a>
   <a class="card" href="wireless.html"><h3>Wi-Fi</h3><p>Pair once over USB, share a read-only key and recover a lost connection.</p><span class="go">Go wireless →</span></a>
-  <a class="card" href="diagnostics.html"><h3>Console and diagnostics</h3><p>Counters, a self-test and a jumper test tell a probe fault from a wiring fault.</p><span class="go">Verify →</span></a>
-  <a class="card" href="troubleshooting.html"><h3>Troubleshooting</h3><p>Start from the symptom and find the fix.</p><span class="go">Fix →</span></a>
+  <a class="card" href="troubleshooting.html"><h3>Diagnostics and troubleshooting</h3><p>Counters, a self-test and a symptom list tell a probe fault from a wiring fault.</p><span class="go">Fix →</span></a>
 </div>
         </div>
       </article>

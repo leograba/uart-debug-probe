@@ -19,12 +19,22 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
           <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html" aria-current="page">Wiring</a></li>
+          <li class="group">Serial</li>
           <li><a href="usage.html">Terminal</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
@@ -52,6 +62,7 @@
     <tr><td>UART1</td><td>GP8, pin 11</td><td>GP9, pin 12</td><td>Pin 13</td></tr>
   </tbody>
 </table></div>
+<p>With firmware 2.2, four more pins can press a reset or power button through a fixture: GP2 and GP3 (pins 4 and 5) for UART0, GP10 and GP11 (pins 14 and 15) for UART1. Leave them unconnected unless you have built the <a href="workflows.html#pulse">isolated fixture</a> they need.</p>
 
 <h2 id="crossover">Cross transmit and receive</h2>
 <p>A UART line has one talker and one listener. The probe's transmit pin goes to the target's receive pin, and the target's transmit pin comes back to the probe's receive pin. Ground connects straight across.</p>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330"><style>
+:root{--bg:#fff;--panel:#f2f2f2;--line:#ccc;--ink:#191919;--muted:#666;
+--pcb:#1a7749;--pcb2:#085c36;--pad:#daa500;--hole:#533d00;--chip:#262626;
+--metal:#b3b3b3;--metal2:#808080;--tgt:#01396a;--tgt2:#001f3f;
+--tx:#a85800;--rx:#007b6e;--gnd:#4d4d4d;--usb:#333;--accent:#0173cb;
+--ok:#1a7749;--bad:#cc3234;--jump:#754ad4;--led:#2c925e;--glow:#c7f1d5;--term:#191919;--termink:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#262626;
+--line:#4d4d4d;--ink:#f2f2f2;--muted:#b3b3b3;--pcb:#1a7749;--pcb2:#085c36;
+--chip:#0d0d0d;--metal:#999;--metal2:#666;--tgt:#015599;--tgt2:#01396a;
+--tx:#ff9e4f;--rx:#58c6b6;--gnd:#b3b3b3;--usb:#999;--accent:#4dacff;
+--ok:#50cc89;--bad:#fa6c65;--jump:#9e7dfd;--led:#50cc89;--term:#0d0d0d}}
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f2f2f2;stroke:#808080}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}.s-led{stroke:var(--led)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-led{fill:var(--led)}.glow{fill:var(--glow)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+</style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="330" rx="14" class="bg"/><rect x="30.0" y="112.0" width="150.0" height="96.0" rx="12" class="bg" stroke="var(--line)"/><text x="105.0" y="149.0" class="b" text-anchor="middle">Coding agent</text><text x="105.0" y="168.0" class="muted s" text-anchor="middle">Claude Code,</text><text x="105.0" y="184.0" class="muted s" text-anchor="middle">Codex, others</text><path d="M188 160H232" class="thin s-accent" marker-end="url(#a-accent)" marker-start="url(#a-accent)"/><text x="210.0" y="148.0" class="b xs" text-anchor="middle">MCP</text><rect x="240.0" y="30.0" width="290.0" height="270.0" rx="12" class="panel" /><text x="385.0" y="58.0" class="b mono" text-anchor="middle">tznprobe agent mcp</text><text x="262.0" y="90.0" class="muted xs b" text-anchor="start">Answered at once</text><text x="262.0" y="112.0" class="mono s" text-anchor="start">list_recordings</text><text x="262.0" y="132.0" class="mono s" text-anchor="start">list_targets</text><path d="M262 146H508" class="thin s-line" /><text x="262.0" y="170.0" class="muted xs b" text-anchor="start">Waits for your answer</text><text x="262.0" y="192.0" class="mono s" text-anchor="start">read_recording</text><text x="262.0" y="212.0" class="mono s" text-anchor="start">analyze_recording</text><text x="262.0" y="232.0" class="mono s" text-anchor="start">uart_exchange</text><text x="262.0" y="252.0" class="mono s" text-anchor="start">run_workflow</text><path d="M538 220H592" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="600.0" y="30.0" width="330.0" height="270.0" rx="12" class="bg" stroke="var(--line)"/><text x="765.0" y="58.0" class="b" text-anchor="middle">You decide</text><text x="765.0" y="78.0" class="muted s" text-anchor="middle">within 30 seconds, or it is refused</text><rect x="624.0" y="100.0" width="90.0" height="30.0" rx="6" class="f-accent" /><text x="669.0" y="119.5" class="onpill b s" text-anchor="middle">Allow once</text><text x="726.0" y="120.0" class="muted s" text-anchor="start">this one call</text><rect x="624.0" y="146.0" width="136.2" height="30.0" rx="6" class="bg" stroke="var(--line)"/><text x="692.1" y="165.5" class="s" text-anchor="middle">Allow for session</text><text x="772.2" y="166.0" class="muted s" text-anchor="start">same request, up to 1 hour</text><rect x="624.0" y="192.0" width="50.4" height="30.0" rx="6" class="bg" stroke="var(--line)"/><text x="649.2" y="211.5" class="s" text-anchor="middle">Deny</text><text x="686.4" y="212.0" class="muted s" text-anchor="start">the call fails</text><text x="765.0" y="258.0" class="muted s" text-anchor="middle">in Coding agents, or with</text><text x="765.0" y="276.0" class="mono s" text-anchor="middle">tznprobe agent decide</text></svg>

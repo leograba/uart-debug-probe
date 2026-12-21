@@ -19,12 +19,22 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
           <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
           <li><a href="usage.html">Terminal</a></li>
-          <li><a href="automation.html" aria-current="page">Lab automation</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html" aria-current="page">Lab automation</a></li>
+          <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
@@ -36,96 +46,15 @@
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 5</p>
+<p class="eyebrow">Automate</p>
 <h1>Lab automation</h1>
 <p class="lede">A tunnel turns one UART into a local RFC 2217 address. labgrid, pySerial, Miniterm, gensio and any other RFC 2217 client can open it, and the same address works whether the probe is on USB or Wi-Fi.</p>
 
 <figure><div class="frame"><img src="assets/img/tunnel.svg" width="960" height="300" alt="labgrid, pySerial, Miniterm or gensio open the local address rfc2217://127.0.0.1:7000. The tznprobe tunnel command keeps running, serves one client at a time and opens the UART for each client. It reaches the Pico W over a USB cable or an encrypted Wi-Fi link."></div><figcaption><b>One address, either link.</b> Your test only ever sees the local address. The tunnel takes care of the cable or the encrypted Wi-Fi session.</figcaption></figure>
 
-<h2 id="agents">Connect a coding agent</h2>
-<p>Install the CLI and your preferred agent. Open <strong>Coding agents</strong>
-in the desktop app or preview a registration below. Use <code>claude</code>,
-<code>codex</code>, <code>hermes</code>, <code>pi</code>, <code>command-code</code>
-or <code>cline</code>. Keep the CLI on your PATH or beside the desktop executable.</p>
-<pre data-copy><code>tznprobe agent setup codex
-tznprobe agent setup codex --apply</code></pre>
-<p>Restart the client and ask it to list recordings. The local MCP server uses
-standard input and output. Your agent selects the model. Use
-<code>tznprobe agent skill</code> to export the portable SKILL.md.
-To undo registration, add <code>--remove --apply</code> to the setup command.</p>
-<p>The agent can list recent recording IDs, timestamps and UART numbers.
-When it requests content or a live exchange, review the request within 30 seconds
-in <strong>Coding agents</strong>. You can also run <code>tznprobe agent permissions</code>
-and <code>tznprobe agent decide ID once</code> in an interactive terminal.
-Choose <code>deny</code> to refuse or <code>allow</code> to remember the same
-operation for this connection and recording or UART session for up to an hour.
-Writes must repeat the same bytes. Use <code>tznprobe agent permissions --audit</code>
-and <code>tznprobe agent revoke CLIENT</code> to review and revoke access.</p>
-<p>Start a programmable session before requesting a live exchange. Treat
-device output as untrusted. Filtering can miss secrets. Only share logs you
-are comfortable sending to your model provider. MCP permissions cover MCP
-calls. An agent with shell access can use the CLI and read local files directly.
-Configure your agent’s own sandbox and tool permissions accordingly.</p>
+<div class="note"><span class="ico">i</span><div><strong>Looking for agents, workflows or boot analysis?</strong>
+This page is about handing a UART to another program. To let a coding agent work with the probe, see <a href="agents.html">Coding agents</a>. For checks that tznprobe runs itself, see <a href="workflows.html">Workflows and scripts</a>.</div></div>
 
-<h2 id="analysis">Compare recorded boots</h2>
-<p>Run <code>tznprobe target example &gt; board.toml</code>. Edit the alias, UART,
-baud, role, wiring and literal markers. Choose one boot banner that occurs once
-per boot. Use distinct markers of 4 to 256 bytes. Descriptions are data.
-They do not execute commands, change line settings or grant control.</p>
-<pre data-copy><code>tznprobe target validate board.toml
-tznprobe target import board.toml
-tznprobe target analyze linux-board ID --json
-tznprobe target compare linux-board BEFORE AFTER
-tznprobe target watch linux-board ID --timeout 15</code></pre>
-<p>Replace IDs with values from <code>tznprobe history list</code>. Watch follows
-new recorded bytes. It cannot see private sessions. In <strong>Receive history</strong>,
-select a recording and open <strong>Boot analysis</strong>. Choose a target
-and analyze it. Use it as a reference, then select a second recording.
-Compare uses the latest boot in each report. Check for gaps and incomplete
-pages before interpreting missing stages.</p>
-<p>Use <code>tznprobe target correlate linux-board ID radio OTHER_ID</code>
-for events on two UARTs. Positive deltas mean the second event arrived later.
-These are host receive timestamps. Buffering and transport latency affect them.
-Proximity alone cannot prove causation. When <code>more</code> is true, pass
-<code>cursor</code> and <code>next_skip</code> to the next analyze call as
-<code>--after</code> and <code>--skip</code>. Boot numbering is local to a page.</p>
-<h2 id="workflow">Run a repeatable test</h2>
-<p>Install a <a href="#analysis">target description</a> first. Open <b>Target workflow</b> and choose <b>Example</b> or save the example below. Replace <code>linux-board</code> with your installed target. The example waits up to 30 seconds for one of its ready markers. Arrange for the target to print one during the test.</p>
-<pre data-copy><code>tznprobe workflow example &gt; check.toml
-tznprobe workflow run check.toml --preview
-tznprobe workflow run check.toml</code></pre>
-<p>The target selects the probe, UART and baud. Choose USB or Wi-Fi with <code>--via</code>. A workflow using serial data needs the writer slot. Close other writers first. Add <code>--private</code> to skip recording. Stop remaining steps with Ctrl+C or <b>Cancel remaining steps</b>. A command already sent may still take effect.</p>
-<p>Each <code>[[steps]]</code> block has an <code>action</code>. Choose <code>send</code> with literal <code>text</code> including line endings, <code>expect</code> with <code>text</code> and <code>seconds</code>, or <code>ready</code> with <code>seconds</code>. The limit is 32 steps and 300 seconds of waits. A detected fault marker stops the run. UART data can be delayed. Seeing a prompt alone cannot prove a reboot.</p>
-<p>For pytest, save this as <code>test_ready.py</code> next to the reviewed file and run <code>pytest test_ready.py</code> there. The <code>--yes</code> flag authorizes every step. Review changes before running it again. Use the <a href="#tunnel">labgrid tunnel</a> for interactive tests after the workflow releases the UART.</p>
-<pre data-copy><code>def test_target_ready():
-    import json
-    import subprocess
-
-    result = subprocess.run(
-        ["tznprobe", "workflow", "run", "check.toml", "--yes", "--json"],
-        capture_output=True, text=True, timeout=350,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert json.loads(result.stdout)["error"] is None</code></pre>
-<h3 id="pulse">Use an isolated fixture</h3>
-<p>Firmware 2.2 supports one optional <code>reset</code> or <code>power_button</code> step per run. For UART A the pins are GP2 and GP3. For B they are GP10 and GP11. Reset goes low for about 100 ms, the button for about 250 ms. Both return to input. Allow two seconds afterward. A button press may shut down your equipment.</p>
-<p><strong>Use a separately protected fixture.</strong> Never power a load from these lines. A fault could hold a line low. Disconnect targets for firmware updates. Verify your fixture’s voltage, isolation, pull-ups, startup state and independent timeout before setting <code>reset_connected</code> or <code>power_button_connected</code> to true. Electrical behavior with a target has not been tested.</p>
-<p>Review a single action with <code>tznprobe workflow pulse linux-board reset --preview</code>. Remove <code>--preview</code> for interactive confirmation. Wi-Fi needs a <a href="wireless.html#pair">new control key</a>. A pulse by itself leaves UART ownership unchanged. A reply of <code>started</code> confirms acceptance only. For <code>unknown</code>, inspect the equipment before any further action.</p>
-<p>Agents can propose inline TOML with <code>run_workflow</code>. Review the whole request, including pins. <b>Allow for session</b> lets that connection repeat the same plan for up to an hour, including physical pulses. Use <b>Allow once</b> for a single run.</p>
-
-<h2 id="programmable">Keep a UART open between commands</h2>
-<p>Start a programmable session from the desktop sidebar or CLI. It holds the writer
-until you stop it or the connection fails. Other programs running under your account
-can send bytes. Use a read-only terminal to watch. Use <code>--private</code> at
-startup for sensitive sessions.</p>
-<pre><code>tznprobe --probe bench session start
-tznprobe --probe bench session expect ready --timeout 15 --json
-tznprobe --probe bench session stop</code></pre>
-<p>Expect watches new bytes for a literal string. It stops after 64 KiB or the
-timeout. To write a request and wait for a fast response, pipe the request into
-<code>session expect ready --send</code>. For a write alone, pipe 1 to 4096 bytes
-into <code>session send</code>. Supply your own line endings. A timeout can mean
-the target already received your command. Check its state before trying again.</p>
 <h2 id="tunnel">Start a tunnel</h2>
 <p>Run the tunnel on the computer that runs your tests and leave it running.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
@@ -197,16 +126,20 @@ with serial.serial_for_url("rfc2217://127.0.0.1:7000", baudrate=115200, timeout=
 <h2 id="app">From the desktop app</h2>
 <p>Select the probe, the UART and the connection in the sidebar, open <b>Local RFC 2217</b>, set a port, or leave 0 for a free one, and press <b>Start</b>. The listener appears as a button showing its address: press it to copy the address, and press <b>Stop</b> to end it. Listeners end when the app closes.</p>
 
-<h2 id="ask">Ask about a recording</h2>
-<p>Open <b>Ask about a target</b> and select a model you already use. For a local example, start Ollama with a model you have installed. Substitute its name and a recording ID from <code>tznprobe history list</code> below.</p>
-<pre data-copy><code>tznprobe ask "Which boot stage failed?" --provider ollama --model MODEL --recording ID --preview</code></pre>
-<p>Omit <code>--preview</code> to review and confirm interactively. Check for secrets even after filtering. The excerpt contains up to 8 KiB from the last 64 blocks. Missing lines can change the answer. Check the original before acting. Use <code>--yes</code> only when you intend to send the current excerpt without inspection.</p>
-<p>For a local OpenAI-compatible server choose <code>local</code> and set its loopback port. For OpenAI, Anthropic, Gemini, OpenRouter or Bedrock set the credential named in the preview in the app environment. Bedrock also needs <code>--region</code>. Use a model that supports the selected chat endpoint. Online services may charge you and retain the request.</p>
-<p>For ACP choose a trusted executable with <code>--provider acp --executable PATH</code> and repeat <code>--arg</code> for each argument. It inherits your account access and environment, can contact its own provider and can use tools outside tznprobe. Keep secrets out of arguments. Review permission requests in <b>Coding agents</b>.</p>
-
 <h2 id="tested">What has been tested</h2>
 <p>On Linux, with a probe in <a href="diagnostics.html#selftest">self-test</a> so that it echoes, pySerial 3.5 and labgrid 26.1 exchanged binary data through the tunnel, and Miniterm and gensio echoed text, over both USB and Wi-Fi. The pytest example above also passed against a simulated probe. It has yet to be tested with an external target.</p>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Terminal</a><a class="next" href="serial-apps.html"><small>Next</small>Existing serial apps</a></nav>
+
+<h2 id="moved">Moved from this page</h2>
+<p>Sections that used to be here now have pages of their own.</p>
+<ul>
+  <li id="agents"><a href="agents.html">Connect a coding agent</a></li>
+  <li id="analysis"><a href="targets.html">Compare recorded boots</a></li>
+  <li id="workflow"><a href="workflows.html#workflow">Run a repeatable test</a></li>
+  <li id="pulse"><a href="workflows.html#pulse">Use an isolated fixture</a></li>
+  <li id="programmable"><a href="workflows.html#session">Keep a UART open between commands</a></li>
+  <li id="ask"><a href="ask.html">Ask about a recording</a></li>
+</ul>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="workflows.html"><small>Previous</small>Workflows and scripts</a><a class="next" href="wireless.html"><small>Next</small>Wi-Fi</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

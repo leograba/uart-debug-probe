@@ -154,6 +154,7 @@ def test_site(tmp_path, monkeypatch):
         assert archives
         assert all(archive in assets for archive in archives)
     assert not (site / "tools").exists()
+    assert (site / "llms.txt").read_text() == (root / "llms.txt").read_text()
     # main may add or drop archives before the next release: the published
     # guide follows the release's own manifest, a tag build does not.
     older = [a for a in assets if "macos-x86_64" not in a] + [f"tznprobe-{tag}-linux-riscv64.zip"]

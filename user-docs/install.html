@@ -19,12 +19,22 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
           <li><a href="install.html" aria-current="page">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
           <li><a href="usage.html">Terminal</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
@@ -101,6 +111,8 @@ From tznprobe 3.1, either app fetches the Pico W firmware, checks it and install
 0123456789abcdef  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi unconfigured  UART0 -  UART1 -
 <span class="p">$ </span>tznprobe import --probe 0123456789abcdef --alias bench
 Saved bench</code></pre></div>
+<div class="note"><span class="ico">i</span><div><strong>tznprobe records what your target prints</strong>
+From the first session on, received bytes are saved to a local <a href="recordings.html">recording</a> on this computer, for seven days or 1 GiB. Nothing is uploaded. Add <code>--private</code>, or tick <b>Private session</b> in the app, to save nothing.</div></div>
 <p>From now on <code>--probe bench</code> selects this board. With a single probe you can leave <code>--probe</code> out. A name has 1 to 48 letters, digits, hyphens or underscores. <code>ports</code> is reserved.</p>
 <div class="note warn"><span class="ico">!</span><div><strong>Planning to use Wi-Fi? Name the probe while pairing</strong>
 A saved profile is never changed afterwards, and pairing saves its own. If you want <code>bench</code> to work over both USB and Wi-Fi, skip <code>import</code> here and go to <a href="wireless.html#pair">Wi-Fi pairing</a>, which creates the name and the keys in one step.</div></div>
@@ -118,6 +130,12 @@ A saved profile is never changed afterwards, and pairing saves its own. If you w
     <tr><td><code>tznprobe terminal</code></td><td>Opens an <a href="usage.html">interactive terminal</a>.</td></tr>
     <tr><td><code>tznprobe tunnel</code></td><td>Serves a UART to <a href="automation.html">labgrid, pySerial and other RFC 2217 clients</a>.</td></tr>
     <tr><td><code>tznprobe attach</code>, <code>detach</code></td><td>Create and remove a <a href="serial-apps.html">virtual serial port</a>.</td></tr>
+    <tr><td><code>tznprobe history</code></td><td>Lists, reads, pins and deletes <a href="recordings.html">recordings</a>.</td></tr>
+    <tr><td><code>tznprobe session</code></td><td>Keeps a UART open for <a href="workflows.html#session">scripts</a>.</td></tr>
+    <tr><td><code>tznprobe target</code></td><td>Describes a board and <a href="targets.html">analyzes its boots</a>.</td></tr>
+    <tr><td><code>tznprobe workflow</code></td><td>Runs a <a href="workflows.html#workflow">repeatable check</a> or a fixture pulse.</td></tr>
+    <tr><td><code>tznprobe agent</code></td><td>Connects <a href="agents.html">coding agents</a> and answers their requests.</td></tr>
+    <tr><td><code>tznprobe ask</code></td><td><a href="ask.html">Asks a model</a> about a recording.</td></tr>
   </tbody>
 </table></div>
 <p>Every command accepts <code>--probe</code>, <code>--uart 0</code> or <code>1</code>, <code>--via auto</code>, <code>usb</code> or <code>wifi</code>, <code>--baud</code> and <code>--format</code>. Except for <code>terminal</code>, add <code>--json</code> for output a script can parse and <code>--verbose</code> to see which link was chosen. A failed command exits with status 1 and a usage error with status 2.</p>

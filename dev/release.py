@@ -361,6 +361,8 @@ def guide(tag, site, repo, strict=True, released=False):
                     raise ValueError(f"missing cover slot: {slot}")
                 body = body.replace(slot, content)
         (site / page.name).write_text(body)
+    # The plain index for agents. The site checks below compare it with the pages.
+    shutil.copy2(root / "llms.txt", site / "llms.txt")
     sys.path.insert(0, str(Path("tests").resolve()))
     import test_user_docs as docs
 

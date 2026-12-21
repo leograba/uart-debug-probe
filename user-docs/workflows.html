@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workflows and scripts · tznprobe</title>
+  <meta name="description" content="Scripted sessions, finite target workflows, and optional reset and power-button pulses.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Workflows and scripts · tznprobe">
+  <meta property="og:description" content="Scripted sessions, finite target workflows, and optional reset and power-button pulses.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html" aria-current="page">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 2.0.x through 2.2.x for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Automate</p>
+<h1>Workflows and scripts</h1>
+<p class="lede">Three ways to drive a target without typing: a session that stays open for your scripts, a short workflow file that sends, waits and reports, and, with a suitable fixture, a reset or power-button pulse. Each is bounded, and none retries on its own.</p>
+
+<div class="table"><table>
+  <thead><tr><th>You want to</th><th>Use</th></tr></thead>
+  <tbody>
+    <tr><td>Send a command and wait for a reply from a shell script, several times</td><td>A <a href="#session">scripted session</a></td></tr>
+    <tr><td>Run the same short check again and again, in CI or from an agent</td><td>A <a href="#workflow">workflow</a></td></tr>
+    <tr><td>Reset or power-cycle the target as part of that check</td><td>A workflow with a <a href="#pulse">fixture pulse</a></td></tr>
+    <tr><td>Hand the UART to labgrid, pySerial or another program</td><td>The <a href="automation.html">tunnel</a></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="session">Keep a UART open between commands</h2>
+<p>A scripted session opens the UART as its writer and keeps it open in the background, after the command returns and even after you close the desktop app. Other commands then send bytes through it and wait for text.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe --probe bench session start
+Local RX history enabled (7 days or 1 GiB). Use --private to skip recording.
+{
+  "started": true,
+  "schema": 1
+}
+<span class="p">$ </span>printf 'uname -a\r' | tznprobe --probe bench session expect "Linux" --send --timeout 5 --json
+{"data":[117,110,97,109,101,32,45,97,13,10,76,105,110,117,120],"matched":true,"schema":1}
+<span class="p">$ </span>tznprobe --probe bench session expect "login:" --timeout 15
+tznprobe: expect timed out
+<span class="p">$ </span>tznprobe --probe bench session stop
+{
+  "stopped": true,
+  "schema": 1
+}</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>session start</code></td><td>Opens the UART chosen with <code>--probe</code>, <code>--uart</code>, <code>--via</code>, <code>--baud</code> and <code>--format</code>. Add <code>--private</code> to skip <a href="recordings.html">recording</a>.</td></tr>
+    <tr><td><code>session send</code></td><td>Sends what it reads from standard input, 1 to 4096 bytes, once. Add your own line ending.</td></tr>
+    <tr><td><code>session expect TEXT</code></td><td>Waits for the exact text in output that arrives from now on. <code>--timeout</code> is 1 to 300 seconds, 10 by default. It prints the bytes received up to the match and exits with status 1 on a timeout.</td></tr>
+    <tr><td><code>session expect TEXT --send</code></td><td>Starts listening, then sends standard input, then waits. Use this for fast replies, which a separate <code>send</code> and <code>expect</code> could miss.</td></tr>
+    <tr><td><code>session stop</code></td><td>Closes the session and frees the UART.</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><b>Only new output counts.</b> <code>expect</code> does not look at what was printed before it started. To read earlier output, use the <a href="recordings.html#cli">recording</a>.</li>
+  <li><b>A timeout does not mean the send failed.</b> The target may have received your command and answered late, or not at all. Check its state before sending again. tznprobe never resends.</li>
+  <li><b>The session is shared within your account.</b> Any program running as you can send through it, including a <a href="agents.html">coding agent</a> with your approval. Separate commands can interleave, so keep one script in charge.</li>
+  <li><b>Watch it with a monitor.</b> Open a <a href="usage.html#monitor">read-only terminal</a> on the same UART to see what the scripts see.</li>
+  <li><b>It ends when the link drops.</b> Pulling the cable or losing Wi-Fi ends the session. Start it again. <code>tznprobe status</code> shows it as <code>session-v1</code> while it runs.</li>
+</ul>
+<p>In the desktop app, open <b>Programmable session</b> in the sidebar and press <b>Start session</b> or <b>Stop session</b>. It uses the probe, UART and settings selected above it.</p>
+
+<h2 id="workflow">Run a repeatable check</h2>
+<p>A workflow is a short file of steps for one <a href="targets.html">installed target</a>. tznprobe opens that target's UART, runs the steps in order, stops at the first failure and prints one report. A workflow cannot loop, branch, run a program on your computer or use what the target printed in a later step.</p>
+<figure><div class="frame"><img src="assets/img/workflow.svg" width="960" height="300" alt="A workflow as a row of steps. First you review a preview that names the probe, UART, link and every step. Then the run opens the UART, optionally pulses the reset line once, sends text, and waits for a marker within a time limit. Any fault marker from the target description stops the run. The run ends with one report: steps completed, bytes received, the recording ID and the failed step, if any."></div><figcaption><b>Review, run, report.</b> The fault markers of the target description are watched during every wait.</figcaption></figure>
+<ol class="steps">
+  <li><h3>Write the steps</h3>
+<pre data-copy><code>tznprobe workflow example &gt; check.toml</code></pre>
+    <p>The example waits up to 30 seconds for the target's ready marker. A fuller one:</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>check.toml</span></div>
+<pre><code>target = "linux-board"
+
+[[steps]]
+action = "send"
+text = "\r"
+
+[[steps]]
+action = "expect"
+text = "login:"
+seconds = 10
+
+[[steps]]
+action = "send"
+text = "root\r"
+
+[[steps]]
+action = "ready"
+seconds = 30</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Action</th><th>Keys</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>send</code></td><td><code>text</code>, 1 to 4096 bytes</td><td>Waits for the UART to go quiet for a moment, then sends the text exactly. Write line endings yourself, as <code>\r</code> or <code>\n</code>.</td></tr>
+    <tr><td><code>expect</code></td><td><code>text</code>, 1 to 1024 bytes, and <code>seconds</code></td><td>Waits for the exact text in new output.</td></tr>
+    <tr><td><code>ready</code></td><td><code>seconds</code></td><td>Waits for any of the target's <code>ready</code> markers.</td></tr>
+    <tr><td><code>reset</code>, <code>power_button</code></td><td>None</td><td>One <a href="#pulse">fixture pulse</a>. At most one per workflow.</td></tr>
+  </tbody>
+</table></div>
+    <p>A workflow has 1 to 32 steps, and its waits add up to 300 seconds at most.</p></li>
+  <li><h3>Preview it</h3>
+    <p>The preview resolves the target and shows what would happen. It opens nothing.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session, wrapped</span></div>
+<pre><code><span class="p">$ </span>tznprobe workflow run check.toml --preview
+{"gpio":null,"probe":"bench","uart":0,"via":"Usb","baud":115200,"record_rx":true,
+ "plan":{"target":"linux-board","steps":[{"action":"send","text":"\r"}, … ]},
+ "ready":["login:"],"faults":["Kernel panic","Oops:","watchdog"]}</code></pre></div>
+    <p>Check the probe, the UART and the link, and that <code>gpio</code> is <code>null</code> unless you mean to pulse a line.</p></li>
+  <li><h3>Run it</h3>
+<pre data-copy><code>tznprobe workflow run check.toml</code></pre>
+    <p>tznprobe shows the preview again and waits for you to type <code>run</code>. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to cancel the remaining steps. A command already sent may still take effect.</p></li>
+</ol>
+<p>The probe, UART and baud rate come from the target, at 8N1, so <code>--probe</code>, <code>--uart</code> and <code>--baud</code> are refused here. You can still choose the link with <code>--via usb</code> or <code>--via wifi</code> and skip recording with <code>--private</code>. A workflow needs the writer: close any terminal, tunnel, virtual port or scripted session on that UART first, and release it in labgrid.</p>
+
+<h3 id="report">Read the report</h3>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
+<pre><code>{"completed":4,"elapsed_ms":8412,"received":1893,"recording":"0f3a9c5e7d1b42c8a6e0d4f2b8c7a915","error":null,"failed_step":null,"pulse":null}
+
+{"completed":1,"elapsed_ms":10193,"received":7,"recording":"7e2b4d6f8a0c41e3b5d7f9a1c3e5b7d9","error":"marker timeout","failed_step":2,"pulse":null}
+tznprobe: workflow stopped after 1 steps</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>completed</code></td><td>Steps that finished.</td></tr>
+    <tr><td><code>failed_step</code></td><td>The number of the step that failed, counting from 1, or <code>null</code>.</td></tr>
+    <tr><td><code>error</code></td><td><code>null</code> on success. Otherwise why it stopped: <code>marker timeout</code>, <code>target fault marker</code>, <code>cancelled</code>, <code>UART did not become quiet</code>, <code>send unconfirmed</code>, <code>pulse rejected, check cooldown and diagnostics</code>, or a connection error.</td></tr>
+    <tr><td><code>recording</code></td><td>The <a href="recordings.html">recording</a> of this run, to read or <a href="targets.html#analyze">analyze</a>. <code>null</code> for a private run.</td></tr>
+    <tr><td><code>received</code>, <code>elapsed_ms</code></td><td>Bytes received and total time.</td></tr>
+    <tr><td><code>pulse</code></td><td><code>null</code> without a pulse step. Otherwise <code>not_sent</code>, <code>started</code>, <code>rejected</code> or <code>unknown</code>. See <a href="#pulse-result">pulse results</a>.</td></tr>
+  </tbody>
+</table></div>
+<p>The exit status is 0 when every step finished and 1 otherwise. The report is always the first line of standard output.</p>
+<ul>
+  <li><b>A passing <code>expect</code> proves only that the text arrived.</b> A prompt seen once does not mean the target is healthy. Output can also arrive late: text printed by an earlier command can satisfy a later wait.</li>
+  <li><b>Faults are watched only while the workflow waits.</b> A fault printed after the last step is not in the report. It is in the recording.</li>
+  <li><b>A private run leaves no evidence.</b> With <code>--private</code> there is no recording to look at after a failure.</li>
+</ul>
+
+<h3 id="ci">From pytest or CI</h3>
+<p><code>--yes</code> runs without the typed confirmation, and <code>--json</code> keeps the output to the report line. Together they authorize every step in the file, so review the file when it changes.</p>
+<pre data-copy><code>def test_target_ready():
+    import json
+    import subprocess
+
+    result = subprocess.run(
+        ["tznprobe", "workflow", "run", "check.toml", "--yes", "--json"],
+        capture_output=True, text=True, timeout=350,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert json.loads(result.stdout)["error"] is None</code></pre>
+<p>Save it as <code>test_ready.py</code> next to <code>check.toml</code> and run <code>pytest test_ready.py</code>.</p>
+
+<h3 id="workflow-app">In the desktop app</h3>
+<ol>
+  <li>Choose the link and <b>Private session</b> in the sidebar, then press <b>Target workflow</b>.</li>
+  <li>Press <b>Example</b>, or <b>Open TOML</b> to load a file, and edit the steps in the box.</li>
+  <li>Press <b>Review actions</b> and read the preview.</li>
+  <li>Press <b>Run once</b>, or <b>Edit</b> to go back. <b>Cancel remaining steps</b> stops a run. Closing the window also cancels it.</li>
+  <li>The result line shows the steps completed, the time, the bytes received, <i>Passed</i> or the error, and the recording ID.</li>
+</ol>
+
+<h3 id="workflow-agent">From a coding agent</h3>
+<p>A connected <a href="agents.html">coding agent</a> can propose a workflow as text with the <code>run_workflow</code> tool. The request shows the same preview. Read all of it, including <code>gpio</code>. <b>Allow for session</b> lets that agent connection run the identical workflow again for up to one hour, pulses included, so prefer <b>Allow once</b> for anything that touches hardware.</p>
+
+<h2 id="pulse">Reset and power-button pulses</h2>
+<p>With firmware 2.2, the probe can pull one of four spare pins low for a moment, to press a reset or power button through a fixture you build. This is optional. Nothing happens on these pins unless a target description says a fixture is connected and you run a pulse.</p>
+
+<div class="note danger"><span class="ico">!</span><div><strong>Use an isolated, protected fixture. This has not been tested on real hardware</strong>
+Never wire these pins straight to a board, and never power anything from them. Put them behind a fixture that isolates the target, limits the current, has its own pull-ups, starts up in a safe state and releases the line by itself after a fixed time, even if the probe hangs. A fault in the probe could hold a line low. A power-button press can shut equipment down. Disconnect the fixture before you update the probe's firmware. The project has checked that the probe accepts pulse requests, not the voltage, timing or effect on a target.</div></div>
+
+<figure><div class="frame"><img src="assets/img/fixture-pins.svg" width="960" height="320" alt="The Pico W with four fixture pins highlighted. For UART0: reset on GP2, pin 4, and power button on GP3, pin 5. For UART1: reset on GP10, pin 14, and power button on GP11, pin 15. Each line goes through an isolated fixture to the target's reset or power button input. The probe pulls a line low for about 100 milliseconds for reset or 250 milliseconds for the button, then releases it."></div><figcaption><b>Four optional lines.</b> At rest each pin is an input with no pull. During a pulse it is driven low, and it is never driven high.</figcaption></figure>
+
+<div class="table"><table>
+  <thead><tr><th>Target on</th><th>Reset</th><th>Power button</th></tr></thead>
+  <tbody>
+    <tr><td>UART0</td><td>GP2, pin 4</td><td>GP3, pin 5</td></tr>
+    <tr><td>UART1</td><td>GP10, pin 14</td><td>GP11, pin 15</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><b>Timing.</b> Reset is held low for about 100 ms and the power button for about 250 ms. After a pulse, the probe refuses another on any line for two seconds.</li>
+  <li><b>Not a power switch.</b> The probe cannot cut or supply target power.</li>
+  <li><b>Independent of the UART.</b> A pulse alone opens no UART and disturbs no session, although the target it resets will of course stop talking.</li>
+</ul>
+
+<h3 id="pulse-enable">Enable and send a pulse</h3>
+<ol class="steps">
+  <li><h3>Declare the fixture</h3>
+    <p>Once your fixture is wired and checked, set <code>reset_connected = true</code> or <code>power_button_connected = true</code> in the <a href="targets.html#describe">target description</a>, then remove and import the target again. Without it, pulses are refused with <i>confirm the connected fixture in the installed target description</i>.</p></li>
+  <li><h3>Preview</h3>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe workflow pulse linux-board reset --preview
+{"gpio":2,"probe":"bench","uart":0,"via":"Usb","baud":115200,"record_rx":false,"plan":{"target":"linux-board","steps":[{"action":"reset"}]},"ready":["login:"],"faults":["Kernel panic","Oops:","watchdog"]}</code></pre></div>
+    <p><code>gpio</code> is the pin that will be pulled low.</p></li>
+  <li><h3>Send it</h3>
+<pre data-copy><code>tznprobe workflow pulse linux-board reset</code></pre>
+    <p>Type <code>run</code> to confirm. The other button is <code>power-button</code>. In a workflow file, the same actions are the steps <code>reset</code> and <code>power_button</code>.</p></li>
+</ol>
+<p>Over USB a pulse needs the probe in normal operation, with <a href="diagnostics.html">diagnostics</a> off. Over Wi-Fi it needs the <a href="wireless.html#control">control key</a>, which only a pairing made with tznprobe 3.6 and firmware 2.2 creates.</p>
+
+<h3 id="pulse-result">Pulse results</h3>
+<div class="table"><table>
+  <thead><tr><th><code>pulse</code></th><th>Meaning</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td><code>started</code></td><td>The probe accepted the request and began the pulse. It does not know whether the target reacted.</td><td>Confirm with a following <code>ready</code> step or by looking.</td></tr>
+    <tr><td><code>rejected</code></td><td>The probe refused: another pulse or its two-second pause was in progress, or a diagnostic or firmware operation was running.</td><td>Wait, check <code>status</code> on the <a href="console.html">console</a>, then decide.</td></tr>
+    <tr><td><code>unknown</code></td><td>The request was sent and no answer came back. The pulse may or may not have happened.</td><td>Look at the equipment before doing anything else. Never repeat it blindly.</td></tr>
+    <tr><td><code>not_sent</code></td><td>The workflow stopped before reaching the pulse step.</td><td>Fix the earlier step.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="tested">What has been tested</h2>
+<p>For this guide, on Linux with tznprobe 3.6.0 and firmware 2.2.0, scripted sessions and workflows with <code>send</code>, <code>expect</code> and <code>ready</code> ran over USB on a probe in <a href="diagnostics.html#selftest">self-test</a>, including a failing run, and pulses were previewed but not sent. The project's own testing sent pulse requests over USB and Wi-Fi with nothing connected and saw them accepted. No fixture and no external target have been tested, so voltage, pulse width and the effect on a board remain unverified. The pytest example passed against a simulated probe.</p>
+
+        <nav class="pager" aria-label="Pages"><a class="prev" href="targets.html"><small>Previous</small>Targets and boot analysis</a><a class="next" href="automation.html"><small>Next</small>Lab automation</a></nav>
+        <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

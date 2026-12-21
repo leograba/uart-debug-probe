@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Targets and boot analysis · tznprobe</title>
+  <meta name="description" content="Describe a target&#x27;s boot markers and let tznprobe find boots, stages, faults and timing in recordings.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Targets and boot analysis · tznprobe">
+  <meta property="og:description" content="Describe a target&#x27;s boot markers and let tznprobe find boots, stages, faults and timing in recordings.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html" aria-current="page">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 2.0.x through 2.2.x for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Automate</p>
+<h1>Targets and boot analysis</h1>
+<p class="lede">Tell tznprobe which lines mark a boot, a stage, a ready system and a fault on your board. It then finds every boot in a recording, times it, and compares one boot with another, without you or an agent reading the whole log.</p>
+
+<h2 id="describe">Describe your target</h2>
+<p>A target description is a small text file. It names a probe and a UART, and lists the pieces of text to look for. It is only data: it cannot run a command, change the line settings or grant any permission.</p>
+<ol class="steps">
+  <li><h3>Start from the example</h3>
+<pre data-copy><code>tznprobe target example &gt; board.toml</code></pre>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>board.toml</span></div>
+<pre><code>schema = 1
+name = "linux-board"
+probe = "bench"
+uart = 0
+baud = 115200
+role = "system console"
+wiring = "UART A"
+<span class="c"># Informational only. Set these if your board has the corresponding fixture.</span>
+reset_connected = false
+power_button_connected = false
+boot = ["U-Boot 20"]
+stages = ["Starting kernel", "Linux version"]
+ready = ["login:"]
+faults = ["Kernel panic", "Oops:", "watchdog"]</code></pre></div></li>
+  <li><h3>Edit it for your board</h3>
+<div class="table"><table>
+  <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>name</code></td><td>How you refer to this target in commands.</td></tr>
+    <tr><td><code>probe</code>, <code>uart</code></td><td>The saved probe name and the UART (0 or 1) the target is wired to. Analysis only accepts recordings made there.</td></tr>
+    <tr><td><code>baud</code></td><td>The speed <a href="workflows.html#workflow">workflows</a> open the UART at. Analysis ignores it.</td></tr>
+    <tr><td><code>role</code>, <code>wiring</code></td><td>Notes for people and agents, such as "system console".</td></tr>
+    <tr><td><code>boot</code></td><td>Text printed once at the start of every boot. Required.</td></tr>
+    <tr><td><code>stages</code></td><td>Milestones on the way, in any order.</td></tr>
+    <tr><td><code>ready</code></td><td>Text that means the boot finished. Required.</td></tr>
+    <tr><td><code>faults</code></td><td>Text that means something went wrong.</td></tr>
+    <tr><td><code>reset_connected</code>, <code>power_button_connected</code></td><td>Set to <code>true</code> only if a <a href="workflows.html#pulse">fixture</a> is wired. They allow pulses in workflows.</td></tr>
+  </tbody>
+</table></div>
+    <p>Markers are matched exactly, byte for byte, including case. Use up to 32 different markers of 4 to 256 bytes each. Pick a boot marker that appears exactly once per boot, and leave out anything that changes, such as a build date.</p></li>
+  <li><h3>Check and install it</h3>
+<pre data-copy><code>tznprobe target validate board.toml
+tznprobe target import board.toml</code></pre>
+    <p>Both print the description as JSON when it is valid. <code>import</code> stores a copy in your tznprobe profile. Later edits to <code>board.toml</code> change nothing until you remove the target and import it again.</p></li>
+</ol>
+<div class="table"><table>
+  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>tznprobe target list</code></td><td>Installed target names.</td></tr>
+    <tr><td><code>tznprobe target show NAME</code></td><td>One installed description.</td></tr>
+    <tr><td><code>tznprobe target remove NAME</code></td><td>Forgets a description. Recordings are kept.</td></tr>
+  </tbody>
+</table></div>
+<div class="note"><span class="ico">i</span><div><strong>Marker text is shared with agents you approve</strong>
+When a <a href="agents.html">coding agent</a> analyzes a recording, it receives the names and marker text of your targets with the results. Do not put a secret, a customer name or anything else sensitive in a description.</div></div>
+
+<h2 id="analyze">Find the boots in a recording</h2>
+<p>Take a recording ID from <code>tznprobe history list</code>.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session, shortened</span></div>
+<pre><code><span class="p">$ </span>tznprobe target analyze linux-board 0f3a9c5e7d1b42c8a6e0d4f2b8c7a915
+{
+  "recording": "0f3a9c5e7d1b42c8a6e0d4f2b8c7a915",
+  "target": "linux-board",
+  "uart": 0,
+  "incomplete": false,
+  "clock_changed": false,
+  "cursor": 6,
+  "next_skip": 0,
+  "more": false,
+  "events": [
+    { "kind": "boot",  "marker": "U-Boot 20",       "first": 1, "last": 1, "at_us": 1797850000088102, "boot": 1 },
+    { "kind": "stage", "marker": "Starting kernel", "first": 3, "last": 3, "at_us": 1797850000116618, "boot": 1 },
+    { "kind": "stage", "marker": "Linux version",   "first": 4, "last": 5, "at_us": 1797850000119066, "boot": 1 },
+    { "kind": "ready", "marker": "login:",          "first": 6, "last": 6, "at_us": 1797850000141445, "boot": 1 }
+  ],
+  "boots": [
+    { "first": 1, "ready_us": 1797850000141445, "elapsed_ms": 53, "faults": 0,
+      "stages": ["Starting kernel", "Linux version"], "interrupted": false }
+  ]
+}</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>events</code></td><td>Each marker found: its kind, the blocks it spans (<code>first</code> to <code>last</code>, as in <a href="recordings.html#cli"><code>history logs</code></a>), when its last byte arrived, and which boot of this page it belongs to. <code>boot</code> 0 means no boot marker was seen before it.</td></tr>
+    <tr><td><code>boots</code></td><td>One entry per boot: the block it started at, the time from the boot marker to ready in <code>elapsed_ms</code>, the fault count and the stages seen. <code>interrupted</code> is true when a gap in the recording cut the boot short before it was ready.</td></tr>
+    <tr><td><code>incomplete</code></td><td>The recording has gaps, or this page did not start at its beginning. Do not treat a missing stage as real.</td></tr>
+    <tr><td><code>clock_changed</code></td><td>The computer's clock moved backwards during the recording, so its timings are unreliable.</td></tr>
+    <tr><td><code>more</code>, <code>cursor</code>, <code>next_skip</code></td><td>Paging. See below.</td></tr>
+  </tbody>
+</table></div>
+<p>A page holds up to 256 events and also ends after 32,768 blocks or about 8 MiB. When <code>more</code> is true, ask for the next page with both values from the reply. Boot numbers restart on each page.</p>
+<pre data-copy><code>tznprobe target analyze linux-board ID --after CURSOR --skip NEXT_SKIP</code></pre>
+
+<h2 id="compare">Compare two boots</h2>
+<p>Give a known-good recording first and the one you are investigating second. Both must come from the same target. The latest boot in each is compared.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session, shortened</span></div>
+<pre><code><span class="p">$ </span>tznprobe target compare linux-board 7e2b4d6f8a0c41e3b5d7f9a1c3e5b7d9 0f3a9c5e7d1b42c8a6e0d4f2b8c7a915
+{
+  "comparison": {
+    "ready_delta_ms": 60,
+    "new_faults": ["Oops:"],
+    "missing_stages": ["Starting kernel"],
+    "incomplete": false
+  },
+  "before": { … },
+  "after": { … }
+}</code></pre></div>
+<p>Here the second boot took 60 ms longer to become ready, printed a fault the first one did not, and never reached one stage. <code>before</code> and <code>after</code> hold the full analysis of each recording.</p>
+
+<h2 id="watch">Wait for the next event</h2>
+<p><code>watch</code> follows a recording that is still being made and returns as soon as a new marker arrives, or when the time runs out. Use it to wait for a boot to finish after you reset a board.</p>
+<pre data-copy><code>tznprobe target watch linux-board ID --timeout 15</code></pre>
+<p>The reply has <code>"matched": true</code> and the new events, or <code>"matched": false</code>. Both exit with status 0, so test the field. The timeout is 1 to 300 seconds, 30 by default. <code>watch</code> reads the recording, so it sees nothing from a <a href="recordings.html">private session</a>.</p>
+
+<h2 id="correlate">Line up two UARTs</h2>
+<p>If a board has two consoles, or two boards talk to each other, record both UARTs at the same time and describe each as its own target. <code>correlate</code> lists events from the two recordings that happened close together.</p>
+<pre data-copy><code>tznprobe target correlate linux-board ID radio OTHER_ID --window-ms 250</code></pre>
+<p>Each pair in <code>nearby</code> has a <code>delta_us</code>: positive when the event of the second recording arrived later. The window is 1 to 60,000 ms, 250 by default.</p>
+
+<div class="note warn"><span class="ico">!</span><div><strong>Timings are arrival times at your computer</strong>
+They include buffering in the target, the probe, USB or Wi-Fi and the operating system, typically a few milliseconds and more over Wi-Fi. They are not measurements of electrical signals. Two events that arrive close together are not proof that one caused the other.</div></div>
+
+<h2 id="app">In the desktop app</h2>
+<ol>
+  <li>Open <b>Receive history</b>, select a recording and open <b>Boot analysis</b>.</li>
+  <li>Press <b>Import TOML</b> to install a description, or pick an installed target from the list. <b>Refresh targets</b> rereads the list after you import one on the command line.</li>
+  <li>Press <b>Analyze</b>. A summary line gives the number of boots and events, and each event is listed with its blocks. <b>Watch</b> waits up to 15 seconds for a new event instead.</li>
+  <li>To compare, press <b>Use as reference</b>, select a second recording and analyze it. The app shows the change in time to ready, new faults and missing stages. If the second recording belongs to a different target, it counts event pairs within 250 ms instead.</li>
+</ol>
+
+<h2 id="tested">What has been tested</h2>
+<p>For this guide, on Linux with tznprobe 3.6.0, every command on this page ran on recordings of a made-up boot log sent through a probe in <a href="diagnostics.html#selftest">self-test</a>. The project's automated tests cover markers split across blocks, pages with hundreds of events, clock changes, a simulated 60 ms slower boot and a 10 ms offset between two UARTs. A real board's boot log has yet to be analyzed.</p>
+
+        <nav class="pager" aria-label="Pages"><a class="prev" href="ask.html"><small>Previous</small>Ask about a recording</a><a class="next" href="workflows.html"><small>Next</small>Workflows and scripts</a></nav>
+        <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

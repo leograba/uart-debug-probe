@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300"><style>
+:root{--bg:#fff;--panel:#f2f2f2;--line:#ccc;--ink:#191919;--muted:#666;
+--pcb:#1a7749;--pcb2:#085c36;--pad:#daa500;--hole:#533d00;--chip:#262626;
+--metal:#b3b3b3;--metal2:#808080;--tgt:#01396a;--tgt2:#001f3f;
+--tx:#a85800;--rx:#007b6e;--gnd:#4d4d4d;--usb:#333;--accent:#0173cb;
+--ok:#1a7749;--bad:#cc3234;--jump:#754ad4;--led:#2c925e;--glow:#c7f1d5;--term:#191919;--termink:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#262626;
+--line:#4d4d4d;--ink:#f2f2f2;--muted:#b3b3b3;--pcb:#1a7749;--pcb2:#085c36;
+--chip:#0d0d0d;--metal:#999;--metal2:#666;--tgt:#015599;--tgt2:#01396a;
+--tx:#ff9e4f;--rx:#58c6b6;--gnd:#b3b3b3;--usb:#999;--accent:#4dacff;
+--ok:#50cc89;--bad:#fa6c65;--jump:#9e7dfd;--led:#50cc89;--term:#0d0d0d}}
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f2f2f2;stroke:#808080}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}.s-led{stroke:var(--led)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-led{fill:var(--led)}.glow{fill:var(--glow)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+</style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="300" rx="14" class="bg"/><rect x="36.0" y="110.0" width="152.0" height="84.0" rx="12" class="bg" stroke="var(--line)"/><text x="112.0" y="141.0" class="b" text-anchor="middle">Preview</text><text x="112.0" y="160.0" class="muted s" text-anchor="middle">you review</text><text x="112.0" y="176.0" class="muted s" text-anchor="middle">every step</text><path d="M194 152H212" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="218.0" y="110.0" width="152.0" height="84.0" rx="12" class="bg" stroke="var(--line)"/><text x="294.0" y="141.0" class="b mono" text-anchor="middle">reset</text><text x="294.0" y="160.0" class="muted s" text-anchor="middle">optional pulse,</text><text x="294.0" y="176.0" class="muted s" text-anchor="middle">one per run</text><rect x="218.0" y="110.0" width="152.0" height="84.0" rx="12" class="bg" stroke="var(--muted)" stroke-dasharray="5 6" fill-opacity="0"/><path d="M376 152H394" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="400.0" y="110.0" width="152.0" height="84.0" rx="12" class="bg" stroke="var(--line)"/><text x="476.0" y="149.0" class="b mono" text-anchor="middle">send</text><text x="476.0" y="168.0" class="muted s" text-anchor="middle">exact text</text><path d="M558 152H576" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="582.0" y="110.0" width="152.0" height="84.0" rx="12" class="bg" stroke="var(--line)"/><text x="658.0" y="141.0" class="b mono" text-anchor="middle">expect · ready</text><text x="658.0" y="160.0" class="muted s" text-anchor="middle">a marker within</text><text x="658.0" y="176.0" class="muted s" text-anchor="middle">N seconds</text><path d="M740 152H758" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="764.0" y="110.0" width="152.0" height="84.0" rx="12" class="bg" stroke="var(--line)"/><text x="840.0" y="141.0" class="b" text-anchor="middle">Report</text><text x="840.0" y="160.0" class="muted s" text-anchor="middle">steps, bytes,</text><text x="840.0" y="176.0" class="muted s" text-anchor="middle">recording, error</text><path d="M218 96V80H734V96" class="thin s-muted" /><text x="476.0" y="68.0" class="muted s" text-anchor="middle">UART open and recorded for the run</text><path d="M218 208V224H734V208" class="thin s-bad" /><text x="476.0" y="246.0" class="s" text-anchor="middle">A fault marker, a timeout or Ctrl+C stops the run here</text><text x="476.0" y="266.0" class="muted s" text-anchor="middle">Nothing is retried</text><text x="36.0" y="44.0" class="mono s" text-anchor="start">tznprobe workflow run check.toml</text></svg>

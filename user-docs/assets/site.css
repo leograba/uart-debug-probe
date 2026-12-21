@@ -231,6 +231,10 @@ img { max-width: 100%; height: auto; display: block; }
   border-radius: var(--radius-control); color: var(--nav-text); text-decoration: none;
   font: 500 1rem/1.5rem var(--font-sans); /* label-md */
 }
+.side li.group {
+  margin: var(--space-component-md) 0 var(--space-component-2xs); padding: 0 var(--space-component-sm);
+  font: 600 .8125rem/1.25rem var(--font-sans); color: var(--nav-text-section);
+}
 .side li a:hover { background: var(--nav-item-hover); }
 .side li a:active { background: var(--nav-item-pressed); }
 .side li a[aria-current="page"] { background: var(--nav-item-selected); color: var(--nav-text-selected); }
@@ -253,6 +257,7 @@ main { padding: var(--space-layout-md) clamp(1rem, 5vw, var(--space-page-padding
   .brand { padding: 0; }
   .side nav { margin-top: var(--space-component-sm); }
   .side ol { display: flex; gap: var(--space-component-xs); overflow-x: auto; padding: 2px 2px var(--space-component-xs); }
+  .side li.group { display: none; }
   .side li a {
     white-space: nowrap; min-height: var(--size-control-sm); margin: 0; padding: 0 var(--space-component-sm);
     border: var(--border-width-1) solid var(--color-border-default); border-radius: var(--radius-pill);

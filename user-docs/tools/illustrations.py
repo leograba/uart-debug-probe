@@ -716,30 +716,6 @@ def links(parts, x0, bx, by, s, usb_y, wifi_y):
         parts.append(pill(px - 14, py + PITCH * s, f"UART{n}", "ink", "end")[0])
 
 
-def paths():
-    parts = [text(480, 386, "Every path works over USB or Wi-Fi", "muted", "middle")]
-    rows = (
-        ("Terminal", "CLI or desktop app", "terminal"),
-        ("Lab automation", "labgrid · pySerial · gensio", "tunnel"),
-        ("Existing serial apps", "picocom · tio · Minicom", "attach"),
-    )
-    parts.append(rect(330, 36, 200, 318, "panel", 12))
-    parts.append(text(430, 66, "tznprobe", "b l", "middle"))
-    parts.append(text(430, 86, "on your computer", "muted s", "middle"))
-    for i, (title, detail, command) in enumerate(rows):
-        y = 104 + i * 84
-        parts.append(rect(30, y, 240, 66, "bg", 12, 'stroke="var(--line)"'))
-        parts.append(text(48, y + 29, title, "b"))
-        parts.append(text(48, y + 49, detail, "muted s"))
-        parts.append(path(f"M278 {y + 33}H352", "thin s-accent", 'marker-end="url(#a-accent)"'))
-        parts.append(pill(430, y + 33, command, "accent", "middle")[0])
-    links(parts, 538, 716, 60, 0.8, 150, 262)
-    parts.append(text(832, 150, "Pico W", "b"))
-    parts.append(text(832, 170, "two 3.3 V", "muted s"))
-    parts.append(text(832, 186, "UARTs", "muted s"))
-    return 960, 400, parts
-
-
 def local_port(kind):
     tunnel = kind == "tunnel"
     parts = [rect(30, 70, 250, 150, "panel", 12)]
@@ -852,7 +828,7 @@ def firmware():
 
 def app():
     line = 'stroke="var(--line)"'
-    parts = window(514)
+    parts = window(680)
     parts += view_switch(False)
     side = len(parts)
     parts.append(text(40, 100, "Probes", "muted xs b"))
@@ -865,25 +841,33 @@ def app():
         rect(40, 164, 230, 26, "bg", 6, line) + text(52, 182, "UART0    usb terminal", "s")
     )
     parts.append(text(52, 208, "UART1    –", "s"))
-    parts.append(text(40, 240, "Connection", "muted xs b"))
+    parts.append(path("M40 222H270", "thin s-line"))
+    parts.append(text(40, 244, "Connection", "muted xs b"))
+    tools = ("Target workflow", "Ask about a target", "Coding agents", "Receive history")
+    for i, name in enumerate(tools):
+        parts.append(button(40, 254 + i * 30, name, h=24)[1])
+    parts.append(
+        rect(40, 380, 14, 14, "bg", 3, line) + text(62, 392, "Private session (no RX history)", "s")
+    )
     for i, name in enumerate(("Auto", "USB", "Wi-Fi")):
         x = 40 + i * 62
         parts.append(
-            rect(x, 250, 56, 26, "f-accent" if i == 0 else "bg", 6, "" if i == 0 else line)
+            rect(x, 408, 56, 26, "f-accent" if i == 0 else "bg", 6, "" if i == 0 else line)
         )
-        parts.append(text(x + 28, 268, name, "onpill b s" if i == 0 else "s", "middle"))
+        parts.append(text(x + 28, 426, name, "onpill b s" if i == 0 else "s", "middle"))
     for x, w, value in ((40, 84, "115200"), (130, 50, "8N1"), (186, 60, "CR ▾")):
-        parts.append(rect(x, 286, w, 26, "bg", 6, line) + text(x + 10, 304, value, "mono s"))
-    parts.append(rect(40, 324, 14, 14, "bg", 3, line) + text(62, 336, "Read-only monitor", "s"))
+        parts.append(rect(x, 444, w, 26, "bg", 6, line) + text(x + 10, 462, value, "mono s"))
+    parts.append(rect(40, 482, 14, 14, "bg", 3, line) + text(62, 494, "Read-only monitor", "s"))
     parts.append(
-        rect(40, 350, 230, 32, "f-accent", 8)
-        + text(155, 371, "Open terminal", "onpill b", "middle")
+        rect(40, 508, 230, 32, "f-accent", 8)
+        + text(155, 529, "Open terminal", "onpill b", "middle")
     )
     parts.append(
-        rect(40, 390, 176, 26, "bg", 6, line) + text(52, 408, "USB management console", "s")
+        rect(40, 548, 176, 26, "bg", 6, line) + text(52, 566, "USB management console", "s")
     )
-    for i, name in enumerate(("Local RFC 2217", "Virtual serial port", "Pair or import")):
-        parts.append(text(40, 440 + i * 20, f"▸ {name}", "s"))
+    panels = ("Programmable session", "Local RFC 2217", "Virtual serial port", "Pair or import")
+    for i, name in enumerate(panels):
+        parts.append(text(40, 596 + i * 18, f"▸ {name}", "s"))
     # The view switch sits above the probe list, so the rest moves down.
     parts[side:] = ['<g transform="translate(0 34)">' + "".join(parts[side:]) + "</g>"]
     # Tabs, toolbar and the terminal
@@ -908,15 +892,230 @@ def app():
     parts.append(
         rect(x, 114, 924 - x, 24, "bg", 6, line) + text(x + 10, 131, "Find in log", "muted s")
     )
-    parts.append(rect(306, 150, 618, 344, "term", 8))
-    for i, row in enumerate(
-        ("U-Boot 2024.07", "", "Hit any key to stop autoboot:  0", "=> version", "=> _")
-    ):
+    parts.append(rect(306, 150, 618, 510, "term", 8))
+    rows = (
+        "U-Boot 2024.07",
+        "",
+        "Hit any key to stop autoboot:  0",
+        "Starting kernel ...",
+        "",
+        "[    0.000000] Linux version 6.6.0",
+        "[    1.204311] Run /sbin/init as init process",
+        "",
+        "board login: _",
+    )
+    for i, row in enumerate(rows):
         parts.append(text(322, 178 + i * 22, row, "termink mono s"))
-    parts.append(text(306, 518, "Ready", "muted s"))
-    for n, (x, y) in enumerate(((282, 158), (282, 297), (860, 51), (700, 94)), start=1):
+    parts.append(text(306, 684, "Ready", "muted s"))
+    spots = ((282, 158), (282, 334), (282, 455), (860, 51), (700, 94))
+    for n, (x, y) in enumerate(spots, start=1):
         parts.append(badge(x, y, str(n)))
-    return 960, 554, parts
+    return 960, 720, parts
+
+
+def box(x, y, w, h, title, lines=(), cls="bg", title_cls="b"):
+    """Outlined box with a title and muted lines, all centered."""
+    extra = 'stroke="var(--line)"' if cls == "bg" else ""
+    parts = [rect(x, y, w, h, cls, 12, extra)]
+    top = y + h / 2 - 8 * len(lines) + 5
+    parts.append(text(x + w / 2, top, title, title_cls, "middle"))
+    for i, row in enumerate(lines):
+        parts.append(text(x + w / 2, top + 19 + i * 16, row, "muted s", "middle"))
+    return "".join(parts)
+
+
+def arrow(d, color="accent", dash=False, both=False):
+    marks = f'marker-end="url(#a-{color})"'
+    if both:
+        marks += f' marker-start="url(#a-{color})"'
+    return path(d, f"thin s-{color}" + (" dash" if dash else ""), marks)
+
+
+def ways():
+    parts = []
+    rows = (
+        ("Terminal", "command line or desktop app", "terminal", False),
+        ("Coding agents", "Claude Code · Codex · others", "agent mcp", True),
+        ("Ask a model", "local, or your provider", "ask", True),
+        (
+            "Scripts and lab automation",
+            "workflows · labgrid · pySerial",
+            "workflow · tunnel",
+            False,
+        ),
+        ("Existing serial apps", "picocom · tio · Minicom", "attach", False),
+    )
+    parts.append(rect(350, 24, 200, 404, "panel", 12))
+    parts.append(text(450, 52, "tznprobe", "b l", "middle"))
+    parts.append(text(450, 70, "on your computer", "muted s", "middle"))
+    for i, (title, detail, command, asks) in enumerate(rows):
+        y = 86 + i * 68
+        parts.append(rect(30, y, 250, 56, "bg", 12, 'stroke="var(--line)"'))
+        parts.append(text(46, y + 24, title, "b"))
+        parts.append(text(46, y + 43, detail, "muted s"))
+        parts.append(arrow(f"M288 {y + 28}H364", dash=asks))
+        if asks:
+            parts.append(text(320, y + 19, "asks you", "muted xs", "middle"))
+        parts.append(pill(450, y + 28, command, "accent", "middle")[0])
+    links(parts, 558, 726, 96, 0.8, 186, 298)
+    parts.append(text(842, 186, "Pico W", "b"))
+    parts.append(text(842, 206, "two 3.3 V", "muted s"))
+    parts.append(text(842, 222, "UARTs", "muted s"))
+    parts.append(
+        text(480, 452, "What the target prints is recorded on your computer.", "muted", "middle")
+    )
+    parts.append(
+        text(480, 472, "An agent or a model reads it only after you approve.", "muted", "middle")
+    )
+    return 960, 490, parts
+
+
+def recording():
+    parts = [box(30, 96, 130, 84, "Target", ("prints bytes",))]
+    parts.append(arrow("M168 138H212"))
+    parts.append(rect(220, 30, 300, 270, "panel", 12))
+    parts.append(text(370, 58, "A session in tznprobe", "b", "middle"))
+    rows = (
+        (True, "Terminal, tunnel, virtual port,", "scripted session, workflow"),
+        (False, "Private session", ""),
+        (False, "Read-only monitor", ""),
+        (False, "Management console", ""),
+    )
+    y = 100
+    for good, first, second in rows:
+        parts.append(mark(250, y, good))
+        parts.append(text(276, y + (-3 if second else 5), first, "s b" if good else "s"))
+        if second:
+            parts.append(text(276, y + 14, second, "s b"))
+        y += 62 if second else 48
+    parts.append(arrow("M528 104H572"))
+    parts.append(text(550, 92, "saved", "muted xs", "middle"))
+    lines = ("on your computer", "7 days or 1 GiB", "", "you can read, pause,", "pin and delete")
+    parts.append(box(580, 44, 160, 172, "Local history", lines))
+    for y, title in ((44, "Coding agent"), (140, "A model")):
+        parts.append(arrow(f"M748 {y + 38}H792", "muted", dash=True))
+        parts.append(box(800, y, 136, 76, title))
+    parts.append(pill(868, 250, "only when you approve", "accent", "middle")[0])
+    return 960, 330, parts
+
+
+def approval():
+    parts = [box(30, 112, 150, 96, "Coding agent", ("Claude Code,", "Codex, others"))]
+    parts.append(arrow("M188 160H232", both=True))
+    parts.append(text(210, 148, "MCP", "b xs", "middle"))
+    parts.append(rect(240, 30, 290, 270, "panel", 12))
+    parts.append(text(385, 58, "tznprobe agent mcp", "b mono", "middle"))
+    parts.append(text(262, 90, "Answered at once", "muted xs b"))
+    for i, name in enumerate(("list_recordings", "list_targets")):
+        parts.append(text(262, 112 + i * 20, name, "mono s"))
+    parts.append(path("M262 146H508", "thin s-line"))
+    parts.append(text(262, 170, "Waits for your answer", "muted xs b"))
+    waits = ("read_recording", "analyze_recording", "uart_exchange", "run_workflow")
+    for i, name in enumerate(waits):
+        parts.append(text(262, 192 + i * 20, name, "mono s"))
+    parts.append(arrow("M538 220H592"))
+    parts.append(rect(600, 30, 330, 270, "bg", 12, 'stroke="var(--line)"'))
+    parts.append(text(765, 58, "You decide", "b", "middle"))
+    parts.append(text(765, 78, "within 30 seconds, or it is refused", "muted s", "middle"))
+    rows = (
+        ("Allow once", "this one call", True),
+        ("Allow for session", "same request, up to 1 hour", False),
+        ("Deny", "the call fails", False),
+    )
+    for i, (label, detail, primary) in enumerate(rows):
+        y = 100 + i * 46
+        w, item = button(624, y, label, primary, 30)
+        parts.append(item + text(624 + w + 12, y + 20, detail, "muted s"))
+    parts.append(text(765, 258, "in Coding agents, or with", "muted s", "middle"))
+    parts.append(text(765, 276, "tznprobe agent decide", "mono s", "middle"))
+    return 960, 330, parts
+
+
+def workflow():
+    parts = []
+    steps = (
+        ("Preview", ("you review", "every step"), False),
+        ("reset", ("optional pulse,", "one per run"), True),
+        ("send", ("exact text",), False),
+        ("expect · ready", ("a marker within", "N seconds"), False),
+        ("Report", ("steps, bytes,", "recording, error"), False),
+    )
+    for i, (title, lines, optional) in enumerate(steps):
+        x = 36 + i * 182
+        cls = "b mono" if 0 < i < 4 else "b"
+        parts.append(box(x, 110, 152, 84, title, lines, "bg", cls))
+        if optional:
+            parts.append(
+                rect(
+                    x,
+                    110,
+                    152,
+                    84,
+                    "bg",
+                    12,
+                    'stroke="var(--muted)" stroke-dasharray="5 6" fill-opacity="0"',
+                )
+            )
+        if i < 4:
+            parts.append(arrow(f"M{x + 158} 152H{x + 176}"))
+    parts.append(path("M218 96V80H734V96", "thin s-muted"))
+    parts.append(text(476, 68, "UART open and recorded for the run", "muted s", "middle"))
+    parts.append(path("M218 208V224H734V208", "thin s-bad"))
+    parts.append(
+        text(476, 246, "A fault marker, a timeout or Ctrl+C stops the run here", "s", "middle")
+    )
+    parts.append(text(476, 266, "Nothing is retried", "muted s", "middle"))
+    parts.append(text(36, 44, "tznprobe workflow run check.toml", "mono s"))
+    return 960, 300, parts
+
+
+def fixture_pins():
+    s, bx, by = 0.94, 560, 22
+    lines = {4: "jump", 5: "jump", 14: "jump", 15: "jump"}
+    parts = [board(bx, by, s, {**UART, **lines})]
+    rows = (
+        (4, "GP2 · reset"),
+        (5, "GP3 · power button"),
+        (14, "GP10 · reset"),
+        (15, "GP11 · power button"),
+    )
+    for n, label in rows:
+        px, py = pin(n, bx, by, s)
+        off = -13 if n % 10 == 4 else 13
+        parts.append(path(f"M{px - 9} {py}L{px - 26} {py + off}", "thin s-jump"))
+        svg, far = pill(px - 26, py + off, label, "jump", "end")
+        parts.append(svg)
+        parts.append(text(far - 10, py + off + 4, f"pin {n}", "muted xs", "end"))
+    for uart, first in (("UART0", 4), ("UART1", 14)):
+        top, bottom = pin(first, bx, by, s)[1], pin(first + 1, bx, by, s)[1]
+        mid = (top + bottom) / 2
+        parts.append(path(f"M320 {top - 24}h-8V{bottom + 24}h8", "thin s-muted"))
+        parts.append(text(304, mid + 5, uart, "b s", "end"))
+        parts.append(arrow(f"M258 {mid}H236", "muted"))
+    parts.append(
+        box(
+            96,
+            40,
+            132,
+            230,
+            "Isolated fixture",
+            ("limits current", "own pull-ups", "own time limit", "safe at power-up"),
+            "panel",
+        )
+    )
+    parts.append(arrow("M88 155H66", "muted"))
+    parts.append(text(34, 150, "Target", "b s", "middle"))
+    parts.append(text(34, 166, "inputs", "muted xs", "middle"))
+    x = 720
+    parts.append(text(x, 60, "One pulse", "b"))
+    parts.append(path(f"M{x} 96h40v44h60v-44h90", "thin s-jump"))
+    parts.append(text(x + 70, 162, "low", "muted xs", "middle"))
+    parts.append(text(x, 196, "reset: about 100 ms", "s"))
+    parts.append(text(x, 216, "power button: about 250 ms", "s"))
+    parts.append(text(x, 244, "Then an input again.", "muted s"))
+    parts.append(text(x, 262, "No new pulse for 2 s.", "muted s"))
+    parts.append(text(x, 280, "Never driven high.", "muted s"))
+    return 960, 320, parts
 
 
 FIGURES = {
@@ -936,11 +1135,15 @@ FIGURES = {
     "wifi-overview": wifi_overview,
     "wifi-sessions": wifi_sessions,
     "wifi-led": wifi_led,
-    "paths": paths,
     "tunnel": lambda: local_port("tunnel"),
     "attach": lambda: local_port("attach"),
     "app": app,
     "firmware": firmware,
+    "ways": ways,
+    "recording": recording,
+    "approval": approval,
+    "workflow": workflow,
+    "fixture-pins": fixture_pins,
 }
 
 

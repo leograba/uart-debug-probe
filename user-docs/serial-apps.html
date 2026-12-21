@@ -19,12 +19,22 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
           <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
           <li><a href="usage.html">Terminal</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
           <li><a href="serial-apps.html" aria-current="page">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
@@ -36,7 +46,7 @@
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 6</p>
+<p class="eyebrow">Serial</p>
 <h1>Existing serial apps</h1>
 <p class="lede">Some tools only know how to open a serial port. <code>tznprobe attach</code> creates one on your computer and connects it to a UART, over USB or Wi-Fi, so picocom, tio, Minicom and your own programs work unchanged.</p>
 
@@ -93,7 +103,7 @@ The <a href="usage.html">terminal</a>, the <a href="automation.html">tunnel</a> 
 
 <h2 id="app">From the desktop app</h2>
 <p>Select the probe, the UART, the connection, the baud rate and the format in the sidebar, then open <b>Virtual serial port</b> and press <b>Attach</b>. On Windows, enter the pair, such as <code>COM19,COM20</code>, first. The port to open is shown in the status bar. <b>Detach</b> releases it. Attachments stay when the app closes.</p>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="automation.html"><small>Previous</small>Lab automation</a><a class="next" href="wireless.html"><small>Next</small>Wi-Fi</a></nav>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="recordings.html"><small>Previous</small>Recordings</a><a class="next" href="agents.html"><small>Next</small>Coding agents</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recordings · tznprobe</title>
+  <meta name="description" content="What tznprobe records from a UART, how to keep a session private, and how to read, pin and delete recordings.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Recordings · tznprobe">
+  <meta property="og:description" content="What tznprobe records from a UART, how to keep a session private, and how to read, pin and delete recordings.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="recordings.html" aria-current="page">Recordings</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 2.0.x through 2.2.x for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Serial</p>
+<h1>Recordings</h1>
+<p class="lede">tznprobe keeps what your target prints, so you can scroll back to a boot that happened an hour ago, compare two boots, or let a coding agent read the evidence. Recordings stay on your computer until you decide to share one.</p>
+
+<div class="note warn"><span class="ico">!</span><div><strong>Recording is on by default, and targets print secrets</strong>
+Every session that can write to a UART saves the bytes it receives. A target can echo a password you type or print a key during boot. Before you open a sensitive session, tick <b>Private session</b> in the desktop app or add <code>--private</code> on the command line. Nothing from that session is saved.</div></div>
+
+<figure><div class="frame"><img src="assets/img/recording.svg" width="960" height="330" alt="Bytes from the target enter the probe and reach tznprobe on your computer. A writer session, which is a terminal, tunnel, virtual port, scripted session or workflow, saves received bytes to the local history, kept for 7 days or 1 GiB. Private sessions, read-only monitors and the management console save nothing. From the local history, bytes leave your computer only when you approve a coding agent's request or send a reviewed question to a model."></div><figcaption><b>Saved locally, shared only on request.</b> Recording and sharing are two separate steps. The second one always asks.</figcaption></figure>
+
+<h2 id="what">What is recorded</h2>
+<div class="table"><table>
+  <thead><tr><th>Session</th><th>Recorded?</th></tr></thead>
+  <tbody>
+    <tr><td>Terminal, tunnel, virtual serial port, <a href="workflows.html#session">scripted session</a>, <a href="workflows.html#workflow">workflow</a></td><td>Yes: every byte received from the target, with the time it arrived. What you send is not saved, but a target that echoes shows it anyway.</td></tr>
+    <tr><td>Any of the above with <b>Private session</b> or <code>--private</code></td><td>No</td></tr>
+    <tr><td>Read-only monitor</td><td>No. It adds no copy. The writer it watches may still be recording.</td></tr>
+    <tr><td>USB management console</td><td>No</td></tr>
+    <tr><td>A serial program that opens the USB ports directly, without tznprobe</td><td>No</td></tr>
+  </tbody>
+</table></div>
+<p>When a recorded session starts on the command line, tznprobe says so:</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe terminal --probe bench
+Local RX history enabled (7 days or 1 GiB). Use --private to skip recording.
+Connected. Ctrl+] to exit.</code></pre></div>
+<p>Recordings live in a private database under <code>.tznprobe/.history</code> in your home directory, readable only by your user account. Any program running as you can read it, and so can your backups.</p>
+
+<h2 id="keep">How long recordings are kept</h2>
+<ul>
+  <li><b>Seven days or 1 GiB, whichever comes first.</b> Older bytes are removed while you record or open the history. A recording that lost its beginning this way is marked <code>incomplete</code>.</li>
+  <li><b>Pin a recording to keep it.</b> A pinned recording is exempt from both limits and can keep growing. Check your disk space, and unpin it when you are done.</li>
+  <li><b>Pause before typing a secret.</b> Pausing stops saving on a running session, and resuming leaves a marked gap. A paused recording also counts as <code>incomplete</code>.</li>
+  <li><b>Delete removes a recording for good.</b> If its session is still running, nothing more is saved from it. Copies in backups or snapshots are outside tznprobe's reach.</li>
+  <li><b>Recording never slows the terminal.</b> If the disk cannot keep up, bytes are dropped from the recording, not from your session, and the gap is counted. If recording stops altogether the app shows <i>RX recording stopped. Check disk space and profile permissions.</i></li>
+</ul>
+
+<h2 id="app">In the desktop app</h2>
+<ol>
+  <li>Press <b>Receive history</b> in the sidebar. The list shows the probe, the UART, the link and the start time of each recording, newest first, with <i>pinned</i> and <i>incomplete</i> where they apply. Press <b>Refresh</b> to update it.</li>
+  <li>Select a recording to see its latest 64 blocks. Type in the filter box to show only lines that contain your text. A line reading <code>[gap]</code> marks missing bytes.</li>
+  <li>Use <b>Pin</b>, <b>Pause</b> or <b>Resume</b> (running sessions only) and <b>Delete</b>, which asks for a second press.</li>
+  <li><b>Boot analysis</b> finds boots and faults in the recording, as described under <a href="targets.html#app">Targets and boot analysis</a>. <b>Ask about this recording</b> carries its ID to <a href="ask.html">Ask about a recording</a>.</li>
+</ol>
+
+<h2 id="cli">From the command line</h2>
+<p>Every <code>history</code> command works on the local database only. None opens a probe.</p>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe history list
+0f3a9c5e7d1b42c8a6e0d4f2b8c7a915 bench UART0 usb 1797850000063182
+7e2b4d6f8a0c41e3b5d7f9a1c3e5b7d9 bench UART0 usb 1797849400112907 pinned
+<span class="p">$ </span>tznprobe history logs 0f3a9c5e7d1b42c8a6e0d4f2b8c7a915 --last
+1 1797850000088102 lost=0 "U-Boot 2024.04 ("
+2 1797850000089108 lost=0 "example)\r\n"
+3 1797850000116618 lost=0 "Starting kernel "
+4 1797850000117962 lost=0 "...\r\nLinux versi"
+5 1797850000119066 lost=0 "on 6.6.0\r\n"
+6 1797850000141445 lost=0 "board login: "
+cursor 6</code></pre></div>
+<p>Each line of <code>list</code> is a recording: its ID, the probe, the UART, the link and the start time. Each line of <code>logs</code> is a block: its sequence number, the time it arrived, bytes lost just before it, and the bytes. Times are microseconds since 1970 in UTC. Blocks follow how the bytes arrived, not line endings, so a word can be split across two blocks.</p>
+<div class="table"><table>
+  <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>history list</code></td><td>The 500 most recent recordings.</td></tr>
+    <tr><td><code>history logs ID --last</code></td><td>The newest page of blocks.</td></tr>
+    <tr><td><code>history logs ID --after N</code></td><td>The page that follows sequence number <code>N</code>. Start with 0, then pass the <code>cursor</code> of each page to get the next one.</td></tr>
+    <tr><td><code>--limit N</code></td><td>Blocks per page, 1 to 256. The default is 64.</td></tr>
+    <tr><td><code>--search TEXT</code></td><td>Keeps only the blocks of this page where a match of the literal text ends. It does not search the whole recording: page through it.</td></tr>
+    <tr><td><code>history replay ID &gt; file</code></td><td>Writes the saved bytes, unchanged, to a file or pipe. There is no timing: the bytes come out at once.</td></tr>
+    <tr><td><code>history pause ID</code>, <code>resume ID</code></td><td>Stop and continue saving on a running session.</td></tr>
+    <tr><td><code>history pin ID</code>, <code>unpin ID</code></td><td>Exempt a recording from expiry, or return it to the normal limits.</td></tr>
+    <tr><td><code>history delete ID</code></td><td>Remove a recording. There is no confirmation and no undo.</td></tr>
+  </tbody>
+</table></div>
+
+<h3 id="json">For scripts and agents</h3>
+<p>Add <code>--json</code> for one JSON document, or <code>--jsonl</code> on <code>logs</code> for one object per block and a final cursor. Bytes are arrays of numbers so that binary data survives.</p>
+<pre data-copy><code>tznprobe history list --json
+tznprobe history logs ID --last --limit 8 --json
+tznprobe history logs ID --after 0 --search login --jsonl</code></pre>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output, wrapped</span></div>
+<pre><code>{"schema":1,"sessions":[{"id":"0f3a9c5e7d1b42c8a6e0d4f2b8c7a915","probe":"bench","uart":0,
+ "transport":"usb","started":1797850000063182,"ended":null,"pinned":false,
+ "truncated":false,"paused":false}]}
+
+{"schema":1,"cursor":6,"blocks":[{"sequence":6,"session":"0f3a9c5e7d1b42c8a6e0d4f2b8c7a915",
+ "received_us":1797850000141445,"generation":0,"dropped":0,
+ "data":[98,111,97,114,100,32,108,111,103,105,110,58,32]}]}</code></pre></div>
+<div class="table"><table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>ended</code></td><td><code>null</code> while the session is still open.</td></tr>
+    <tr><td><code>truncated</code></td><td>The recording is incomplete: it was paused, or old bytes expired. Shown as <code>incomplete</code> in text output.</td></tr>
+    <tr><td><code>cursor</code></td><td>The sequence number to pass as <code>--after</code> for the next page. It moves forward even when <code>--search</code> matched nothing.</td></tr>
+    <tr><td><code>dropped</code></td><td>Bytes lost before this block because storage fell behind.</td></tr>
+    <tr><td><code>generation</code></td><td>Goes up at each pause and resume. A change between two blocks is a gap.</td></tr>
+  </tbody>
+</table></div>
+<div class="note"><span class="ico">i</span><div><strong>A gap is not silence</strong>
+When a recording is incomplete, has dropped bytes or changes generation, the target may have printed something you cannot see. Do not conclude that a message is missing from the target because it is missing from such a recording.</div></div>
+
+<h2 id="share">Sharing a recording</h2>
+<p>Nothing on this page sends data anywhere. A recording leaves your computer in three ways, and each one is your action:</p>
+<ul>
+  <li>You copy it out yourself, with <code>history replay</code> or <b>Save log</b> in a terminal tab.</li>
+  <li>A <a href="agents.html">coding agent</a> asks to read it and you approve the request.</li>
+  <li>You <a href="ask.html">ask a model</a> about it and send the excerpt after reviewing it.</li>
+</ul>
+<p>In the last two cases tznprobe hides lines that look like passwords, tokens or keys before sharing. The filter is a best effort and can miss a secret, so look before you send.</p>
+
+<h2 id="tested">What has been tested</h2>
+<p>On Linux, with tznprobe 3.6.0 and a probe in <a href="diagnostics.html#selftest">self-test</a>, every command on this page ran against recordings made over USB, including private sessions, pause, pin and delete. The retention limits are covered by the project's automated tests, not by a week-long run. Recordings of a real external target have yet to be tested.</p>
+
+        <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Terminal</a><a class="next" href="serial-apps.html"><small>Next</small>Existing serial apps</a></nav>
+        <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

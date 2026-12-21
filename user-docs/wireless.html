@@ -19,12 +19,22 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
           <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
           <li><a href="usage.html">Terminal</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
           <li><a href="wireless.html" aria-current="page">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
@@ -36,7 +46,7 @@
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 7</p>
+<p class="eyebrow">Reference</p>
 <h1>Wi-Fi</h1>
 <p class="lede">Wi-Fi is optional. Pair the probe once over USB and every tznprobe command also works without the cable. Each UART has one writer and one read-only monitor, each with its own key. The management console stays on USB.</p>
 
@@ -55,7 +65,7 @@
 
 <h2 id="pair">Pair over USB</h2>
 <div class="note warn"><span class="ico">!</span><div><strong>Pairing replaces everything</strong>
-It stores a new network and four new UART keys on the probe and restarts it. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
+It stores a new network and a new set of keys on the probe and restarts it: four UART keys, plus a fixture control key with tznprobe 3.6 and firmware 2.2. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
 <ol class="steps">
   <li><h3>Free the probe</h3>
     <p>Close every terminal, tunnel and virtual port on both UARTs, on USB and Wi-Fi, and turn diagnostics off. Pairing refuses to start otherwise, because it writes to flash while both UARTs are reserved.</p></li>
@@ -82,7 +92,13 @@ Saved bench</code></pre></div>
   <li>Open a Wi-Fi terminal with the new name. If it connects, the probe has the new keys: remove the pending folder. If it fails, keep both sets of keys. A busy UART or a network problem can also prevent a connection. Check <code>sessions</code> and <code>wifi status</code> over USB, then retry. Only discard the pending keys once you have confirmed which pairing works.</li>
 </ol>
 
-<p>With tznprobe 3.6 and firmware 2.2, pairing also creates <code>control.key</code>. Keep this key private. It permits physical pulses on both channels. A firmware update preserves an existing four-key pairing and leaves wireless pulse control unavailable. Pair again only if you need wireless pulses. This replaces every UART key too.</p>
+<h3 id="control">The fixture control key</h3>
+<p>A pairing made with tznprobe 3.6 and firmware 2.2 also creates <code>control.key</code>. Its holder can send <a href="workflows.html#pulse">reset and power-button pulses</a> on both UARTs over Wi-Fi, so treat it as the most sensitive of the five keys.</p>
+<ul>
+  <li><b>An older pairing keeps working.</b> Updating the firmware to 2.2 preserves the four UART keys. Terminals, monitors and tunnels over Wi-Fi behave as before, and pulses over Wi-Fi are refused with <i>wireless control requires control.key from firmware 2.2 pairing</i>.</li>
+  <li><b>Pulses over USB need no key.</b> If you only pulse from the computer the probe is plugged into, there is no reason to pair again.</li>
+  <li><b>Pairing again replaces everything.</b> It is the only way to get the control key, and it invalidates every UART key on every computer.</li>
+</ul>
 <h2 id="import">Use an existing pairing</h2>
 <p>Importing copies keys into a tznprobe profile. It changes nothing on the probe and needs no new pairing.</p>
 <h3>From the project's developer tools</h3>
@@ -110,7 +126,7 @@ Anyone who has a key can use that role on your network, so protect the folder an
     <tr><td>UART1 writer</td><td><code>uart1.key</code></td><td>Send, receive and change the line settings</td><td>4001</td></tr>
     <tr><td>UART0 monitor</td><td><code>monitor0.key</code></td><td>Receive only</td><td>4100</td></tr>
     <tr><td>UART1 monitor</td><td><code>monitor1.key</code></td><td>Receive only</td><td>4101</td></tr>
-    <tr><td>Fixture control</td><td><code>control.key</code></td><td><a href="automation.html#workflow">Reset and button pulses</a></td><td>4200</td></tr>
+    <tr><td>Fixture control</td><td><code>control.key</code></td><td><a href="workflows.html#pulse">Reset and power-button pulses</a> on both UARTs. Firmware 2.2 pairings only.</td><td>4200</td></tr>
   </tbody>
 </table></div>
 <ul>
@@ -118,7 +134,7 @@ Anyone who has a key can use that role on your network, so protect the folder an
   <li><b>A monitor only listens.</b> It follows the writer's current settings, or the last ones if no writer is connected. A slow monitor can miss bytes without holding up the writer. The <code>drops</code> value in <code>sessions</code> counts them.</li>
   <li><b>See and end sessions from USB.</b> <code>sessions</code> on the console shows who owns each UART. <code>sessions close 1</code> removes the wireless writer and monitor from UART1. See <a href="console.html#sessions">reading sessions</a>.</li>
   <li><b>Let data finish.</b> Wait for the reply, or for the transmission time, before closing, changing baud rate or starting a diagnostic. Pending bytes can be discarded and nothing is replayed after a disconnect.</li>
-  <li><b>Share only the required role.</b> Give each computer only the key files it needs, as in <a href="#share">On another computer</a>.</li>
+  <li><b>Share only the required role.</b> Give each computer only the key files it needs, as in <a href="#share">On another computer</a>. Never hand <code>control.key</code> to someone who only needs to watch or type.</li>
   <li><b>The probe speaks RFC 2217 inside TLS.</b> Each role authenticates with its key on its own port. A plain Telnet or RFC 2217 client cannot connect to the probe directly: point it at a local <a href="automation.html">tunnel</a>.</li>
 </ul>
 
@@ -169,7 +185,7 @@ Under heavy traffic on both USB bridges, the wireless chip can stop responding w
 
 <div class="note"><span class="ico">i</span><div><strong>The browser terminal is now a developer tool</strong>
 <code>./probe pair</code>, <code>./probe terminal</code> and <code>./probe tunnel</code> from earlier versions of this guide still exist in the repository for development on Linux. The project README describes them.</div></div>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="serial-apps.html"><small>Previous</small>Existing serial apps</a><a class="next" href="console.html"><small>Next</small>Console</a></nav>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="automation.html"><small>Previous</small>Lab automation</a><a class="next" href="console.html"><small>Next</small>Console</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

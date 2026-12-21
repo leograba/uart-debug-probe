@@ -19,12 +19,22 @@
       <nav aria-label="Guide">
         <ol>
           <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
           <li><a href="install.html">Install tznprobe</a></li>
           <li><a href="get-started.html">Set up the probe</a></li>
           <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
           <li><a href="usage.html" aria-current="page">Terminal</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
           <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
@@ -36,14 +46,18 @@
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Step 4</p>
+<p class="eyebrow">Serial</p>
 <h1>Terminal</h1>
 <p class="lede">Open either UART from the command line or the desktop app. The same commands work over USB and Wi-Fi, and a second window can watch a target without being able to type into it.</p>
+
+<div class="note"><span class="ico">i</span><div><strong>Sessions are recorded on your computer</strong>
+A terminal saves what the target prints to a local <a href="recordings.html">recording</a>, kept for seven days or 1 GiB. A target can echo passwords. For a sensitive session add <code>--private</code>, or tick <b>Private session</b> in the desktop app, before you connect. You can pause, pin or delete a recording at any time.</div></div>
 
 <h2 id="open">Open a UART</h2>
 <p>Name the probe, pick the UART and start typing. UART0 at 115200 8N1 is the default.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
 <pre><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 0
+Local RX history enabled (7 days or 1 GiB). Use --private to skip recording.
 Connected. Ctrl+] to exit.</code></pre></div>
 <p>Press <kbd>Ctrl</kbd>+<kbd>]</kbd> to leave. Every other key, including <kbd>Ctrl</kbd>+<kbd>C</kbd>, goes to the target. To work on two targets, open UART1 in a second window. Each UART keeps its own settings.</p>
 <pre data-copy><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 1 --baud 9600 --format 7E1</code></pre>
@@ -56,34 +70,29 @@ Connected. Ctrl+] to exit.</code></pre></div>
     <tr><td><code>--baud RATE</code></td><td>Baud rate. The default is 115200.</td></tr>
     <tr><td><code>--format 8N1</code></td><td>Data bits, parity (<code>N</code>, <code>O</code> or <code>E</code>) and stop bits.</td></tr>
     <tr><td><code>--monitor</code></td><td>Read-only. See <a href="#monitor">watching</a>.</td></tr>
+    <tr><td><code>--private</code></td><td>Do not save what this session receives. See <a href="recordings.html">Recordings</a>.</td></tr>
     <tr><td><code>--verbose</code></td><td>Prints the probe, UART and link that were chosen.</td></tr>
   </tbody>
 </table></div>
-<p>The probe does not record output while no session is open. To catch a target's boot messages, open the terminal first and then power or reset the target.</p>
+<p>The probe keeps nothing while no session is open. To catch a target's boot messages, open the terminal first and then power or reset the target.</p>
 
-<h2 id="history">Receive history</h2>
-<p>Writer sessions save incoming UART bytes locally. Targets can echo passwords.
-Before connecting, select <strong>Private session</strong> or use <code>--private</code> to skip recording.
-Monitoring adds no copy and leaves the writer’s recording settings unchanged.
-The management console is excluded.</p>
-<p>Open <strong>Receive history</strong> or run <code>tznprobe history list</code>.
-Use <code>tznprobe history logs ID --last</code> to inspect recent data.
-Pause before entering secrets. Resume leaves a gap. Delete stops saving that session
-and removes it from history. Storage and backup systems may retain copies.</p>
-<p>Unpinned data expires after seven days or 1 GiB of accounted history, whichever
-comes first. Cleanup runs while recording or when you access history.
-Pinned recordings can keep growing. Check disk space and unpin them when done.
-Recording can drop bytes if storage falls behind.</p>
+<h2 id="history">Scroll back later</h2>
+<p>Everything a terminal received is in its recording, also after you close the window. Open <b>Receive history</b> in the desktop app, or list recordings and read the newest one from the command line:</p>
+<pre data-copy><code>tznprobe history list
+tznprobe history logs ID --last</code></pre>
+<p><a href="recordings.html">Recordings</a> explains what is saved, for how long, and how to pause, pin and delete. From a recording you can <a href="targets.html">find and compare boots</a>, let a <a href="agents.html">coding agent</a> read it, or <a href="ask.html">ask a model</a> about it.</p>
+
 <h2 id="app">The desktop app</h2>
 <p>Start <code>tznprobe-gui</code>, or open the tznprobe app. It shares the saved probes and the session rules with the command line, so a UART opened in one is shown as busy in the other.</p>
-<figure><div class="frame"><img src="assets/img/app.svg" width="960" height="554" alt="The tznprobe desktop window. A sidebar starts with a Serial and Firmware switch, then lists the probe named bench with its two UARTs, then the connection choices Auto, USB and Wi-Fi, fields for baud rate, format and line ending, a read-only monitor checkbox, an Open terminal button, a USB management console button and three collapsed panels. The main area has two terminal tabs, a toolbar with Disconnect, byte counters, Hex, Timestamps, Copy screen, Save log, Clear and Find in log, and a terminal showing a boot prompt."></div><figcaption><b>The serial workspace.</b> Numbers match the list below. The drawing shows the layout, not a screenshot.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/app.svg" width="960" height="720" alt="The tznprobe desktop window. A sidebar starts with a Serial and Firmware switch, then lists the probe named bench with its two UARTs. Under Connection come four buttons, Target workflow, Ask about a target, Coding agents and Receive history, then a Private session checkbox, the connection choices Auto, USB and Wi-Fi, fields for baud rate, format and line ending, a read-only monitor checkbox, an Open terminal button, a USB management console button and four collapsed panels. The main area has two terminal tabs, a toolbar with Disconnect, byte counters, Hex, Timestamps, Copy screen, Save log, Clear and Find in log, and a terminal showing a boot log."></div><figcaption><b>The serial workspace.</b> Numbers match the list below. The drawing shows the layout, not a screenshot.</figcaption></figure>
 <ol>
   <li><b>Pick a probe and a UART.</b> The list refreshes every few seconds and shows what already holds each UART.</li>
-  <li><b>Choose the connection.</b> Auto, USB or Wi-Fi, the baud rate, the format and what <kbd>Enter</kbd> sends: CR, LF or CRLF. Tick <b>Read-only monitor</b> to watch only. Then press <b>Open terminal</b>.</li>
+  <li><b>Open a tool.</b> <b>Receive history</b> lists <a href="recordings.html#app">recordings</a>. <b>Coding agents</b> connects an agent and shows <a href="agents.html#approve-app">requests waiting for you</a>. <b>Ask about a target</b> sends a <a href="ask.html#app">question to a model</a>. <b>Target workflow</b> runs a <a href="workflows.html#workflow-app">repeatable check</a>. Each opens in its own small window.</li>
+  <li><b>Choose the connection.</b> Tick <b>Private session</b> to save nothing from the sessions you open next. Pick Auto, USB or Wi-Fi, the baud rate, the format and what <kbd>Enter</kbd> sends: CR, LF or CRLF. Tick <b>Read-only monitor</b> to watch only. Then press <b>Open terminal</b>.</li>
   <li><b>Work in tabs.</b> Each terminal is a tab. <b>Split</b> shows the current tab and the next one side by side, which suits two targets.</li>
   <li><b>Use the toolbar.</b> <b>Disconnect</b> and <b>Reconnect</b> release and reopen the session. <b>Hex</b> and <b>Timestamps</b> change how new data is shown. <b>Save log</b> writes the raw bytes received, up to the last 4 MiB, and <b>Find in log</b> shows the latest matching line.</li>
 </ol>
-<p>The switch at the top of the sidebar changes between this serial workspace and the <a href="get-started.html#flash-app">Firmware view</a>, which installs and updates the probe's firmware. <b>USB management console</b> opens the probe's <a href="console.html">console</a> in a tab, with buttons for <code>status</code>, <code>sessions</code>, <code>stats</code> and the Wi-Fi commands. The three panels at the bottom start a <a href="automation.html#app">local RFC 2217 listener</a>, attach a <a href="serial-apps.html#app">virtual serial port</a> and <a href="wireless.html#app">pair or import</a> a probe.</p>
+<p>The switch at the top of the sidebar changes between this serial workspace and the <a href="get-started.html#flash-app">Firmware view</a>, which installs and updates the probe's firmware. <b>USB management console</b> opens the probe's <a href="console.html">console</a> in a tab, with buttons for <code>status</code>, <code>sessions</code>, <code>stats</code> and the Wi-Fi commands. The panels at the bottom start a <a href="workflows.html#session">scripted session</a> or a <a href="automation.html#app">local RFC 2217 listener</a>, attach a <a href="serial-apps.html#app">virtual serial port</a> and <a href="wireless.html#app">pair or import</a> a probe.</p>
 <div class="note"><span class="ico">i</span><div><strong>Logs can hold secrets</strong>
 A saved log contains everything the target printed, which may include passwords or keys typed at its console. Keep logs private, and review them before attaching one to a bug report.</div></div>
 
@@ -164,7 +173,7 @@ If a script writes and closes immediately, the tail of the data can be discarded
 <p>The program must raise DTR when it opens the port, which most do by default, and have hardware flow control off.</p>
 <pre data-copy><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM1   <span class="c"># leave with Ctrl-A then Ctrl-X</span></code></pre>
 <p>A port opened this way is invisible to tznprobe's own session list, although the probe still enforces one writer. If a <a href="wireless.html#owners">wireless writer</a> already owns the UART, what you type is discarded until you close the port and open it again after that session ends.</p>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="wiring.html"><small>Previous</small>Wiring</a><a class="next" href="automation.html"><small>Next</small>Lab automation</a></nav>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="wiring.html"><small>Previous</small>Wiring</a><a class="next" href="recordings.html"><small>Next</small>Recordings</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

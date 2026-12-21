@@ -38,6 +38,11 @@ The publishing build edits the pages, so keep these in place:
 - Keep the literal `-VERSION-` between the tool and platform in archive
   names on the installation and serial apps pages. The build substitutes
   the tag so commands work even when both archives are in the same folder.
+- `llms.txt`, a plain index of the guide for coding agents, served at the
+  site root. It must link every page: the tests compare the two lists.
+- The list under "Moved from this page" on `automation.html`. Its item
+  ids (`agents`, `analysis`, `workflow`, `pulse`, `programmable`, `ask`)
+  were section anchors in the guide published with 3.3 to 3.6.
 - The cover must name tznprobe and labgrid, and the guide must cover
   pySerial, Miniterm, gensio, Linux, macOS, Windows and `tznprobe attach`.
   A stable release fails without them.
@@ -54,6 +59,7 @@ Preview the result of the build, with a release manifest in `dist/`, using
 | --- | --- |
 | `index.html` and the other pages | Hand-edited HTML. Each page repeats the same sidebar. `index.html` is the cover. |
 | `assets/site.css`, `assets/site.js` | Styles, the optional copy button and the cover's download button targeting. Pages read fine without JavaScript. |
+| `llms.txt` | The index for agents: one line per page and the rules an agent should follow. Update it when a page is added or its scope changes. |
 | `assets/img/*.svg` | Generated illustrations. Do not edit them by hand. |
 | `tools/illustrations.py` | Draws every illustration with one palette and one Pico W outline. |
 
@@ -68,12 +74,20 @@ Preview the result of the build, with a release manifest in `dist/`, using
   window changes. `./probe` and the browser terminal are developer tools
   and stay out of the guide, except for building and flashing.
 - Use made-up names in examples: `bench`, `0123456789abcdef`,
-  `probe-example.local`, `Example SSID`.
+  `probe-example.local`, `Example SSID`, target `linux-board`, and
+  invented recording and request IDs.
+- Recordings, agents, the assistant, targets and workflows follow
+  `crates/tznprobe-core/src/{history,analysis,workflow,automation}.rs`,
+  `crates/tznprobe-agents/` and the matching files in `tznprobe-cli`. Say
+  on each page what stays local and what a step shares, keep the limits
+  of approvals and filtering visible, and never suggest retrying a write
+  or a pulse.
 - The LED figures take their timings from `app/src/indicator.c`. Update both together.
 - The Wi-Fi page follows `app/src/wireless.c` for states and
   `crates/tznprobe-core/src/profiles.rs` for pairing, import and keys.
-- When adding or renaming a page, update the sidebar in every page and the
-  pager links. `./probe test` fails on broken links, missing anchors,
+- The sidebar is one `<ol>` with `<li class="group">` labels between the
+  groups: Set up, Serial, AI, Automate, Reference. When adding or renaming
+  a page, update the sidebar in every page, the pager links and `llms.txt`. `./probe test` fails on broken links, missing anchors,
   missing images and sidebars that differ.
 - To change a figure, edit `tools/illustrations.py` and regenerate. Check
   the result in light and dark mode. Colors follow `prefers-color-scheme`,
