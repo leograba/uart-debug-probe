@@ -18,13 +18,14 @@ from pathlib import Path
 
 import firmware
 
-PLATFORMS = ("linux-x86_64", "linux-arm64", "windows-x86_64", "macos-arm64", "macos-x86_64")
+PLATFORMS = ("linux-x86_64", "linux-arm64", "windows-x86_64", "macos-arm64")
 TOOLS = ("tznprobe", "tznprobe-gui")
 PLATFORM_NAMES = {
     "linux-x86_64": "Linux x86-64",
     "linux-arm64": "Linux ARM64",
     "windows-x86_64": "Windows x86-64",
     "macos-arm64": "macOS Apple silicon",
+    # Built up to 3.7.0. Named here for the guide of such a release.
     "macos-x86_64": "macOS Intel",
 }
 DIST = Path("dist")

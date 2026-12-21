@@ -76,8 +76,9 @@ restores live forwarding. Never run physical mode in CI.
 2. After review and explicit authorization, a pushed `vX.Y.Z` tag on main
    history runs release.yml. The version must match Cargo.toml. Suffixes
    `-alpha.N`, `-beta.N` and `-rc.N` produce prereleases for positive N.
-   Host builds target Ubuntu 24.04 x86-64 and ARM64, macOS Intel and
-   Apple silicon, and Windows x86-64. Packages include third-party notices.
+   Host builds target Ubuntu 24.04 x86-64 and ARM64, macOS Apple silicon
+   and Windows x86-64. 3.7.0 was the last release with macOS Intel
+   archives. Packages include third-party notices.
    The normal firmware, metadata and notices use the same tag and commit.
    Review [firmware qualification and distribution](firmware-management.md)
    before a release. Keep the guarded build local.
@@ -177,7 +178,7 @@ page boundaries. The current policy is intended for trusted local peers.
 Run dev/agent_check.py with the built CLI on PATH for synthetic stdio
 checks. The release interoperability job runs the same test against the
 synthetic TLS echo endpoint and replaces the worker while consent is pending.
-Five-platform CI builds both apps. External client compatibility requires
+Four-platform CI builds both apps. External client compatibility requires
 a separate test with the installed clients and disposable homes.
 
 Linux preview, registration, configuration readback and removal passed with
@@ -261,6 +262,27 @@ A failed MCP workflow attempts to revoke its connection grants.
 Linux GUI smoke, Windows GNU cross-check, 39 Rust tests, synthetic MCP
 deny and once, per-role TLS, private RX, fault stop, same-block marker
 matching, pytest and serial interoperability passed. No wired fixture.
+
+### Release workflow after 3.7
+
+The Intel macOS build is dropped: four platforms, eight archives, 13
+assets. The guide of a published release still lists the archives in
+its own manifest, so 3.7.0 keeps its Intel downloads on the site.
+
+On Windows the 3.7.0 build job took about 25 minutes: lint in the debug
+profile 8m35, of which the vendored OpenSSL source build (nmake, one
+thread) is about 7.5, the debug test build 1m39, then the release build
+10m25 with OpenSSL again. Lint and tests now run in a `test` job beside
+`build`, which only builds, smoke tests and packages; `assemble` needs
+both. A platform takes the longer job instead of the sum, every OS
+keeps debug-profile lint and tests, and release binaries stay clean
+builds without a cache.
+
+Claude Fable 5.2 (`claude-fable-5-2`) reviewed the first version once
+(release-profile lint and tests on Windows and macOS in one job): no
+blocking defect, but it loses debug assertions on platform code and the
+saving was uncertain with thin LTO per test binary. Its recommendation
+of two jobs was adopted, with its wording for Intel Mac users.
 
 ### Published AI milestones
 

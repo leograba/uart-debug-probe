@@ -33,7 +33,8 @@ Any addition to the strict firmware metadata must increment its schema.
 
 ## Distribution and trust
 
-The release contains ten host archives, a normal RP2040 Pico W UF2,
+The release contains eight host archives (ten up to 3.7.0, which
+included macOS Intel), a normal RP2040 Pico W UF2,
 its JSON sidecar, FIRMWARE-NOTICES.txt, release.json and SHA256SUMS.
 A release tag identifies the host workspace. The UF2 name carries the
 independent version from app/VERSION. A firmware source change should

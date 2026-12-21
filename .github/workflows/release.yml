@@ -39,7 +39,9 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if [[ $tag == *-* ]]; then echo stable=false; else echo stable=true; fi >> "$GITHUB_OUTPUT"
 
-  build:
+  # Lint and tests run beside the release build, not before it: a platform
+  # takes the longer of the two jobs. Nothing from this job is shipped.
+  test:
     needs: validate
     timeout-minutes: 45
     strategy:
@@ -50,7 +52,6 @@ jobs:
           - { runner: ubuntu-24.04-arm, platform: linux-arm64 }
           - { runner: windows-2025, platform: windows-x86_64 }
           - { runner: macos-15, platform: macos-arm64 }
-          - { runner: macos-15-intel, platform: macos-x86_64 }
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -93,6 +94,57 @@ jobs:
           cargo fmt --all --check
           cargo clippy --workspace --locked --all-targets -- -D warnings
           cargo test --workspace --locked
+
+  build:
+    needs: validate
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, platform: linux-x86_64 }
+          - { runner: ubuntu-24.04-arm, platform: linux-arm64 }
+          - { runner: windows-2025, platform: windows-x86_64 }
+          - { runner: macos-15, platform: macos-arm64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ needs.validate.outputs.tag }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libudev-dev libxkbcommon-dev libxkbcommon-x11-0 libgl1-mesa-dri libglx-mesa0 libegl1 xvfb xauth
+      - name: Select native Perl for the Windows OpenSSL build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # Git Bash puts its own incomplete MSYS Perl ahead of native Perl.
+          $perl = Get-Command perl.exe -All -CommandType Application |
+            Where-Object { $_.Source -like '*\Strawberry\perl\bin\perl.exe' } |
+            Select-Object -First 1 -ExpandProperty Source
+          if (-not $perl) { throw 'The Windows runner needs Strawberry Perl' }
+          & $perl -MIPC::Cmd -e 'print "$^X $^O\n"; die unless $^O eq "MSWin32"'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "OPENSSL_SRC_PERL=$perl" >> $env:GITHUB_ENV
+          "PERL=$perl" >> $env:GITHUB_ENV
+          "RUSTFLAGS=-C target-feature=+crt-static" >> $env:GITHUB_ENV
+      - run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            perl_path=$(cygpath -u "$OPENSSL_SRC_PERL")
+            export PATH="${perl_path%/*}:$PATH"
+          fi
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup override set "$RUST_VERSION"
           cargo build --release --workspace --locked
       - name: Smoke test and package
         timeout-minutes: 4
@@ -164,7 +216,7 @@ jobs:
           retention-days: 5
 
   assemble:
-    needs: [validate, build, interoperability]
+    needs: [validate, test, build, interoperability]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:

@@ -85,9 +85,9 @@ def test_release_set(tmp_path, monkeypatch):
     monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], pins))
     release.manifest(tag)
     data = json.loads((tmp_path / "release.json").read_text())
-    assert len(data["assets"]) == 13 and data["firmware"] is None
+    assert len(data["assets"]) == 11 and data["firmware"] is None
     assert data["bundled_firmware"] == meta and data["firmware_source_tag"] == release.CARRIED
-    assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 14
+    assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 12
     image = tmp_path / firmware.FILES[0]
     image.write_bytes(image.read_bytes().replace(b"normal", b"danger"))
     with pytest.raises(ValueError):
@@ -193,14 +193,17 @@ def test_site(tmp_path, monkeypatch):
     assert (site / "llms.txt").read_text() == (root / "llms.txt").read_text()
     # main may add or drop archives before the next release: the published
     # guide follows the release's own manifest, a tag build does not.
-    older = [a for a in assets if "macos-x86_64" not in a] + [f"tznprobe-{tag}-linux-riscv64.zip"]
+    older = [a for a in assets if "linux-arm64" not in a]
+    older += [f"tznprobe-{tag}-linux-riscv64.zip"]
+    older += [f"{tool}-{tag}-macos-x86_64.zip" for tool in release.TOOLS]
     (release.DIST / "release.json").write_text(json.dumps({"tag": tag, "assets": older}))
     with pytest.raises(ValueError, match="manifest"):
         release.guide(tag, tmp_path / "strict", "test/repo")
     release.guide(tag, tmp_path / "older", "test/repo", released=True)
     page = (tmp_path / "older" / "index.html").read_text()
     assert all(f'/{name}"' in page for name in older)
-    assert "macos-x86_64" not in page and "Not available" in page
+    assert "-linux-arm64." not in page and "Not available" in page
+    assert "<td>macOS Intel</td>" in page and "<td>linux-riscv64</td>" in page
     for bad in (["notes.txt"], [f"tznprobe-{tag}-linux-x86_64.tar.gz"]):
         (release.DIST / "release.json").write_text(json.dumps({"tag": tag, "assets": bad}))
         with pytest.raises(ValueError):
