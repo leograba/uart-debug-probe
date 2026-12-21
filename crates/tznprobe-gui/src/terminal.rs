@@ -88,9 +88,9 @@ impl Tab {
             "Console".to_string()
         } else {
             format!(
-                "UART{} · {:?}{}",
+                "UART{} · {}{}",
                 opts.uart,
-                opts.via(),
+                crate::theme::link(opts.via()),
                 if opts.monitor { " · monitor" } else { "" }
             )
         };

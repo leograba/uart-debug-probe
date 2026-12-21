@@ -289,3 +289,90 @@ byte for byte. The released desktop reported 2.2.0 current. The downloaded
 Linux CLI passed online and offline flash dry runs, MCP permission and
 session tests, assistant fixtures, target analysis, authenticated control
 and workflow tests. No additional device flash or re-pair was needed.
+
+## Desktop design-system pass after 3.6
+
+The four tools added in 3.2 to 3.6 were floating windows opened from
+buttons under "Connection", drawn with default egui controls. They are
+now views of one side navigation with exactly one current item: Serial,
+Recordings, Workflows, Coding agents, Ask and Firmware. Only
+`crates/tznprobe-gui/src` changed. The core and agent crates, the CLI,
+the firmware and the dependencies are untouched.
+
+Rules the views follow. Keep them when adding one:
+
+- One view per task, opened from the navigation. No floating windows.
+  A modal is used only to confirm an action that cannot be undone.
+- One primary button per view (`theme::primary`). Other actions use
+  `theme::secondary` or a plain button. In Coding agents each waiting
+  request carries its own "Allow once"; registration is primary only
+  while nothing waits.
+- Destructive actions (`Delete recording`, `Revoke access`) go through
+  `theme::confirm`: the title is a question, the button repeats the verb
+  and object, focus starts on Cancel, Escape or a click outside declines.
+- Every state has a face: `theme::empty_state` when there is nothing,
+  `theme::alert` for an error with what to do next, a labelled spinner
+  while work runs, `theme::badge` for a status.
+- No `{:?}` in text a user reads. Times are calendar dates in UTC, links
+  are "USB" and "Wi-Fi", providers and agents have display names.
+- Text an operator approves is shown as the shared crates produce it.
+  The workflow review only indents the JSON; a test proves that no
+  character outside whitespace changes.
+- Decisions in Coding agents are queued in order behind the one-second
+  list refresh. Before, a click during a refresh was lost. A failed
+  decision or revoke keeps its own alert until the next action, and a
+  revoke hides only grants older than itself, so a later grant to the
+  same connection is listed again.
+- A reviewed workflow is dropped when the link or Private session
+  changes, so the run always matches what was reviewed.
+- The navigation shows the number of waiting requests in every view.
+  A firmware operation or a running workflow locks the navigation.
+
+Checked on Linux under Xvfb with the isolated profile and the bench
+Pico W on firmware 2.2.0 in internal self-test, USB only: every view in
+both themes, a terminal session and its recording, boot analysis of a
+recorded synthetic boot, a reviewed workflow run (2 steps passed), the
+Ask review for a loopback provider without sending, a `read_recording`
+request from a synthetic MCP client answered with "Allow for 1 hour",
+the repeat covered by the grant, then revoke through the dialog with
+keyboard only, and a new request and grant from the revoked connection.
+`--smoke-test` now draws all six views without opening the history
+store. Not checked:
+Wi-Fi, pulses, a real model answer, a registered real agent, Windows
+and macOS, a screen reader.
+
+Independent review: Claude Fable 5.2 (`claude-fable-5-2`), print mode,
+tools disabled, two passes, then stopped. Pass one read the whole diff
+and found two blocking defects in the revoke bookkeeping (a later grant
+to a revoked connection stayed hidden; a confirmed revoke could be
+dropped while shown as done) plus eight smaller ones. Fixed: ordered
+action queue, per-action outcome and alert, grants counted from
+`granted` rows too, buttons held while a decision runs, reviewed
+workflow bound to its link and privacy, secrets prompt kept for local
+providers, registration notice and removal confirmation restored,
+shell-quoted command, per-view scroll, oldest request first so a new one
+moves no button. Dismissed with evidence: the badge does update in
+other views, because the app repaints at least every 250 ms. Pass two
+read the corrected approvals view and found no blocking defect; its
+suggestion to hide a connection only once the revoke succeeds was
+applied and rechecked live.
+
+Left open, for the shared crates:
+
+- `Broker` lists decisions, not live grants. The app lists connections
+  allowed within the hour and hides one after revoking it, so a grant
+  revoked from the CLI stays listed until it would have expired. A
+  `grants()` query would make the list exact.
+- The request preview of `uart_exchange` prints Rust `Option` debug
+  text (`Some("…")`), and the workflow preview is compact JSON. Both
+  deserve a readable form produced once in the shared crate, so the CLI,
+  the app and the hash of an approved workflow agree.
+- A connection is identified by process ID and nonce. The agent's name
+  from the MCP handshake is not stored, so the app cannot say which
+  agent asks.
+- Times are UTC because the app has no time-zone source. Local time
+  needs a dependency or a platform call.
+- The Serial sidebar is long. Pairing and the three sharing panels are
+  candidates for a view of their own.
+- The guide's app steps and figures for this layout are committed
+  locally and wait for the release that ships it.

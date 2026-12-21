@@ -1,3 +1,4 @@
+use crate::theme::{self, Tone};
 use eframe::egui;
 use std::{sync::mpsc, time::Duration};
 use tznprobe_core::{
@@ -10,7 +11,8 @@ pub struct View {
     initialized: bool,
     names: Vec<String>,
     selected: String,
-    status: String,
+    error: String,
+    watching: bool,
     report: Option<Report>,
     reference: Option<Report>,
     rx: Option<mpsc::Receiver<anyhow::Result<Report>>>,
@@ -19,7 +21,7 @@ impl View {
     fn refresh(&mut self) {
         match Target::list() {
             Ok(names) => self.names = names,
-            Err(e) => self.status = e.to_string(),
+            Err(e) => self.error = e.to_string(),
         }
     }
     fn start(&mut self, id: String, watch: bool) {
@@ -27,12 +29,8 @@ impl View {
         let (tx, rx) = mpsc::channel();
         self.rx = Some(rx);
         self.report = None;
-        self.status = if watch {
-            "Watching for 15 seconds…"
-        } else {
-            "Scanning…"
-        }
-        .into();
+        self.error.clear();
+        self.watching = watch;
         std::thread::spawn(move || {
             let _ = tx.send((|| {
                 let h = History::open()?;
@@ -53,15 +51,14 @@ impl View {
             match rx.try_recv() {
                 Ok(Ok(r)) => {
                     self.rx = None;
-                    self.status.clear();
                     self.report = Some(r);
                 }
                 Ok(Err(e)) => {
-                    self.status = e.to_string();
+                    self.error = format!("{e:#}");
                     self.rx = None;
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
-                    self.status = "Analysis stopped".into();
+                    self.error = "The analysis stopped before it finished.".into();
                     self.rx = None;
                 }
                 Err(mpsc::TryRecvError::Empty) => {
@@ -69,94 +66,192 @@ impl View {
                 }
             }
         }
-        ui.collapsing("Boot analysis", |ui| {
-            if !self.initialized {
-                self.refresh();
-                self.initialized = true;
-            }
-            ui.horizontal_wrapped(|ui| {
-                if ui.button("Import TOML").clicked()
-                    && let Some(path) = rfd::FileDialog::new()
-                        .add_filter("Target", &["toml"])
-                        .pick_file()
-                {
-                    match Target::load(&path).and_then(|t| {
-                        t.save()?;
-                        Ok(t.name)
-                    }) {
-                        Ok(name) => {
-                            self.selected = name;
-                            self.refresh();
-                            self.status.clear();
-                        }
-                        Err(e) => self.status = e.to_string(),
-                    }
-                }
-                if ui.button("Refresh targets").clicked() {
-                    self.refresh();
-                }
-                egui::ComboBox::from_id_salt("target")
-                    .selected_text(&self.selected)
-                    .show_ui(ui, |ui| {
-                        for name in &self.names {
-                            ui.selectable_value(&mut self.selected, name.clone(), name);
-                        }
-                    });
-                ui.add_enabled_ui(self.rx.is_none() && !self.selected.is_empty(), |ui| {
-                    if ui.button("Analyze").clicked() {
-                        self.start(id.into(), false);
-                    }
-                    if ui.button("Watch").clicked() {
-                        self.start(id.into(), true);
+        if !self.initialized {
+            self.refresh();
+            self.initialized = true;
+        }
+        theme::section(ui, "Boot analysis");
+        ui.horizontal_wrapped(|ui| {
+            theme::field_label(ui, "Target");
+            egui::ComboBox::from_id_salt("target")
+                .width(180.)
+                .selected_text(if self.selected.is_empty() {
+                    "Choose a target"
+                } else {
+                    &self.selected
+                })
+                .show_ui(ui, |ui| {
+                    for name in &self.names {
+                        ui.selectable_value(&mut self.selected, name.clone(), name);
                     }
                 });
-            });
-            ui.label(&self.status);
-            if let Some(r) = &self.report
-                && r.recording == id
-                && r.target == self.selected
+            if ui.button("Import target…").clicked()
+                && let Some(path) = rfd::FileDialog::new()
+                    .add_filter("Target", &["toml"])
+                    .pick_file()
             {
-                ui.label(format!(
-                    "{} boots · {} events · through #{}{}",
-                    r.boots.len(),
-                    r.events.len(),
-                    r.cursor,
-                    if r.incomplete { " · partial" } else { "" }
-                ));
-                if let Some(b) = &self.reference {
-                    ui.label(format!("Reference {} · {}", b.target, b.recording));
-                    if b.recording == r.recording {
-                        ui.label("Select another recording to compare.");
-                    } else if b.target == r.target {
-                        let d = analysis::compare(b, r);
-                        ui.label(format!(
-                            "Ready change {:?} ms · New faults {:?} · Missing stages {:?}",
-                            d.ready_delta_ms, d.new_faults, d.missing_stages
-                        ));
-                    } else {
-                        match analysis::correlate(r, b, 250) {
-                            Ok(pairs) => ui
-                                .label(format!("{} event pairs within 250 ms", pairs.nearby.len())),
-                            Err(e) => ui.label(e.to_string()),
-                        };
+                match Target::load(&path).and_then(|t| {
+                    t.save()?;
+                    Ok(t.name)
+                }) {
+                    Ok(name) => {
+                        self.selected = name;
+                        self.error.clear();
+                        self.refresh();
                     }
+                    Err(e) => self.error = format!("{e:#}"),
                 }
-                if ui.button("Use as reference").clicked() {
-                    self.reference = self.report.take();
-                    return;
-                }
-                egui::ScrollArea::vertical()
-                    .id_salt("events")
-                    .max_height(140.)
-                    .show(ui, |ui| {
-                        for event in &r.events {
-                            ui.monospace(format!(
-                                "#{}–{}  boot {}  {}  {}",
-                                event.first, event.last, event.boot, event.kind, event.marker
-                            ));
-                        }
-                    });
+            }
+            if ui
+                .button("Reload")
+                .on_hover_text("Read the installed targets again")
+                .clicked()
+            {
+                self.refresh();
+            }
+            let ready = self.rx.is_none() && !self.selected.is_empty();
+            if theme::secondary(ui, "Analyze", ready).clicked() {
+                self.start(id.into(), false);
+            }
+            if theme::secondary(ui, "Watch for 15 s", ready)
+                .on_hover_text("Wait for new output, then analyze it")
+                .clicked()
+            {
+                self.start(id.into(), true);
             }
         });
+        if self.names.is_empty() && self.error.is_empty() {
+            ui.label(
+                egui::RichText::new(
+                    "No targets yet. A target describes the text that marks boot stages, ready and faults. Import one to analyze this recording.",
+                )
+                .color(theme::of(ui).text_secondary),
+            );
+        }
+        if self.rx.is_some() {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label(if self.watching {
+                    "Watching for new output for 15 seconds…"
+                } else {
+                    "Analyzing…"
+                });
+            });
+        }
+        if !self.error.is_empty() {
+            theme::alert(
+                ui,
+                Tone::Danger,
+                "Boot analysis ran into a problem",
+                &self.error,
+            );
+        }
+        let Some(r) = &self.report else { return };
+        if r.recording != id || r.target != self.selected {
+            return;
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.label(theme::strong(format!(
+                "{} · {}",
+                count(r.boots.len(), "boot"),
+                count(r.events.len(), "event")
+            )));
+            if r.incomplete {
+                theme::badge(ui, "Partial", Tone::Warning);
+            }
+            match r.boots.last() {
+                Some(b) if b.interrupted => theme::badge(ui, "Interrupted", Tone::Warning),
+                Some(b) => match b.elapsed_ms {
+                    Some(ms) => theme::badge(ui, &format!("Ready in {ms} ms"), Tone::Success),
+                    None => theme::badge(ui, "Not ready", Tone::Neutral),
+                },
+                None => {}
+            }
+            let faults: usize = r.boots.iter().map(|b| b.faults).sum();
+            if faults > 0 {
+                theme::badge(ui, &count(faults, "fault"), Tone::Danger);
+            }
+        });
+        if let Some(b) = &self.reference {
+            ui.label(format!(
+                "Reference: {} on recording {}",
+                b.target, b.recording
+            ));
+            if b.recording == r.recording {
+                ui.label("Select another recording and analyze it to compare.");
+            } else if b.target == r.target {
+                let d = analysis::compare(b, r);
+                ui.label(match d.ready_delta_ms {
+                    Some(0) => "Ready in the same time as the reference.".to_string(),
+                    Some(ms) if ms > 0 => format!("Ready {ms} ms later than the reference."),
+                    Some(ms) => format!("Ready {} ms sooner than the reference.", -ms),
+                    None => "Ready time can't be compared: one boot didn't reach ready.".into(),
+                });
+                ui.label(if d.new_faults.is_empty() {
+                    "No new faults.".to_string()
+                } else {
+                    format!("New faults: {}", d.new_faults.join(", "))
+                });
+                ui.label(if d.missing_stages.is_empty() {
+                    "No missing stages.".to_string()
+                } else {
+                    format!("Missing stages: {}", d.missing_stages.join(", "))
+                });
+                if d.incomplete {
+                    ui.label("One of the two analyses is partial, so this comparison is too.");
+                }
+            } else {
+                match analysis::correlate(r, b, 250) {
+                    Ok(pairs) => ui.label(format!(
+                        "{} within 250 ms of each other on the two targets.",
+                        count(pairs.nearby.len(), "event pair")
+                    )),
+                    Err(e) => ui.label(format!("These can't be correlated: {e}")),
+                };
+            }
+        }
+        if ui
+            .button("Use as reference")
+            .on_hover_text("Compare the next analysis with this one")
+            .clicked()
+        {
+            self.reference = self.report.take();
+            return;
+        }
+        if r.events.is_empty() {
+            ui.label("No marker of this target appears in the recording.");
+            return;
+        }
+        egui::ScrollArea::vertical()
+            .id_salt("events")
+            .max_height(150.)
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                egui::Grid::new("event-table")
+                    .num_columns(4)
+                    .striped(true)
+                    .spacing([20., 4.])
+                    .show(ui, |ui| {
+                        for title in ["Boot", "Kind", "Marker", "Blocks"] {
+                            theme::section(ui, title);
+                        }
+                        ui.end_row();
+                        for event in &r.events {
+                            ui.label(event.boot.to_string());
+                            ui.label(event.kind);
+                            ui.monospace(&event.marker);
+                            ui.label(if event.first == event.last {
+                                format!("{}", event.first)
+                            } else {
+                                format!("{}–{}", event.first, event.last)
+                            });
+                            ui.end_row();
+                        }
+                    });
+            });
     }
+}
+
+fn count(n: usize, noun: &str) -> String {
+    format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
 }

@@ -43,6 +43,11 @@ pub struct Tokens {
     pub disabled: C,
     pub danger_text: C,
     pub warning_text: C,
+    pub success_text: C,
+    /// Tinted backgrounds of badges and alerts.
+    pub danger_bg: C,
+    pub warning_bg: C,
+    pub success_bg: C,
 }
 pub const fn tokens(dark: bool) -> Tokens {
     if dark {
@@ -68,6 +73,10 @@ pub const fn tokens(dark: bool) -> Tokens {
             disabled: hex(0x333333),
             danger_text: hex(0xff9188),
             warning_text: hex(0xffb680),
+            success_text: hex(0x7fdcaa),
+            danger_bg: hex(0x3a0a0d),
+            warning_bg: hex(0x3a2200),
+            success_bg: hex(0x06301c),
         }
     } else {
         Tokens {
@@ -92,6 +101,10 @@ pub const fn tokens(dark: bool) -> Tokens {
             disabled: hex(0xe5e5e5),
             danger_text: hex(0xaa2125),
             warning_text: hex(0xa85800),
+            success_text: hex(0x085c36),
+            danger_bg: hex(0xffeceb),
+            warning_bg: hex(0xfff1e2),
+            success_bg: hex(0xe7f8ee),
         }
     }
 }
@@ -250,13 +263,15 @@ fn filled(ui: &mut Ui, label: &str, enabled: bool, width: Option<f32>, danger: b
         } else {
             button.fill(t.disabled)
         };
-        match width {
+        let response = match width {
             Some(w) => {
                 ui.add_enabled_ui(enabled, |ui| ui.add_sized([w, CONTROL_MD], button))
                     .inner
             }
             None => ui.add_enabled(enabled, button.min_size(egui::vec2(0., CONTROL_MD))),
-        }
+        };
+        focus_ring(ui, &response);
+        response
     })
     .inner
 }
@@ -360,6 +375,270 @@ pub fn checkbox(ui: &mut Ui, checked: &mut bool, label: &str) -> Response {
     response
 }
 
+/// A button that is neither the main action nor destructive, at the height of a main action.
+pub fn secondary(ui: &mut Ui, label: &str, enabled: bool) -> Response {
+    let response = ui.add_enabled(
+        enabled,
+        egui::Button::new(label).min_size(egui::vec2(0., CONTROL_MD)),
+    );
+    focus_ring(ui, &response);
+    response
+}
+
+/// Keyboard focus is always visible: a ring just outside the control.
+fn focus_ring(ui: &Ui, response: &Response) {
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            response.rect.expand(2.),
+            RADIUS_CONTROL + 2,
+            stroke(2., of(ui).focus),
+            egui::StrokeKind::Outside,
+        );
+    }
+}
+
+/// Multi-line field with the borders and focus ring of `input`.
+pub fn textarea(ui: &mut Ui, edit: egui::TextEdit<'_>) -> Response {
+    input(ui, edit.desired_width(f32::INFINITY))
+}
+
+/// Label above a field. Optional fields say so in the label, never with an asterisk.
+pub fn field_label(ui: &mut Ui, label: &str) {
+    ui.label(strong(label).size(13.));
+}
+
+/// One entry of the side navigation. Exactly one is current.
+pub fn nav_item(ui: &mut Ui, current: bool, label: &str, count: usize) -> Response {
+    let t = of(ui);
+    let size = egui::vec2(ui.available_width(), CONTROL_MD);
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, current, label)
+    });
+    let fill = if current {
+        Some(t.selected)
+    } else if response.is_pointer_button_down_on() {
+        Some(t.secondary[2])
+    } else if response.hovered() {
+        Some(t.secondary[1])
+    } else {
+        None
+    };
+    let painter = ui.painter();
+    if let Some(fill) = fill {
+        painter.rect_filled(rect, RADIUS_CONTROL, fill);
+    }
+    if response.has_focus() {
+        painter.rect_stroke(
+            rect,
+            RADIUS_CONTROL,
+            stroke(2., t.focus),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let color = if current { t.focus } else { t.text };
+    let family = if current {
+        strong_family()
+    } else {
+        FontFamily::Proportional
+    };
+    painter.text(
+        egui::pos2(rect.left() + 12., rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        label,
+        FontId::new(14., family),
+        color,
+    );
+    if count > 0 {
+        let text = count.to_string();
+        let width = 12. + 8. * text.len() as f32;
+        let pill = egui::Rect::from_center_size(
+            egui::pos2(rect.right() - 12. - width / 2., rect.center().y),
+            egui::vec2(width, 20.),
+        );
+        painter.rect_filled(pill, 10, t.primary[0]);
+        painter.text(
+            pill.center(),
+            egui::Align2::CENTER_CENTER,
+            text,
+            FontId::new(12., strong_family()),
+            t.primary_fg,
+        );
+    }
+    response
+}
+
+/// Title and one sentence at the top of a view.
+pub fn page_header(ui: &mut Ui, title: &str, description: &str) {
+    ui.add_space(14.);
+    ui.heading(strong(title).size(24.));
+    ui.label(RichText::new(description).color(of(ui).text_secondary));
+    ui.add_space(8.);
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Tone {
+    Neutral,
+    Info,
+    Success,
+    Warning,
+    Danger,
+}
+fn tone(t: &Tokens, tone: Tone) -> (C, C) {
+    match tone {
+        Tone::Neutral => (t.muted, t.text),
+        Tone::Info => (t.selected, t.focus),
+        Tone::Success => (t.success_bg, t.success_text),
+        Tone::Warning => (t.warning_bg, t.warning_text),
+        Tone::Danger => (t.danger_bg, t.danger_text),
+    }
+}
+
+/// Small status label: a state, never an action.
+pub fn badge(ui: &mut Ui, text: &str, kind: Tone) {
+    let t = of(ui);
+    let (bg, fg) = tone(&t, kind);
+    egui::Frame::NONE
+        .fill(bg)
+        .corner_radius(10)
+        .inner_margin(egui::Margin::symmetric(8, 2))
+        .show(ui, |ui| {
+            ui.label(strong(text).size(12.).color(fg));
+        });
+}
+
+/// Inline message that stays while it applies: what happened and what to do.
+pub fn alert(ui: &mut Ui, kind: Tone, title: &str, message: &str) {
+    let t = of(ui);
+    let (bg, fg) = tone(&t, kind);
+    egui::Frame::NONE
+        .fill(bg)
+        .stroke(stroke(1., fg))
+        .corner_radius(RADIUS_CONTROL)
+        .inner_margin(egui::Margin::symmetric(12, 10))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            if !title.is_empty() {
+                ui.label(strong(title).color(fg));
+            }
+            if !message.is_empty() {
+                ui.label(RichText::new(message).color(t.text));
+            }
+        });
+}
+
+/// What a view shows when there is nothing to show: the situation, then why or what to do.
+pub fn empty_state(ui: &mut Ui, title: &str, description: &str) {
+    let t = of(ui);
+    ui.vertical_centered(|ui| {
+        ui.add_space(28.);
+        ui.label(strong(title).size(16.));
+        ui.label(RichText::new(description).color(t.text_secondary));
+        ui.add_space(28.);
+    });
+}
+
+/// Bordered container for one object or one group of fields.
+pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let t = of(ui);
+    egui::Frame::NONE
+        .fill(t.surface)
+        .stroke(stroke(1., t.border))
+        .corner_radius(RADIUS_CONTAINER)
+        .inner_margin(egui::Margin::same(14))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
+        .inner
+}
+
+/// Read-only data from a device, a file or a request, in the data font.
+pub fn code_block(ui: &mut Ui, id: &str, text: &str, max_height: f32) {
+    let t = of(ui);
+    egui::Frame::NONE
+        .fill(t.muted)
+        .corner_radius(RADIUS_CONTROL)
+        .inner_margin(egui::Margin::symmetric(10, 8))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            egui::ScrollArea::both()
+                .id_salt(id)
+                .max_height(max_height)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    ui.add(
+                        egui::Label::new(RichText::new(text).monospace().size(13.).color(t.text))
+                            .wrap_mode(egui::TextWrapMode::Extend)
+                            .selectable(true),
+                    );
+                });
+        });
+}
+
+/// Asks before an action that cannot be undone. Returns the answer once given.
+/// The title is a question naming the object, the confirm label a verb plus object.
+/// Focus starts on Cancel and stays on the two buttons. Escape or a click outside declines.
+pub fn confirm(ctx: &egui::Context, title: &str, message: &str, action: &str) -> Option<bool> {
+    let mut answer = None;
+    let frame = egui::Frame::popup(&ctx.style()).inner_margin(egui::Margin::same(20));
+    let modal = egui::Modal::new(egui::Id::new("confirm-dialog"))
+        .frame(frame)
+        .show(ctx, |ui| {
+            ui.set_width(420.);
+            ui.label(strong(title).size(18.));
+            ui.add_space(4.);
+            ui.label(message);
+            ui.add_space(12.);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let confirm = danger(ui, action, true);
+                let cancel = secondary(ui, "Cancel", true);
+                if confirm.clicked() {
+                    answer = Some(true);
+                } else if cancel.clicked() {
+                    answer = Some(false);
+                } else if !confirm.has_focus() && !cancel.has_focus() {
+                    cancel.request_focus();
+                }
+            });
+        });
+    if answer.is_none() && modal.should_close() {
+        answer = Some(false);
+    }
+    answer
+}
+
+/// The link as the guide names it.
+pub fn link(via: tznprobe_core::Via) -> &'static str {
+    match via {
+        tznprobe_core::Via::Usb => "USB",
+        tznprobe_core::Via::Wifi => "Wi-Fi",
+        tznprobe_core::Via::Auto => "Auto",
+    }
+}
+
+/// Date and time of a recording or request, from microseconds since 1970, in UTC.
+pub fn timestamp(us: i64) -> String {
+    let secs = us.div_euclid(1_000_000);
+    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // Civil date from a day count (Howard Hinnant's algorithm).
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!(
+        "{year:04}-{month:02}-{day:02} {:02}:{:02}:{:02} UTC",
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
+}
+
 /// Product mark: the crossing lines of the guide's logo on the brand color.
 pub fn logo(ui: &mut Ui, size: f32) {
     let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(size), egui::Sense::hover());
@@ -428,8 +707,21 @@ fn themes_keep_text_readable() {
             (t.focus, t.selected),
             (t.primary_fg, t.primary[0]),
             (t.danger_fg, t.danger[0]),
+            (t.text, t.muted),
+            (t.success_text, t.success_bg),
+            (t.warning_text, t.warning_bg),
+            (t.danger_text, t.danger_bg),
+            (t.text, t.danger_bg),
+            (t.text, t.warning_bg),
         ] {
             assert!(ratio(fg, bg) >= 4.5, "{fg:?} on {bg:?}");
         }
     }
+}
+
+#[test]
+fn timestamps_are_calendar_dates() {
+    assert_eq!(timestamp(0), "1970-01-01 00:00:00 UTC");
+    assert_eq!(timestamp(951_782_400_000_000), "2000-02-29 00:00:00 UTC");
+    assert_eq!(timestamp(1_797_851_233_063_182), "2026-12-21 11:07:13 UTC");
 }

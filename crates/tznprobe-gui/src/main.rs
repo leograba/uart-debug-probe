@@ -49,11 +49,22 @@ impl Drop for Tunnel {
         self.stop.store(true, Ordering::Relaxed)
     }
 }
+/// The views of the side navigation. One is current.
+#[derive(Clone, Copy, PartialEq)]
+enum View {
+    Serial,
+    Recordings,
+    Workflows,
+    Agents,
+    Ask,
+    Firmware,
+}
 enum Update {
     Devices(Vec<Profile>, Vec<[Option<String>; 2]>),
     Notice(String),
 }
 struct App {
+    view: View,
     workflow: workflow::Panel,
     assistant: assistant::Assistant,
     agents: agents::Panel,
@@ -111,7 +122,12 @@ impl App {
             }
         });
         Self {
-            history: Default::default(),
+            view: View::Serial,
+            history: if std::env::args().any(|a| a == "--smoke-test") {
+                history::Timeline::offline()
+            } else {
+                Default::default()
+            },
             agents: Default::default(),
             workflow: Default::default(),
             assistant: Default::default(),
@@ -141,7 +157,7 @@ impl App {
             tunnels: vec![],
             confirm: false,
             smoke: if std::env::args().any(|a| a == "--smoke-test") {
-                5
+                7
             } else {
                 0
             },
@@ -186,6 +202,13 @@ impl App {
             Err(e) => self.notice = e.to_string(),
         }
     }
+    fn go(&mut self, view: View) {
+        self.view = view;
+        self.firmware.visible = view == View::Firmware;
+        if view == View::Recordings && self.smoke == 0 {
+            self.history.open();
+        }
+    }
     fn sidebar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(10.);
         ui.horizontal(|ui| {
@@ -209,19 +232,46 @@ impl App {
             });
         });
         ui.add_space(16.);
-        ui.add_enabled_ui(!self.firmware.busy(), |ui| {
-            ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.firmware.visible, false, "Serial");
-                ui.selectable_value(&mut self.firmware.visible, true, "Firmware");
-            })
+        // A firmware operation or a running workflow keeps its view until it ends.
+        let locked = self.firmware.busy() || self.workflow.running();
+        ui.add_enabled_ui(!locked, |ui| {
+            ui.spacing_mut().item_spacing.y = 2.;
+            for (view, label, count) in [
+                (View::Serial, "Serial", 0),
+                (View::Recordings, "Recordings", 0),
+                (View::Workflows, "Workflows", 0),
+                (View::Agents, "Coding agents", self.agents.waiting()),
+                (View::Ask, "Ask", 0),
+                (View::Firmware, "Firmware", 0),
+            ] {
+                if theme::nav_item(ui, self.view == view, label, count).clicked() {
+                    self.go(view);
+                }
+            }
         });
         ui.add_space(10.);
+        ui.separator();
+        match self.view {
+            View::Recordings => {
+                ui.label("Recordings come from every probe. They stay on this computer.");
+                return;
+            }
+            View::Agents => {
+                ui.label("Requests come from agents registered on this computer, for any probe.");
+                return;
+            }
+            View::Ask => {
+                ui.label("A question uses a recording, not a live probe.");
+                return;
+            }
+            _ => {}
+        }
         theme::section(ui, "Probes");
-        if self.firmware.busy() {
+        if locked {
             ui.disable();
         }
         if self.profiles.is_empty() {
-            ui.label(if self.firmware.visible {
+            ui.label(if self.view == View::Firmware {
                 "Connect a Pico W over USB or refresh recovery drives."
             } else {
                 "Connect a Pico W over USB or import Wi-Fi keys below."
@@ -242,7 +292,7 @@ impl App {
                     self.host.clear();
                     self.confirm = false;
                 }
-                if self.chosen == p.alias && !self.firmware.visible {
+                if self.chosen == p.alias && self.view == View::Serial {
                     if let Some(h) = &p.host {
                         ui.small(h);
                     }
@@ -255,34 +305,38 @@ impl App {
         }
         ui.add_space(10.);
         ui.separator();
-        if self.firmware.visible {
+        if self.view == View::Firmware {
             ui.label("Disconnect target wiring before updating. Firmware operations use USB.");
             return;
         }
         theme::section(ui, "Connection");
-        if ui.button("Target workflow").clicked() {
-            self.workflow.visible = true;
-        }
-        if ui.button("Ask about a target").clicked() {
-            self.assistant.visible = true;
-        }
-        if ui.button(self.agents.button()).clicked() {
-            self.agents.visible = true;
-        }
-        if ui.button("Receive history").clicked() {
-            self.history.open();
-        }
-        theme::checkbox(ui, &mut self.private, "Private session (no RX history)");
-        if self.monitor {
-            ui.small("Monitoring adds no history. The writer may still record.");
-        } else if !self.private {
-            ui.small("RX history · 7 days or 1 GiB. Output can contain secrets.");
-        }
         ui.horizontal(|ui| {
             for (v, l) in [(Via::Auto, "Auto"), (Via::Usb, "USB"), (Via::Wifi, "Wi-Fi")] {
                 ui.selectable_value(&mut self.via, v, l);
             }
         });
+        ui.horizontal(|ui| {
+            theme::checkbox(ui, &mut self.private, "Private session");
+            if self.private {
+                theme::badge(ui, "Recording off", theme::Tone::Neutral);
+            } else if self.monitor && self.view == View::Serial {
+                theme::badge(ui, "Monitor adds nothing", theme::Tone::Neutral);
+            } else {
+                theme::badge(ui, "Recording on", theme::Tone::Success);
+            }
+        });
+        ui.label(
+            RichText::new(if self.private {
+                "What the target prints is not saved."
+            } else {
+                "What the target prints is saved on this computer for 7 days or 1 GiB. It can contain secrets."
+            })
+            .size(12.)
+            .color(theme::of(ui).text_secondary),
+        );
+        if self.view == View::Workflows {
+            return;
+        }
         ui.horizontal(|ui| {
             theme::input(
                 ui,
@@ -479,13 +533,14 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.firmware.poll(ctx);
-        self.history.show(ctx);
-        self.agents.show(ctx);
+        self.history.poll(ctx);
+        self.agents.poll();
+        self.assistant.poll(ctx);
+        self.workflow.poll(ctx);
         if let Some(id) = self.history.ask.take() {
             self.assistant.record(&id);
+            self.go(View::Ask);
         }
-        self.assistant.show(ctx);
-        self.workflow.show(ctx, self.via, self.private);
         for event in self.rx.try_iter() {
             match event {
                 Update::Devices(p, sessions) => {
@@ -538,7 +593,41 @@ impl eframe::App for App {
                 egui::ScrollArea::vertical().show(ui, |ui| self.sidebar(ui))
             });
         egui::CentralPanel::default().show(ctx, |ui| {
-            if self.firmware.visible || self.smoke == 2 {
+            let view = match self.smoke {
+                0 => self.view,
+                // The smoke test draws every view once before it closes.
+                n => [
+                    View::Serial,
+                    View::Firmware,
+                    View::Ask,
+                    View::Agents,
+                    View::Workflows,
+                    View::Recordings,
+                ][(n as usize - 1).min(5)],
+            };
+            let page = |ui: &mut egui::Ui, add: &mut dyn FnMut(&mut egui::Ui)| {
+                egui::ScrollArea::vertical()
+                    .id_salt(view as u8)
+                    .show(ui, |ui| {
+                        egui::Frame::NONE
+                            .inner_margin(egui::Margin::symmetric(14, 0))
+                            .show(ui, |ui| {
+                                ui.set_max_width(ui.available_width().min(860.));
+                                add(ui)
+                            });
+                    });
+            };
+            match view {
+                View::Recordings => return page(ui, &mut |ui| self.history.ui(ui)),
+                View::Agents => return page(ui, &mut |ui| self.agents.ui(ui)),
+                View::Ask => return page(ui, &mut |ui| self.assistant.ui(ui)),
+                View::Workflows => {
+                    let (via, private) = (self.via, self.private);
+                    return page(ui, &mut |ui| self.workflow.ui(ui, via, private));
+                }
+                _ => {}
+            }
+            if view == View::Firmware {
                 let id = self
                     .selected()
                     .ok()
@@ -560,9 +649,9 @@ impl eframe::App for App {
                     ui.heading(theme::strong("Serial workspace").size(24.));
                     if let Ok(o) = self.options() {
                         ui.label(format!(
-                            "{}    ·    {:?}    ·    {} baud    ·    {}",
+                            "{}    ·    {}    ·    {} baud    ·    {}",
                             o.profile.alias,
-                            o.via(),
+                            theme::link(o.via()),
                             self.baud,
                             self.format
                         ));
