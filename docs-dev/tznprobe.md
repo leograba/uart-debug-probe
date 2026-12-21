@@ -357,22 +357,59 @@ read the corrected approvals view and found no blocking defect; its
 suggestion to hide a connection only once the revoke succeeds was
 applied and rechecked live.
 
-Left open, for the shared crates:
+## Host 3.7: approvals that name the agent and list live grants
 
-- `Broker` lists decisions, not live grants. The app lists connections
-  allowed within the hour and hides one after revoking it, so a grant
-  revoked from the CLI stays listed until it would have expired. A
-  `grants()` query would make the list exact.
-- The request preview of `uart_exchange` prints Rust `Option` debug
-  text (`Some("…")`), and the workflow preview is compact JSON. Both
-  deserve a readable form produced once in the shared crate, so the CLI,
-  the app and the hash of an approved workflow agree.
-- A connection is identified by process ID and nonce. The agent's name
-  from the MCP handshake is not stored, so the app cannot say which
-  agent asks.
-- Times are UTC because the app has no time-zone source. Local time
-  needs a dependency or a platform call.
-- The Serial sidebar is long. Pairing and the three sharing panels are
-  candidates for a view of their own.
-- The guide's app steps and figures for this layout are committed
-  locally and wait for the release that ships it.
+- [x] `Broker::grants()` returns the grants in force and `agent
+  permissions` prints them under `grants`. The app lists exactly these
+  under "Allowed without asking", with action, source and end time, so a
+  grant revoked from the CLI disappears at the next refresh.
+- [x] A connection stores the name its agent reports. Clients of the
+  2026 protocol send `clientInfo` with every request and older ones in
+  the handshake; both are read. The name is cut to 48 printable ASCII
+  characters and labelled as self-reported everywhere. It lives in a
+  new `agents` table, so a 3.6 binary sharing the database keeps
+  working: `requests` and `grants` are unchanged.
+- [x] `uart_exchange` requests read `Send N bytes: "…"` and `Wait up to
+  N s for: "…"` instead of Rust `Option` debug text.
+- [x] `Run::summary()` in the core states every fact of the JSON
+  preview as numbered lines. The CLI prompt, the app review and the MCP
+  request show it. `workflow run --preview` still prints the JSON, and
+  the approval scope is still its hash, so scripts and grants are
+  unaffected. Strings are quoted with escapes: text from a workflow
+  cannot add a line or drive the terminal.
+- [x] Times in the app are local, through chrono's `clock` feature.
+  chrono was already in Cargo.lock through another dependency.
+- [x] Sharing and pairing left the Serial sidebar for two views, Serial
+  apps and Wi-Fi. The navigation has eight entries.
+- [x] The guide describes this layout and ships with the release.
+
+- [x] `dev/workflow_check.py` reads the pytest example from
+  `user-docs/workflows.html`. The 3.6 guide restructure moved it there,
+  which would have failed the release interoperability job.
+
+Over MCP the 4096-byte preview limit now applies to the summary instead
+of the JSON, so a plan near the limit can differ from 3.6.
+
+Independent review: Claude Fable 5.2 (`claude-fable-5-2`), one pass, on
+the diff of the core, agents and CLI crates and the chrono dependency.
+No blocking defect. Checked against the code and found already safe:
+target and alias are `valid_name`, the stated byte count is what is
+written, a grant lasts one hour, an ACP connection has its own ID.
+Addressed: a name is kept while its connection has requests or grants,
+names are limited to letters, digits, space, dot, underscore and hyphen
+and quoted in the prompt, an exchange without send or expect states
+what it reads, the `agents` insert names its columns, one helper gives
+the fixture pin with both pins tested, up to 1000 grants are listed.
+
+Evidence on Linux with the bench Pico W, firmware 2.2.0, nothing wired:
+a Claude Code 2.1 session listed recordings and read one after a
+terminal approval that showed `claude-code`; a handshake-style client
+showed its name too; grant, repeat, revoke and a new request in the app;
+a private scripted session and an app terminal over Wi-Fi on internal
+loopback with the existing key folder, no pairing; workflow review and
+run over USB. Not run: pulses, a wired target, a model answer, Windows
+and macOS, a screen reader. The radio had stalled after about eleven
+hours of the earlier USB tests (`wifi=stalled`, the WHD driver repeating
+`failed to allocate a packet buffer for IOVA` on the console). The
+documented `reboot` brought it back online; the guide now quotes the
+message under the known issue.

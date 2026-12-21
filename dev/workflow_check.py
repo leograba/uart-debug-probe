@@ -50,7 +50,7 @@ seconds = 2
     result = agent_check.invoke(*command)
     assert result["completed"] == 3 and result["recording"] and not result["error"]
     assert agent_check.invoke("--private", *command)["recording"] is None
-    guide = Path("user-docs/automation.html").read_text()
+    guide = Path("user-docs/workflows.html").read_text()
     example = guide.split("<pre data-copy><code>def test_target_ready():")[1].split("</code>")[0]
     (home / "test_ready.py").write_text("def test_target_ready():" + example + "\n")
     (home / "check.toml").write_text(spec)
