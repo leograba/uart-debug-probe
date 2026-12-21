@@ -271,6 +271,7 @@ matching, pytest and serial interoperability passed. No wired fixture.
 | 3.4.0 | 50685870143 | 50689161706 | 50691672698 |
 | 3.5.0 | 50691958502 | 50693898002 | 50695838646 |
 | 3.6.0 | 50699740100 | 50701825909 | 50704760756 |
+| 3.7.0 | 50798697866 | 50803343248 | 50807192604 |
 
 Each stable tag passed all five platform builds, checksums, archive
 inspection and provenance verification for all 15 assets. Each guide
@@ -289,6 +290,17 @@ byte for byte. The released desktop reported 2.2.0 current. The downloaded
 Linux CLI passed online and offline flash dry runs, MCP permission and
 session tests, assistant fixtures, target analysis, authenticated control
 and workflow tests. No additional device flash or re-pair was needed.
+
+3.7.0 is host-only and carries the firmware 2.2.0 files of v3.6.0; see
+[firmware management](firmware-management.md). All 15 downloaded assets
+passed the checksum list and have a provenance attestation for the tag
+(looked up through the API; the local `gh` has no `attestation verify`,
+the workflow verified the carried files). The UF2 is byte-identical to
+the 3.6.0 one. The downloaded Linux x86-64 CLI and the 3.6.0 CLI both
+report the bench probe's firmware as current, the CLI passed a USB dry
+run and the desktop app its smoke test. All 16 deployed pages, `llms.txt`
+and the figures matched a fresh local build, and the cover links the 15
+assets of v3.7.0.
 
 ## Desktop design-system pass after 3.6
 
