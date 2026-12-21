@@ -247,7 +247,7 @@ impl Timeline {
             };
             match theme::confirm(
                 ui.ctx(),
-                &format!("Delete the recording of {}?", theme::timestamp(started)),
+                &format!("Delete the recording from {}?", theme::timestamp(started)),
                 message,
                 "Delete recording",
             ) {

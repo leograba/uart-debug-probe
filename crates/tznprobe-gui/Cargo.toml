@@ -11,6 +11,7 @@ tznprobe-core.workspace = true
 tznprobe-virtual.workspace = true
 tznprobe-transport.workspace = true
 vt100 = "0.16"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 rfd = "0.15"
 
 [target.'cfg(windows)'.dependencies]

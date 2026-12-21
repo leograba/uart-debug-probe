@@ -20,7 +20,10 @@ pub struct View {
 impl View {
     fn refresh(&mut self) {
         match Target::list() {
-            Ok(names) => self.names = names,
+            Ok(names) => {
+                self.names = names;
+                self.error.clear();
+            }
             Err(e) => self.error = e.to_string(),
         }
     }

@@ -6,14 +6,13 @@ use std::{
     time::{Duration, Instant},
 };
 use tznprobe_agents::{
-    policy::{Broker, Request},
+    policy::{Broker, Grant, Request},
     setup,
 };
 use tznprobe_core::history::now_us;
 
 /// A request waits this long for an answer, and a session grant lasts this long.
 const ASK_US: i64 = 30_000_000;
-const GRANT_US: i64 = 3_600_000_000;
 
 /// Display names in the order of `setup::CLIENTS`.
 fn client_name(id: &str) -> &str {
@@ -62,7 +61,11 @@ enum Action {
     Revoke(String),
 }
 /// The action, its own outcome, then the list as read afterwards.
-type Outcome = (Action, Result<(), String>, anyhow::Result<Vec<Request>>);
+type Outcome = (
+    Action,
+    Result<(), String>,
+    anyhow::Result<(Vec<Request>, Vec<Grant>)>,
+);
 
 #[derive(Default)]
 pub struct Panel {
@@ -73,15 +76,14 @@ pub struct Panel {
     registered: Option<(usize, Result<&'static str, String>)>,
     remove: bool,
     items: Vec<Request>,
+    grants: Vec<Grant>,
     audit: bool,
     updated: Option<Instant>,
     /// The list could not be read. Cleared by the next good read.
     error: String,
-    /// A decision or revoke failed. Stays until the next one.
-    failed: Option<(&'static str, String)>,
+    /// Decisions or revokes that failed. They stay until the next action.
+    failed: Vec<(&'static str, String)>,
     revoke: Option<String>,
-    /// Connections revoked here and when, so that only older grants are hidden.
-    revoked: Vec<(String, i64)>,
     queued: VecDeque<Action>,
     /// A decision or revoke is running.
     acting: bool,
@@ -99,7 +101,9 @@ impl Panel {
     }
     /// Decisions run in the order given, each after the list reader is idle.
     fn act(&mut self, action: Action) {
-        self.failed = None;
+        if !self.acting && self.queued.is_empty() {
+            self.failed.clear();
+        }
         self.queued.push_back(action);
     }
     fn task(&mut self, action: Action) {
@@ -115,7 +119,7 @@ impl Panel {
                 (Ok(b), Action::Revoke(client)) => b.revoke(client),
             }
             .map_err(|e| e.to_string());
-            let list = broker.and_then(|b| b.list(true));
+            let list = broker.and_then(|b| Ok((b.list(true)?, b.grants()?)));
             let _ = tx.send((action, acted, list));
         });
     }
@@ -128,16 +132,14 @@ impl Panel {
                     self.acting = false;
                     self.updated = Some(Instant::now());
                     match (action, acted) {
-                        // Hide the grants this revoke ended. Later ones show again.
-                        (Action::Revoke(client), Ok(())) => self.revoked.push((client, now_us())),
                         (Action::Revoke(_), Err(e)) => {
-                            self.failed = Some((
+                            self.failed.push((
                                 "Access wasn't revoked",
                                 format!("{e}. The connection keeps its grants. Try again"),
                             ));
                         }
                         (Action::Decide(..), Err(e)) => {
-                            self.failed = Some((
+                            self.failed.push((
                                 "Your answer wasn't recorded",
                                 format!("{e}. The agent may have to ask again"),
                             ));
@@ -145,8 +147,9 @@ impl Panel {
                         _ => {}
                     }
                     match list {
-                        Ok(items) => {
+                        Ok((items, grants)) => {
                             self.items = items;
+                            self.grants = grants;
                             self.error.clear();
                         }
                         Err(e) => self.error = e.to_string(),
@@ -155,7 +158,7 @@ impl Panel {
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.pending = None;
                     if self.acting {
-                        self.failed = Some((
+                        self.failed.push((
                             "The outcome is unknown",
                             "The permission worker stopped. Check the list below and repeat the action if needed".into(),
                         ));
@@ -204,7 +207,7 @@ impl Panel {
         if !self.error.is_empty() {
             theme::alert(ui, Tone::Danger, "Couldn't read permissions", &self.error);
         }
-        if let Some((title, message)) = &self.failed {
+        for (title, message) in &self.failed {
             theme::alert(ui, Tone::Danger, title, &format!("{message}."));
         }
         self.requests(ui);
@@ -223,7 +226,8 @@ impl Panel {
                 ui.ctx(),
                 "Revoke this connection's access?",
                 &format!(
-                    "The grants of connection {client} end now and its waiting requests are refused. The agent has to ask again."
+                    "The grants of {} end now and its waiting requests are refused. The agent has to ask again.",
+                    self.who(&client)
                 ),
                 "Revoke access",
             ) {
@@ -268,9 +272,16 @@ impl Panel {
                 });
                 ui.label(format!("Source: {}", r.scope));
                 ui.label(
-                    egui::RichText::new(format!("Connection {}", r.client))
-                        .size(12.)
-                        .color(theme::of(ui).text_secondary),
+                    egui::RichText::new(if r.agent.is_empty() {
+                        format!("From connection {}, which gave no name", r.client)
+                    } else {
+                        format!(
+                            "From an agent that calls itself {} · connection {}",
+                            r.agent, r.client
+                        )
+                    })
+                    .size(12.)
+                    .color(theme::of(ui).text_secondary),
                 );
                 if !r.preview.is_empty() {
                     theme::code_block(ui, &r.id, &r.preview, 140.);
@@ -303,37 +314,44 @@ impl Panel {
         }
     }
 
-    /// Connections that used a one-hour grant within the last hour. The broker
-    /// lists decisions, not live grants, so one revoked elsewhere stays listed.
-    fn connections(&mut self, ui: &mut egui::Ui) {
-        let now = now_us();
-        let mut seen: Vec<(&str, i64)> = vec![];
-        for r in &self.items {
-            let hidden = self
-                .revoked
-                .iter()
-                .any(|(c, at)| *c == r.client && r.created <= *at);
-            if matches!(
-                r.decision.as_str(),
-                "used-allow" | "granted" | "used-granted"
-            ) && now - r.created < GRANT_US
-                && !hidden
-                && !seen.iter().any(|(c, _)| *c == r.client)
-            {
-                seen.push((&r.client, r.created));
-            }
+    /// The name an agent gave for a connection, with the connection for certainty.
+    fn who(&self, client: &str) -> String {
+        let name = self
+            .grants
+            .iter()
+            .map(|g| (&g.client, &g.agent))
+            .chain(self.items.iter().map(|r| (&r.client, &r.agent)))
+            .find(|(c, name)| *c == client && !name.is_empty())
+            .map(|(_, name)| name.as_str());
+        match name {
+            Some(name) => format!("{name} (connection {client})"),
+            None => format!("connection {client}"),
         }
-        if seen.is_empty() {
+    }
+    /// Grants in force, as the broker holds them, grouped by connection.
+    fn connections(&mut self, ui: &mut egui::Ui) {
+        if self.grants.is_empty() {
             return;
         }
-        theme::section(ui, "Connections you allowed for 1 hour");
+        theme::section(ui, "Allowed without asking");
         let mut revoke = None;
-        theme::card(ui, |ui| {
-            for (client, at) in seen {
+        let mut clients: Vec<&str> = vec![];
+        for g in &self.grants {
+            if !clients.contains(&g.client.as_str()) {
+                clients.push(&g.client);
+            }
+        }
+        for client in clients {
+            theme::card(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.monospace(client);
+                    let name = self
+                        .grants
+                        .iter()
+                        .find(|g| g.client == client && !g.agent.is_empty())
+                        .map_or("Unnamed agent", |g| g.agent.as_str());
+                    ui.label(theme::strong(name));
                     ui.label(
-                        egui::RichText::new(format!("Last used {}", theme::timestamp(at)))
+                        egui::RichText::new(format!("connection {client}"))
                             .size(12.)
                             .color(theme::of(ui).text_secondary),
                     );
@@ -343,8 +361,19 @@ impl Panel {
                         }
                     });
                 });
-            }
-        });
+                egui::Grid::new(("grants", client))
+                    .num_columns(3)
+                    .spacing([16., 4.])
+                    .show(ui, |ui| {
+                        for g in self.grants.iter().filter(|g| g.client == client) {
+                            ui.label(sentence(&g.action));
+                            ui.label(&g.scope);
+                            ui.label(format!("until {}", theme::clock(g.until_us)));
+                            ui.end_row();
+                        }
+                    });
+            });
+        }
         if revoke.is_some() {
             self.revoke = revoke;
         }
@@ -357,7 +386,7 @@ impl Panel {
                 ui.label("No decisions yet.");
             }
             egui::Grid::new("decisions")
-                .num_columns(4)
+                .num_columns(5)
                 .spacing([16., 6.])
                 .show(ui, |ui| {
                     for r in &done {
@@ -366,6 +395,12 @@ impl Panel {
                         ui.horizontal(|ui| theme::badge(ui, text, tone));
                         ui.label(sentence(&r.action));
                         ui.label(&r.scope);
+                        ui.label(if r.agent.is_empty() {
+                            "Unnamed agent"
+                        } else {
+                            &r.agent
+                        })
+                        .on_hover_text(format!("Connection {}", r.client));
                         ui.end_row();
                     }
                 });

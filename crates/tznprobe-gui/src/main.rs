@@ -57,6 +57,8 @@ enum View {
     Workflows,
     Agents,
     Ask,
+    SerialApps,
+    Wifi,
     Firmware,
 }
 enum Update {
@@ -157,7 +159,7 @@ impl App {
             tunnels: vec![],
             confirm: false,
             smoke: if std::env::args().any(|a| a == "--smoke-test") {
-                7
+                9
             } else {
                 0
             },
@@ -209,6 +211,211 @@ impl App {
             self.history.open();
         }
     }
+    /// Ways to hand a UART to another program.
+    fn sharing(&mut self, ui: &mut egui::Ui) {
+        theme::page_header(
+            ui,
+            "Serial apps",
+            "Hand a UART to a script or to another serial program. The probe, UART and line come from the sidebar.",
+        );
+        theme::section(ui, "Scripted session");
+        theme::card(ui, |ui| {
+            ui.label("Keep the UART open after closing the app. Scripts can send bytes. Use a read-only terminal to watch.");
+            ui.horizontal(|ui| {
+                if ui.button("Start session").clicked() {
+                    let opts = self.options();
+                    self.task(move || {
+                        tznprobe_virtual::start_session(&opts?)?;
+                        Ok("Session started".into())
+                    });
+                }
+                if ui.button("Stop session").clicked() {
+                    let opts = self.options();
+                    self.task(move || {
+                        opts?.stop_session()?;
+                        Ok("Session stopped".into())
+                    });
+                }
+            });
+        });
+        ui.add_space(8.);
+        theme::section(ui, "Network serial port on this computer (RFC 2217)");
+        theme::card(ui, |ui| {
+            ui.label("Loopback only. Other local users can connect.");
+            ui.horizontal(|ui| {
+                ui.add(egui::DragValue::new(&mut self.local).prefix("Port "));
+                if ui.button("Start").clicked() {
+                    match self
+                        .options()
+                        .and_then(|o| Ok((o, TcpListener::bind(("127.0.0.1", self.local))?)))
+                    {
+                        Ok((o, s)) => {
+                            let stop = Arc::new(AtomicBool::new(false));
+                            let url = format!("rfc2217://{}", s.local_addr().unwrap());
+                            self.tunnels.push(Tunnel {
+                                label: url,
+                                stop: stop.clone(),
+                            });
+                            self.notice = "Listening on loopback".into();
+                            let tx = self.tx.clone();
+                            thread::spawn(move || {
+                                if let Err(e) = core::serve(s, &o, &stop) {
+                                    let _ = tx.send(Update::Notice(e.to_string()));
+                                }
+                                stop.store(true, Ordering::Relaxed);
+                            });
+                        }
+                        Err(e) => self.notice = e.to_string(),
+                    }
+                }
+            });
+            self.tunnels.retain(|t| {
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(&t.label).on_hover_text("Copy endpoint").clicked() {
+                        ui.ctx().copy_text(t.label.clone());
+                    }
+                    if ui.button("Stop").clicked() {
+                        t.stop.store(true, Ordering::Relaxed)
+                    }
+                });
+                !t.stop.load(Ordering::Relaxed)
+            });
+        });
+        ui.add_space(8.);
+        theme::section(ui, "Virtual serial port");
+        theme::card(ui, |ui| {
+            ui.label("Set framing here before attaching. Attachments survive app exit.");
+            if cfg!(windows) {
+                theme::input(
+                    ui,
+                    egui::TextEdit::singleline(&mut self.pair).hint_text("COM19,COM20"),
+                );
+            }
+            ui.horizontal(|ui| {
+                if ui.button("Attach").clicked() {
+                    let o = self.options();
+                    let pair = self.pair.clone();
+                    self.task(move || tznprobe_virtual::start(&o?, &pair))
+                }
+                if ui.button("Detach").clicked() {
+                    let o = self.options();
+                    self.task(move || {
+                        o?.detach()?;
+                        Ok("Detached".into())
+                    });
+                }
+            });
+        });
+        ui.add_space(14.);
+    }
+    /// Add a probe that is reached over Wi-Fi.
+    fn pairing(&mut self, ui: &mut egui::Ui) {
+        theme::page_header(
+            ui,
+            "Wi-Fi",
+            "Import a key folder someone gave you, or pair the selected probe with your network over USB.",
+        );
+        theme::section(ui, "Name for the new profile");
+        theme::card(ui, |ui| {
+            theme::field_label(ui, "Profile name");
+            theme::input(
+                ui,
+                egui::TextEdit::singleline(&mut self.alias)
+                    .hint_text("bench")
+                    .desired_width(280.),
+            );
+            ui.label(
+                RichText::new("Letters, digits, dash and underscore. Importing and pairing both save under this name.")
+                    .size(12.)
+                    .color(theme::of(ui).text_secondary),
+            );
+        });
+        ui.add_space(8.);
+        theme::section(ui, "Import a key folder");
+        theme::card(ui, |ui| {
+            ui.label("Use the folder of key files that the person who paired the probe gave you.");
+            theme::field_label(ui, "Host or address (optional)");
+            theme::input(
+                ui,
+                egui::TextEdit::singleline(&mut self.host)
+                    .hint_text("probe-example.local")
+                    .desired_width(280.),
+            );
+            if ui
+                .add_enabled(
+                    core::valid_name(&self.alias),
+                    egui::Button::new("Choose key folder…"),
+                )
+                .clicked()
+                && let Some(path) = rfd::FileDialog::new().pick_folder()
+            {
+                let p = {
+                    if !self.host.is_empty() {
+                        Ok(Profile {
+                            version: 1,
+                            alias: self.alias.clone(),
+                            serial: self.alias.clone(),
+                            host: Some(self.host.clone()),
+                            ..Default::default()
+                        })
+                    } else {
+                        self.selected()
+                    }
+                };
+                let alias = self.alias.clone();
+                self.task(move || {
+                    Ok(format!(
+                        "Imported {}",
+                        core::setup(p?, &alias, Setup::Import(&path))?.alias
+                    ))
+                });
+            }
+        });
+        ui.add_space(8.);
+        theme::section(ui, "Pair the selected probe over USB");
+        theme::card(ui, |ui| {
+            theme::alert(
+                ui,
+                theme::Tone::Warning,
+                "Pairing replaces every key on the probe",
+                "Existing Wi-Fi profiles for this probe stop working on every computer, and the probe restarts.",
+            );
+            theme::field_label(ui, "Network name (2.4 GHz, WPA2 Personal)");
+            theme::input(
+                ui,
+                egui::TextEdit::singleline(&mut self.ssid).desired_width(280.),
+            );
+            theme::field_label(ui, "Passphrase");
+            theme::input(
+                ui,
+                egui::TextEdit::singleline(&mut self.pass)
+                    .password(true)
+                    .desired_width(280.),
+            );
+            theme::checkbox(
+                ui,
+                &mut self.confirm,
+                "Replace all keys and restart the probe",
+            );
+            let ready = self.confirm && core::valid_name(&self.alias);
+            if theme::danger(ui, "Pair selected probe", ready).clicked() {
+                self.confirm = false;
+                let (p, alias, ssid, pass) = (
+                    self.selected(),
+                    self.alias.clone(),
+                    self.ssid.clone(),
+                    std::mem::take(&mut self.pass),
+                );
+                self.task(move || {
+                    Ok(format!(
+                        "Paired {}",
+                        core::setup(p?, &alias, Setup::Pair(&ssid, &pass))?.alias
+                    ))
+                });
+            }
+        });
+        ui.add_space(14.);
+    }
     fn sidebar(&mut self, ui: &mut egui::Ui) {
         ui.add_space(10.);
         ui.horizontal(|ui| {
@@ -242,6 +449,8 @@ impl App {
                 (View::Workflows, "Workflows", 0),
                 (View::Agents, "Coding agents", self.agents.waiting()),
                 (View::Ask, "Ask", 0),
+                (View::SerialApps, "Serial apps", 0),
+                (View::Wifi, "Wi-Fi", 0),
                 (View::Firmware, "Firmware", 0),
             ] {
                 if theme::nav_item(ui, self.view == view, label, count).clicked() {
@@ -274,7 +483,7 @@ impl App {
             ui.label(if self.view == View::Firmware {
                 "Connect a Pico W over USB or refresh recovery drives."
             } else {
-                "Connect a Pico W over USB or import Wi-Fi keys below."
+                "Connect a Pico W over USB, or import Wi-Fi keys in the Wi-Fi view."
             });
         }
         for (p, states) in self.profiles.iter().zip(&self.sessions) {
@@ -292,7 +501,7 @@ impl App {
                     self.host.clear();
                     self.confirm = false;
                 }
-                if self.chosen == p.alias && self.view == View::Serial {
+                if self.chosen == p.alias && matches!(self.view, View::Serial | View::SerialApps) {
                     if let Some(h) = &p.host {
                         ui.small(h);
                     }
@@ -309,6 +518,10 @@ impl App {
             ui.label("Disconnect target wiring before updating. Firmware operations use USB.");
             return;
         }
+        if self.view == View::Wifi {
+            ui.label("Pairing uses the selected probe over USB. Importing keys needs no probe.");
+            return;
+        }
         theme::section(ui, "Connection");
         ui.horizontal(|ui| {
             for (v, l) in [(Via::Auto, "Auto"), (Via::Usb, "USB"), (Via::Wifi, "Wi-Fi")] {
@@ -319,7 +532,7 @@ impl App {
             theme::checkbox(ui, &mut self.private, "Private session");
             if self.private {
                 theme::badge(ui, "Recording off", theme::Tone::Neutral);
-            } else if self.monitor && self.view == View::Serial {
+            } else if self.monitor && self.view != View::Workflows {
                 theme::badge(ui, "Monitor adds nothing", theme::Tone::Neutral);
             } else {
                 theme::badge(ui, "Recording on", theme::Tone::Success);
@@ -365,6 +578,9 @@ impl App {
         });
         theme::checkbox(ui, &mut self.monitor, "Read-only monitor");
         ui.add_space(4.);
+        if self.view == View::SerialApps {
+            return;
+        }
         let width = ui.available_width();
         if theme::primary(ui, "Open terminal", Some(width)).clicked() {
             self.open(false)
@@ -372,158 +588,6 @@ impl App {
         if ui.button("USB management console").clicked() {
             self.open(true)
         }
-        ui.add_space(8.);
-        ui.collapsing("Programmable session", |ui|{
-            ui.label("Keep the UART open after closing the app. Scripts can send bytes. Use a read-only terminal to watch.");
-            ui.horizontal(|ui|{
-                if ui.button("Start session").clicked(){
-                    let opts=self.options();
-                    self.task(move||{
-                        tznprobe_virtual::start_session(&opts?)?;
-                        Ok("Session started".into())
-                    });
-                }
-                if ui.button("Stop session").clicked(){
-                    let opts=self.options();
-                    self.task(move||{
-                        opts?.stop_session()?;
-                        Ok("Session stopped".into())
-                    });
-                }
-            });
-        });
-        ui.collapsing("Local RFC 2217", |ui| {
-            ui.label("Loopback only. Other local users can connect.");
-            ui.horizontal(|ui| {
-                ui.add(egui::DragValue::new(&mut self.local).prefix("Port "));
-                if ui.button("Start").clicked() {
-                    match self
-                        .options()
-                        .and_then(|o| Ok((o, TcpListener::bind(("127.0.0.1", self.local))?)))
-                    {
-                        Ok((o, s)) => {
-                            let stop = Arc::new(AtomicBool::new(false));
-                            let url = format!("rfc2217://{}", s.local_addr().unwrap());
-                            self.tunnels.push(Tunnel {
-                                label: url,
-                                stop: stop.clone(),
-                            });
-                            self.notice = "Listening on loopback".into();
-                            let tx = self.tx.clone();
-                            thread::spawn(move || {
-                                if let Err(e) = core::serve(s, &o, &stop) {
-                                    let _ = tx.send(Update::Notice(e.to_string()));
-                                }
-                                stop.store(true, Ordering::Relaxed);
-                            });
-                        }
-                        Err(e) => self.notice = e.to_string(),
-                    }
-                }
-            });
-            self.tunnels.retain(|t| {
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button(&t.label).on_hover_text("Copy endpoint").clicked() {
-                        ui.ctx().copy_text(t.label.clone());
-                    }
-                    if ui.button("Stop").clicked() {
-                        t.stop.store(true, Ordering::Relaxed)
-                    }
-                });
-                !t.stop.load(Ordering::Relaxed)
-            });
-        });
-        ui.collapsing("Virtual serial port", |ui| {
-            ui.label("Set framing here before attaching. Attachments survive app exit.");
-            if cfg!(windows) {
-                theme::input(
-                    ui,
-                    egui::TextEdit::singleline(&mut self.pair).hint_text("COM19,COM20"),
-                );
-            }
-            ui.horizontal(|ui| {
-                if ui.button("Attach").clicked() {
-                    let o = self.options();
-                    let pair = self.pair.clone();
-                    self.task(move || tznprobe_virtual::start(&o?, &pair))
-                }
-                if ui.button("Detach").clicked() {
-                    let o = self.options();
-                    self.task(move || {
-                        o?.detach()?;
-                        Ok("Detached".into())
-                    });
-                }
-            });
-        });
-        ui.collapsing("Pair or import", |ui| {
-            theme::input(
-                ui,
-                egui::TextEdit::singleline(&mut self.alias).hint_text("New profile name"),
-            );
-            theme::input(
-                ui,
-                egui::TextEdit::singleline(&mut self.host).hint_text("Host override (optional)"),
-            );
-            if ui
-                .add_enabled(
-                    core::valid_name(&self.alias),
-                    egui::Button::new("Import key directory"),
-                )
-                .clicked()
-                && let Some(path) = rfd::FileDialog::new().pick_folder()
-            {
-                let p = {
-                    if !self.host.is_empty() {
-                        Ok(Profile {
-                            version: 1,
-                            alias: self.alias.clone(),
-                            serial: self.alias.clone(),
-                            host: Some(self.host.clone()),
-                            ..Default::default()
-                        })
-                    } else {
-                        self.selected()
-                    }
-                };
-                let alias = self.alias.clone();
-                self.task(move || {
-                    Ok(format!(
-                        "Imported {}",
-                        core::setup(p?, &alias, Setup::Import(&path))?.alias
-                    ))
-                });
-            }
-            ui.separator();
-            ui.label("USB pairing · WPA2 Personal");
-            theme::input(
-                ui,
-                egui::TextEdit::singleline(&mut self.ssid).hint_text("2.4 GHz SSID"),
-            );
-            theme::input(
-                ui,
-                egui::TextEdit::singleline(&mut self.pass)
-                    .password(true)
-                    .hint_text("Passphrase"),
-            );
-            theme::checkbox(ui, &mut self.confirm, "Replace all keys and reboot");
-            let ready = self.confirm && core::valid_name(&self.alias);
-            if theme::danger(ui, "Pair selected probe", ready).clicked() {
-                self.confirm = false;
-                let (p, alias, ssid, pass) = (
-                    self.selected(),
-                    self.alias.clone(),
-                    self.ssid.clone(),
-                    std::mem::take(&mut self.pass),
-                );
-                self.task(move || {
-                    Ok(format!(
-                        "Paired {}",
-                        core::setup(p?, &alias, Setup::Pair(&ssid, &pass))?.alias
-                    ))
-                });
-            }
-        });
         if ui.button("Diagnose").clicked() {
             let p = self.selected();
             self.task(move || Ok(core::diagnose(&p?)))
@@ -599,11 +663,13 @@ impl eframe::App for App {
                 n => [
                     View::Serial,
                     View::Firmware,
+                    View::Wifi,
+                    View::SerialApps,
                     View::Ask,
                     View::Agents,
                     View::Workflows,
                     View::Recordings,
-                ][(n as usize - 1).min(5)],
+                ][(n as usize - 1).min(7)],
             };
             let page = |ui: &mut egui::Ui, add: &mut dyn FnMut(&mut egui::Ui)| {
                 egui::ScrollArea::vertical()
@@ -621,6 +687,8 @@ impl eframe::App for App {
                 View::Recordings => return page(ui, &mut |ui| self.history.ui(ui)),
                 View::Agents => return page(ui, &mut |ui| self.agents.ui(ui)),
                 View::Ask => return page(ui, &mut |ui| self.assistant.ui(ui)),
+                View::SerialApps => return page(ui, &mut |ui| self.sharing(ui)),
+                View::Wifi => return page(ui, &mut |ui| self.pairing(ui)),
                 View::Workflows => {
                     let (via, private) = (self.via, self.private);
                     return page(ui, &mut |ui| self.workflow.ui(ui, via, private));

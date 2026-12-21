@@ -31,60 +31,6 @@ impl Drop for Panel {
     }
 }
 
-/// The review text as indented lines. It is the same data the run is bound to.
-fn readable(preview: &str) -> String {
-    preview
-        .starts_with('{')
-        .then(|| serde_pretty(preview))
-        .flatten()
-        .unwrap_or_else(|| preview.to_string())
-}
-/// Indents compact JSON without parsing values, so nothing is reinterpreted.
-fn serde_pretty(text: &str) -> Option<String> {
-    let mut out = String::new();
-    let (mut depth, mut quoted, mut escaped) = (0usize, false, false);
-    let pad = |out: &mut String, depth: usize| {
-        out.push('\n');
-        out.extend(std::iter::repeat_n("  ", depth));
-    };
-    for c in text.chars() {
-        if quoted {
-            out.push(c);
-            match c {
-                _ if escaped => escaped = false,
-                '\\' => escaped = true,
-                '"' => quoted = false,
-                _ => {}
-            }
-            continue;
-        }
-        match c {
-            '"' => {
-                quoted = true;
-                out.push(c);
-            }
-            '{' | '[' => {
-                depth += 1;
-                out.push(c);
-                pad(&mut out, depth);
-            }
-            '}' | ']' => {
-                depth = depth.checked_sub(1)?;
-                pad(&mut out, depth);
-                out.push(c);
-            }
-            ',' => {
-                out.push(c);
-                pad(&mut out, depth);
-            }
-            ':' => out.push_str(": "),
-            c if c.is_whitespace() => {}
-            c => out.push(c),
-        }
-    }
-    (depth == 0 && !quoted).then_some(out)
-}
-
 impl Panel {
     pub fn running(&self) -> bool {
         self.worker.is_some()
@@ -152,7 +98,7 @@ impl Panel {
                         "Check the probe, the UART and each step. The run sends exactly this.",
                     );
                 }
-                theme::code_block(ui, "plan", &readable(&run.preview()), 320.);
+                theme::code_block(ui, "plan", &run.summary(), 320.);
                 ui.horizontal(|ui| {
                     back = theme::secondary(ui, "Back to editing", true).clicked();
                     start = theme::primary(ui, "Run workflow", None).clicked();
@@ -285,31 +231,4 @@ fn result(ui: &mut egui::Ui, r: &Report) {
             }
         }
     });
-}
-
-#[test]
-fn review_text_keeps_every_character_of_the_plan() {
-    let compact = r#"{"gpio":null,"plan":{"steps":[{"send":"a,b: {\"x\"}\r\n"}]},"uart":0}"#;
-    let shown = readable(compact);
-    assert!(shown.lines().count() > 5);
-    let strip = |s: &str| {
-        let (mut out, mut quoted, mut escaped) = (String::new(), false, false);
-        for c in s.chars() {
-            if quoted {
-                out.push(c);
-                match c {
-                    _ if escaped => escaped = false,
-                    '\\' => escaped = true,
-                    '"' => quoted = false,
-                    _ => {}
-                }
-            } else if !c.is_whitespace() {
-                quoted = c == '"';
-                out.push(c);
-            }
-        }
-        out
-    };
-    assert_eq!(strip(&shown), compact);
-    assert_eq!(readable("not json }"), "not json }");
 }

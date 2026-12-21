@@ -617,26 +617,32 @@ pub fn link(via: tznprobe_core::Via) -> &'static str {
     }
 }
 
-/// Date and time of a recording or request, from microseconds since 1970, in UTC.
+/// Date and time of a recording or request in this computer's time zone,
+/// from microseconds since 1970.
 pub fn timestamp(us: i64) -> String {
-    let secs = us.div_euclid(1_000_000);
-    let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
-    // Civil date from a day count (Howard Hinnant's algorithm).
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!(
-        "{year:04}-{month:02}-{day:02} {:02}:{:02}:{:02} UTC",
-        rem / 3600,
-        rem % 3600 / 60,
-        rem % 60
-    )
+    format_time(us, &chrono::Local)
+}
+/// Time of day only, for something that happens today.
+pub fn clock(us: i64) -> String {
+    chrono::DateTime::from_timestamp_micros(us)
+        .map(|t| {
+            t.with_timezone(&chrono::Local)
+                .format("%H:%M:%S")
+                .to_string()
+        })
+        .unwrap_or_default()
+}
+fn format_time<Z: chrono::TimeZone>(us: i64, zone: &Z) -> String
+where
+    Z::Offset: std::fmt::Display,
+{
+    chrono::DateTime::from_timestamp_micros(us)
+        .map(|t| {
+            t.with_timezone(zone)
+                .format("%Y-%m-%d %H:%M:%S")
+                .to_string()
+        })
+        .unwrap_or_else(|| "unknown time".into())
 }
 
 /// Product mark: the crossing lines of the guide's logo on the brand color.
@@ -721,7 +727,20 @@ fn themes_keep_text_readable() {
 
 #[test]
 fn timestamps_are_calendar_dates() {
-    assert_eq!(timestamp(0), "1970-01-01 00:00:00 UTC");
-    assert_eq!(timestamp(951_782_400_000_000), "2000-02-29 00:00:00 UTC");
-    assert_eq!(timestamp(1_797_851_233_063_182), "2026-12-21 11:07:13 UTC");
+    let utc = chrono::Utc;
+    assert_eq!(format_time(0, &utc), "1970-01-01 00:00:00");
+    assert_eq!(
+        format_time(951_782_400_000_000, &utc),
+        "2000-02-29 00:00:00"
+    );
+    assert_eq!(
+        format_time(1_797_851_233_063_182, &utc),
+        "2026-12-21 11:07:13"
+    );
+    let plus2 = chrono::FixedOffset::east_opt(7200).unwrap();
+    assert_eq!(
+        format_time(1_797_851_233_063_182, &plus2),
+        "2026-12-21 13:07:13"
+    );
+    assert_eq!(format_time(i64::MAX, &utc), "unknown time");
 }
