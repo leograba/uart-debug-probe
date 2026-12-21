@@ -203,3 +203,34 @@ stall and does not identify its cause. The revised build passed 66 Python
 tests and 21 native Zephyr tests. Repeat guarded recovery and the delayed
 read test before approving normal firmware. Preserve the old profile until
 all legacy roles are verified after the upgrade.
+
+### Firmware 2.2.0 qualification at b6fe279
+
+The isolated RP2040 Pico W returned to BOOTSEL on schedule after physical
+recovery and a guarded flash. A second guarded boot passed the dual UART
+test, LED pattern restart and ROM return. The normal build retained all
+four existing TLS roles. Wireless control was unavailable until re-pairing.
+
+On two normal runs each UART matched 86,528 bytes with no errors or
+discards, including the delayed reads. The subsequent LED checks failed.
+The USB console remained responsive, the chip reported LED I/O errors and
+a wireless connection timed out despite an assigned address. This resembles
+the [known radio issue](wireless.md#open-hardware-issue). After a console
+restart the full test passed, including seven LED pulses and authenticated
+connections. Boot timing varied. The cause is unresolved. The watchdog
+change has not been proven to prevent the earlier USB hang.
+
+One full USB re-pair rotated all keys. Both private host profiles migrated.
+All five TLS roles authenticated. The CLI reported successful starts for
+USB reset on A, USB power button on B, wireless power button on A and
+wireless reset on B. Both writers and monitors stayed connected across
+a fifth authenticated control request. No external target was attached.
+These checks establish protocol acceptance only. Voltage, pulse width,
+external reset and power button behavior still require a wired fixture.
+
+Before and after pairing, wireless internal loopback matched 65,536 bytes
+per UART. Both monitors matched their writers. Monitor input was rejected
+and mixed USB and Wi-Fi writers passed. USB and Wi-Fi client suites passed.
+Two earlier Wi-Fi runs failed at the piped terminal immediately after
+terminating the prior writer. The unchanged suite passed on a subsequent
+run and again after pairing. Immediate reopen reliability remains uncertain.

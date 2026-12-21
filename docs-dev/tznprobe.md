@@ -270,14 +270,22 @@ matching, pytest and serial interoperability passed. No wired fixture.
 | 3.3.0 | 50680720741 | 50683405615 | 50685601418 |
 | 3.4.0 | 50685870143 | 50689161706 | 50691672698 |
 | 3.5.0 | 50691958502 | 50693898002 | 50695838646 |
+| 3.6.0 | 50699740100 | 50701825909 | 50704760756 |
 
 Each stable tag passed all five platform builds, checksums, archive
 inspection and provenance verification for all 15 assets. Each guide
 matched its 11 deployed pages and all cover downloads. Downloaded Linux
-x86-64 CLI and desktop tests included the firmware update check, original
-2.1.0 image download, USB dry run and synthetic serial clients. 3.3 added
+x86-64 CLI and desktop tests included the firmware update check,
+firmware download, USB dry run and synthetic serial clients. 3.3 added
 MCP tests and 3.4 added target checks. The 3.4 rehearsal retried one
 Linux runner after an unrelated APT feed returned HTTP 403. For 3.5,
 the released CLI passed the assistant fixtures and the local 1.5B model
 returned the expected word from synthetic data. None of these tests
 used a real target transcript or wired external target.
+
+For 3.6 the published 2.2.0 UF2 matched the normal image tested on the
+[isolated Pico W](hardware.md#firmware-220-qualification-at-b6fe279)
+byte for byte. The released desktop reported 2.2.0 current. The downloaded
+Linux CLI passed online and offline flash dry runs, MCP permission and
+session tests, assistant fixtures, target analysis, authenticated control
+and workflow tests. No additional device flash or re-pair was needed.
