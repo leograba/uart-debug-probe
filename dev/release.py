@@ -185,13 +185,37 @@ def package(tag, platform):
             print(name, name.stat().st_size)
 
 
-# Legacy downloads while Pages still serves a 3.2–3.5 release.
-SOURCE = "7c2ed2ababb3a1197c1f968fab7a54bf5c49e30c"
-PIN = {
-    "tznprobe-firmware-v2.1.0-pico-w.uf2": "dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655",  # noqa: E501
-    "tznprobe-firmware-v2.1.0-pico-w.json": "564061435cc0b16834440af738219f0964267231f745d2633ac5d3a0526747cd",  # noqa: E501
-    "FIRMWARE-NOTICES.txt": "960d057f5b1a0bc1143aa95cd32d0af912f231657653640df6f7ef545e2faa8f",
+# Firmware that host-only releases carry unchanged, by the tag that built it:
+# the source commit and the SHA-256 of each of its three files.
+BUNDLES = {
+    "v3.1.0": (
+        "7c2ed2ababb3a1197c1f968fab7a54bf5c49e30c",
+        {
+            "tznprobe-firmware-v2.1.0-pico-w.uf2": "dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655",  # noqa: E501
+            "tznprobe-firmware-v2.1.0-pico-w.json": "564061435cc0b16834440af738219f0964267231f745d2633ac5d3a0526747cd",  # noqa: E501
+            "FIRMWARE-NOTICES.txt": "960d057f5b1a0bc1143aa95cd32d0af912f231657653640df6f7ef545e2faa8f",  # noqa: E501
+        },
+    ),
+    "v3.6.0": (
+        "b6fe279763c3facd370890c3d91cde9f71d4bae5",
+        {
+            "tznprobe-firmware-v2.2.0-pico-w.uf2": "9172d6a222d7f40cdf70447a74f7e898a005b42b294bcebe51a6c52c40b8f369",  # noqa: E501
+            "tznprobe-firmware-v2.2.0-pico-w.json": "ec539c2cd77144bc03cf835ef3f47d9ea83b9045af5f01b655c312ff4554d274",  # noqa: E501
+            "FIRMWARE-NOTICES.txt": "960d057f5b1a0bc1143aa95cd32d0af912f231657653640df6f7ef545e2faa8f",  # noqa: E501
+        },
+    ),
 }
+# The firmware release this host release carries. The workflow downloads
+# from the same tag and rejects firmware source changes since its commit.
+CARRIED = "v3.6.0"
+
+
+def pinned():
+    source, pins = BUNDLES[CARRIED]
+    for name in firmware.FILES:
+        if hashlib.sha256((DIST / name).read_bytes()).hexdigest() != pins.get(name):
+            raise ValueError("Pinned release asset mismatch")
+    return firmware.verify(DIST, source)
 
 
 def manifest(tag):
@@ -201,7 +225,9 @@ def manifest(tag):
     data = {
         "tag": tag,
         "commit": os.environ["GITHUB_SHA"],
-        "firmware": firmware.verify(DIST, os.environ["GITHUB_SHA"]),
+        "firmware": None,
+        "bundled_firmware": pinned(),
+        "firmware_source_tag": CARRIED,
         "assets": files,
     }
     (DIST / "release.json").write_text(json.dumps(data, indent=2) + "\n")
@@ -223,15 +249,17 @@ def guide(tag, site, repo, strict=True, released=False):
     )
     meta = data.get("firmware")
     source = data.get("commit")
+    pins = {}
     if "bundled_firmware" in data:
-        if meta is not None or data.get("firmware_source_tag") != "v3.1.0":
+        origin = data.get("firmware_source_tag")
+        if meta is not None or not isinstance(origin, str) or origin not in BUNDLES:
             raise ValueError("ambiguous firmware source")
-        source = SOURCE
+        source, pins = BUNDLES[origin]
         meta = data["bundled_firmware"]
         if (
             not isinstance(meta, dict)
-            or meta.get("sha256") != PIN["tznprobe-firmware-v2.1.0-pico-w.uf2"]
-            or not released
+            or meta.get("sha256") not in [v for k, v in pins.items() if k.endswith(".uf2")]
+            or (not released and (origin != CARRIED or meta != pinned()))
         ):
             raise ValueError("invalid pinned firmware")
     extras = []
@@ -255,10 +283,10 @@ def guide(tag, site, repo, strict=True, released=False):
             if digest != meta.get("sha256") or json.loads((DIST / extras[1]).read_text()) != meta:
                 raise ValueError("firmware digest or sidecar mismatch")
             if "bundled_firmware" in data and any(
-                hashlib.sha256((DIST / name).read_bytes()).hexdigest() != PIN.get(name)
+                hashlib.sha256((DIST / name).read_bytes()).hexdigest() != pins.get(name)
                 for name in extras
             ):
-                raise ValueError("invalid legacy assets")
+                raise ValueError("carried firmware file mismatch")
         if not released and meta != firmware.verify(DIST, source):
             raise ValueError("firmware metadata mismatch")
     elif not released:
@@ -389,7 +417,7 @@ def main():
     if args.action == "package":
         package(args.tag, args.platform)
     elif args.action == "firmware":
-        firmware.package(DIST)
+        pinned()
     elif args.action == "manifest":
         manifest(args.tag)
     elif args.action in ("guide", "preview", "publish"):

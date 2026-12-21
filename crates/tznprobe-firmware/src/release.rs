@@ -235,17 +235,30 @@ fn github_chain_and_stable_selection() {
     assert!(get(&rows).is_err());
 }
 
-const BUNDLE_HASH: &str = "dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655";
-const BUNDLE_SOURCE: &str = "7c2ed2ababb3a1197c1f968fab7a54bf5c49e30c";
+/// Firmware that host-only releases carry unchanged: the tag that built it,
+/// the SHA-256 of its UF2 and its source commit.
+const BUNDLES: [(&str, &str, &str); 2] = [
+    (
+        "v3.1.0",
+        "dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655",
+        "7c2ed2ababb3a1197c1f968fab7a54bf5c49e30c",
+    ),
+    (
+        "v3.6.0",
+        "9172d6a222d7f40cdf70447a74f7e898a005b42b294bcebe51a6c52c40b8f369",
+        "b6fe279763c3facd370890c3d91cde9f71d4bae5",
+    ),
+];
 
 fn resolve_bundle(mut data: Manifest) -> Result<Option<Manifest>> {
     if let Some(bundled) = data.bundled_firmware.take() {
         ensure!(data.firmware.is_null(), "ambiguous firmware bundle");
-        if data.firmware_source_tag.as_deref() != Some("v3.1.0") || bundled["sha256"] != BUNDLE_HASH
-        {
+        let Some((_, _, source)) = BUNDLES.iter().find(|(tag, hash, _)| {
+            data.firmware_source_tag.as_deref() == Some(*tag) && bundled["sha256"] == *hash
+        }) else {
             return Ok(None);
-        }
-        data.commit = BUNDLE_SOURCE.into();
+        };
+        data.commit = (*source).into();
         data.firmware = bundled;
     }
     Ok((!data.firmware.is_null()).then_some(data))
@@ -259,8 +272,15 @@ fn host_only_provenance() -> Result<()> {
     assert!(check(&data)?.is_none());
     data["bundled_firmware"] = json!({"sha256":"bad"});
     assert!(check(&data)?.is_none());
-    data["bundled_firmware"]["sha256"] = json!(BUNDLE_HASH);
-    assert_eq!(check(&data)?.unwrap().commit, BUNDLE_SOURCE);
+    for (tag, hash, source) in BUNDLES {
+        data["firmware_source_tag"] = json!(tag);
+        data["bundled_firmware"]["sha256"] = json!(hash);
+        assert_eq!(check(&data)?.unwrap().commit, source);
+    }
+    // A known image under another release's tag is not accepted.
+    data["firmware_source_tag"] = json!("v3.1.0");
+    assert!(check(&data)?.is_none());
+    data["bundled_firmware"]["sha256"] = json!(BUNDLES[0].1);
     data["firmware_source_tag"] = json!("other");
     assert!(check(&data)?.is_none());
     data["firmware"] = json!({});

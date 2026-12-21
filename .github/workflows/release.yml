@@ -27,6 +27,8 @@ jobs:
       - id: check
         run: |
           set -eu
+          # Host-only release: firmware 2.2.0 is carried from v3.6.0 unchanged.
+          git diff --exit-code b6fe279763c3facd370890c3d91cde9f71d4bae5 HEAD -- app west.yml requirements.lock dev/firmware.py
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             git merge-base --is-ancestor HEAD refs/remotes/origin/main
             tag="$GITHUB_REF_NAME"
@@ -116,6 +118,9 @@ jobs:
           retention-days: 5
 
   interoperability:
+    permissions:
+      contents: read
+      attestations: read
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -130,7 +135,21 @@ jobs:
           sudo apt-get install -y python3-venv libudev-dev gensio-bin picocom tio minicom
           ./probe setup
           ./probe check
+          mkdir -p dist
+          for file in tznprobe-firmware-v2.2.0-pico-w.{uf2,json} FIRMWARE-NOTICES.txt; do
+            curl --fail --location --retry 3 --max-time 90 "https://github.com/${GITHUB_REPOSITORY}/releases/download/v3.6.0/$file" -o "dist/$file"
+          done
           python3 dev/release.py firmware "$TAG"
+      - name: Verify original firmware provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in dist/{tznprobe-firmware-v2.2.0-pico-w.{uf2,json},FIRMWARE-NOTICES.txt}; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --limit 200 --source-ref refs/tags/v3.6.0 \
+              --source-digest b6fe279763c3facd370890c3d91cde9f71d4bae5 \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          done
+      - run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           cargo +"$RUST_VERSION" build --locked -p tznprobe-cli
           .probe/bootstrap/bin/uv pip install --python .probe/runtime/bin/python --target .probe/interop --require-hashes -r dev/interop.lock

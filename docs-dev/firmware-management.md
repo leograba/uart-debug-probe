@@ -139,6 +139,24 @@ and firmware_source_tag and check the pinned digest and original source.
 When changing firmware, restore the direct build and same-commit manifest
 and retain support for reading older bundles.
 
+Host 3.7 carries the three firmware 2.2.0 files of v3.6.0 the same way,
+because a rebuild at a new revision would make every updated probe report
+"same version, different build". `BUNDLES` in `dev/release.py` and in
+the firmware crate list both carried images; `CARRIED` names the one a
+new release publishes, and a test keeps the tool, the workflow and the
+apps on the same tag, commit and digest. 3.1 to 3.6 apps skip the 3.7
+manifest and find v3.6.0. `release.py firmware` verifies downloaded files
+and does not build. For the next firmware change: return `manifest()`
+and the `firmware` action to `firmware.package` and `firmware.verify`
+with `GITHUB_SHA`, drop the diff guard, the download and the provenance
+step from the workflow, and keep `BUNDLES` for published releases.
+
+Claude Fable 5.2 (`claude-fable-5-2`) reviewed this change once and found
+no blocking defect. Added after it: tests for an earlier bundle, a known
+image under another tag and changed notices, the consistency test, a
+type check on the source tag and a wider attestation lookup. Left as
+is: the diff guard covers the same paths as for 3.2 to 3.5.
+
 ## Firmware 2.2 distribution
 
 3.6 returns to same-commit host and firmware assembly. The boot seed
