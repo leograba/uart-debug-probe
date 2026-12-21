@@ -187,15 +187,15 @@ tznprobe: workflow stopped after 1 steps</code></pre></div>
 
 <h3 id="workflow-app">In the desktop app</h3>
 <ol>
-  <li>Choose the link and <b>Private session</b> in the sidebar, then press <b>Target workflow</b>.</li>
-  <li>Press <b>Example</b>, or <b>Open TOML</b> to load a file, and edit the steps in the box.</li>
-  <li>Press <b>Review actions</b> and read the preview.</li>
-  <li>Press <b>Run once</b>, or <b>Edit</b> to go back. <b>Cancel remaining steps</b> stops a run. Closing the window also cancels it.</li>
-  <li>The result line shows the steps completed, the time, the bytes received, <i>Passed</i> or the error, and the recording ID.</li>
+  <li>Choose <b>Workflows</b> in the sidebar, then the link and <b>Private session</b> under <b>Connection</b>.</li>
+  <li>Press <b>Insert example</b>, or <b>Open file…</b> to load one, and edit the steps in the box.</li>
+  <li>Press <b>Review workflow</b> and read the review: the probe, the UART, the link and every step. A workflow with a pulse shows a warning and the pin.</li>
+  <li>Press <b>Run workflow</b>, or <b>Back to editing</b>. <b>Cancel remaining steps</b> stops a run. The other views are unavailable until it ends, and closing the app cancels it.</li>
+  <li><b>Last run</b> shows <i>Workflow passed</i>, or the step that failed and why, with the steps completed, the time, the bytes received and the recording ID.</li>
 </ol>
 
 <h3 id="workflow-agent">From a coding agent</h3>
-<p>A connected <a href="agents.html">coding agent</a> can propose a workflow as text with the <code>run_workflow</code> tool. The request shows the same preview. Read all of it, including <code>gpio</code>. <b>Allow for session</b> lets that agent connection run the identical workflow again for up to one hour, pulses included, so prefer <b>Allow once</b> for anything that touches hardware.</p>
+<p>A connected <a href="agents.html">coding agent</a> can propose a workflow as text with the <code>run_workflow</code> tool. The request shows the same preview. Read all of it, including <code>gpio</code>. <b>Allow for 1 hour</b> lets that agent connection run the identical workflow again for up to one hour, pulses included, so prefer <b>Allow once</b> for anything that touches hardware.</p>
 
 <h2 id="pulse">Reset and power-button pulses</h2>
 <p>With firmware 2.2, the probe can pull one of four spare pins low for a moment, to press a reset or power button through a fixture you build. This is optional. Nothing happens on these pins unless a target description says a fixture is connected and you run a pulse.</p>

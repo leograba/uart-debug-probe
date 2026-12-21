@@ -767,12 +767,18 @@ def window(height):
     return parts
 
 
-def view_switch(firmware):
-    line = 'stroke="var(--line)"'
+NAV = ("Serial", "Recordings", "Workflows", "Coding agents", "Ask", "Firmware")
+
+
+def nav(current):
+    """Side navigation of the desktop app. Ends at y = 232."""
     parts = []
-    for x, w, name, on in ((40, 62, "Serial", not firmware), (108, 84, "Firmware", firmware)):
-        parts.append(rect(x, 82, w, 26, "f-accent" if on else "bg", 6, "" if on else line))
-        parts.append(text(x + w / 2, 100, name, "onpill b s" if on else "s", "middle"))
+    for i, name in enumerate(NAV):
+        y = 80 + i * 25
+        if name == current:
+            parts.append(rect(40, y, 230, 24, "f-accent", 6))
+        parts.append(text(52, y + 17, name, "onpill b s" if name == current else "s"))
+    parts.append(path("M40 240H270", "thin s-line"))
     return parts
 
 
@@ -787,13 +793,16 @@ def button(x, y, label, primary=False, h=26):
 
 def firmware():
     parts = window(430)
-    parts += view_switch(True)
-    parts.append(text(40, 134, "Probes", "muted xs b"))
-    parts.append(rect(40, 144, 230, 28, "f-accent", 6) + text(52, 163, "bench   USB", "onpill b s"))
+    parts += nav("Firmware")
+    parts.append(text(40, 264, "Probes", "muted xs b"))
+    parts.append(
+        rect(40, 274, 230, 28, "bg", 6, 'stroke="var(--accent)"')
+        + text(52, 293, "bench   USB", "b s")
+    )
     for i, row in enumerate(
         ("Disconnect target wiring before", "updating. Firmware operations", "use USB.")
     ):
-        parts.append(text(40, 204 + i * 17, row, "muted s"))
+        parts.append(text(40, 334 + i * 17, row, "muted s"))
     parts.append(text(306, 62, "Pico W firmware", "b l"))
     parts.append(text(306, 84, "Original Raspberry Pi Pico W  ·  RP2040  ·  USB only", "muted s"))
     y = 116
@@ -820,7 +829,7 @@ def firmware():
     parts.append(text(306, 398, "Manual recovery", "muted xs b"))
     parts.append(button(306, 408, "Refresh recovery drives")[1])
     for n, (x, y) in enumerate(
-        ((282, 158), (662, 139), (790, 203), (556, 342), (504, 421)), start=1
+        ((282, 288), (662, 139), (790, 203), (556, 342), (504, 421)), start=1
     ):
         parts.append(badge(x, y, str(n)))
     return 960, 470, parts
@@ -829,55 +838,51 @@ def firmware():
 def app():
     line = 'stroke="var(--line)"'
     parts = window(680)
-    parts += view_switch(False)
-    side = len(parts)
-    parts.append(text(40, 100, "Probes", "muted xs b"))
+    parts += nav("Serial")
+    parts.append(text(40, 264, "Probes", "muted xs b"))
     parts.append(
-        rect(40, 110, 230, 28, "f-accent", 6)
-        + text(52, 129, "bench   USB  Wi-Fi saved", "onpill b s")
+        rect(40, 274, 230, 28, "bg", 6, 'stroke="var(--accent)"')
+        + text(52, 293, "bench   USB  Wi-Fi saved", "b s")
     )
-    parts.append(text(52, 156, "probe-example.local", "muted xs"))
+    parts.append(text(52, 320, "probe-example.local", "muted xs"))
     parts.append(
-        rect(40, 164, 230, 26, "bg", 6, line) + text(52, 182, "UART0    usb terminal", "s")
+        rect(40, 328, 230, 26, "bg", 6, line) + text(52, 346, "UART0    usb terminal", "s")
     )
-    parts.append(text(52, 208, "UART1    –", "s"))
-    parts.append(path("M40 222H270", "thin s-line"))
-    parts.append(text(40, 244, "Connection", "muted xs b"))
-    tools = ("Target workflow", "Ask about a target", "Coding agents", "Receive history")
-    for i, name in enumerate(tools):
-        parts.append(button(40, 254 + i * 30, name, h=24)[1])
-    parts.append(
-        rect(40, 380, 14, 14, "bg", 3, line) + text(62, 392, "Private session (no RX history)", "s")
-    )
+    parts.append(text(52, 372, "UART1    –", "s"))
+    parts.append(path("M40 386H270", "thin s-line"))
+    parts.append(text(40, 408, "Connection", "muted xs b"))
     for i, name in enumerate(("Auto", "USB", "Wi-Fi")):
         x = 40 + i * 62
         parts.append(
-            rect(x, 408, 56, 26, "f-accent" if i == 0 else "bg", 6, "" if i == 0 else line)
+            rect(x, 418, 56, 26, "f-accent" if i == 0 else "bg", 6, "" if i == 0 else line)
         )
-        parts.append(text(x + 28, 426, name, "onpill b s" if i == 0 else "s", "middle"))
-    for x, w, value in ((40, 84, "115200"), (130, 50, "8N1"), (186, 60, "CR ▾")):
-        parts.append(rect(x, 444, w, 26, "bg", 6, line) + text(x + 10, 462, value, "mono s"))
-    parts.append(rect(40, 482, 14, 14, "bg", 3, line) + text(62, 494, "Read-only monitor", "s"))
+        parts.append(text(x + 28, 436, name, "onpill b s" if i == 0 else "s", "middle"))
+    parts.append(rect(40, 456, 14, 14, "bg", 3, line) + text(62, 468, "Private session", "s"))
     parts.append(
-        rect(40, 508, 230, 32, "f-accent", 8)
-        + text(155, 529, "Open terminal", "onpill b", "middle")
+        rect(160, 452, 100, 22, "f-ok", 11)
+        + text(210, 467, "Recording on", "onpill b xs", "middle")
+    )
+    for x, w, value in ((40, 84, "115200"), (130, 50, "8N1"), (186, 60, "CR ▾")):
+        parts.append(rect(x, 486, w, 26, "bg", 6, line) + text(x + 10, 504, value, "mono s"))
+    parts.append(rect(40, 524, 14, 14, "bg", 3, line) + text(62, 536, "Read-only monitor", "s"))
+    parts.append(
+        rect(40, 550, 230, 32, "f-accent", 8)
+        + text(155, 571, "Open terminal", "onpill b", "middle")
     )
     parts.append(
-        rect(40, 548, 176, 26, "bg", 6, line) + text(52, 566, "USB management console", "s")
+        rect(40, 590, 176, 26, "bg", 6, line) + text(52, 608, "USB management console", "s")
     )
     panels = ("Programmable session", "Local RFC 2217", "Virtual serial port", "Pair or import")
     for i, name in enumerate(panels):
-        parts.append(text(40, 596 + i * 18, f"▸ {name}", "s"))
-    # The view switch sits above the probe list, so the rest moves down.
-    parts[side:] = ['<g transform="translate(0 34)">' + "".join(parts[side:]) + "</g>"]
+        parts.append(text(40, 636 + i * 17, f"▸ {name}", "s"))
     # Tabs, toolbar and the terminal
     parts.append(
-        rect(306, 36, 178, 28, "panel", 6) + text(318, 55, "bench · UART0 · Usb   ×", "b s")
+        rect(306, 36, 178, 28, "panel", 6) + text(318, 55, "bench · UART0 · USB   ×", "b s")
     )
-    parts.append(text(500, 55, "bench · UART1 · Wifi · monitor   ×", "muted s"))
+    parts.append(text(500, 55, "bench · UART1 · Wi-Fi · monitor   ×", "muted s"))
     parts.append(rect(760, 44, 14, 14, "bg", 3, line) + text(782, 56, "Split", "s"))
     parts.append(path("M306 74H924", "thin s-line"))
-    parts.append(text(306, 98, "bench · UART0 · Usb", "b s"))
+    parts.append(text(306, 98, "bench · UART0 · USB", "b s"))
     parts.append(rect(446, 82, 92, 24, "bg", 6, line) + text(492, 99, "Disconnect", "s", "middle"))
     parts.append(text(550, 99, "Connected", "muted s"))
     parts.append(text(306, 130, "RX 2048   TX 16", "mono s"))
@@ -907,7 +912,7 @@ def app():
     for i, row in enumerate(rows):
         parts.append(text(322, 178 + i * 22, row, "termink mono s"))
     parts.append(text(306, 684, "Ready", "muted s"))
-    spots = ((282, 158), (282, 334), (282, 455), (860, 51), (700, 94))
+    spots = ((282, 92), (282, 341), (282, 500), (860, 51), (700, 94))
     for n, (x, y) in enumerate(spots, start=1):
         parts.append(badge(x, y, str(n)))
     return 960, 720, parts
@@ -1019,7 +1024,7 @@ def approval():
     parts.append(text(765, 78, "within 30 seconds, or it is refused", "muted s", "middle"))
     rows = (
         ("Allow once", "this one call", True),
-        ("Allow for session", "same request, up to 1 hour", False),
+        ("Allow for 1 hour", "the same request again", False),
         ("Deny", "the call fails", False),
     )
     for i, (label, detail, primary) in enumerate(rows):

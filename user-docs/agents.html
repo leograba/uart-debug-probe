@@ -50,7 +50,7 @@
 <h1>Coding agents</h1>
 <p class="lede">Let the coding agent you already use read what your target printed, find the boot that failed and, when you allow it, type on the UART. tznprobe gives the agent a small set of tools and asks you before each one shares data or touches the target.</p>
 
-<figure><div class="frame"><img src="assets/img/approval.svg" width="960" height="330" alt="A coding agent on the left calls a tznprobe tool through a local MCP server. Listing recordings and targets is answered at once. Reading a recording, analyzing it, exchanging bytes on a UART and running a workflow wait for you. In the Coding agents window or with tznprobe agent decide you choose Allow once, Allow for session, which lasts up to one hour for the same request, or Deny. Only then does the agent get filtered output or reach the UART."></div><figcaption><b>The agent asks, you decide.</b> A request that gets no answer within 30 seconds is refused.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/approval.svg" width="960" height="330" alt="A coding agent on the left calls a tznprobe tool through a local MCP server. Listing recordings and targets is answered at once. Reading a recording, analyzing it, exchanging bytes on a UART and running a workflow wait for you. In the Coding agents window or with tznprobe agent decide you choose Allow once, Allow for 1 hour, which lasts up to one hour for the same request, or Deny. Only then does the agent get filtered output or reach the UART."></div><figcaption><b>The agent asks, you decide.</b> A request that gets no answer within 30 seconds is refused.</figcaption></figure>
 
 <h2 id="need">What you need</h2>
 <div class="table"><table>
@@ -80,7 +80,7 @@
   <li><h3>Apply it</h3>
     <p>This runs your agent's own command to add a server named <code>tznprobe</code> to your user-level configuration, replacing an entry of that name if there is one.</p>
 <pre data-copy><code>tznprobe agent setup claude --apply</code></pre>
-    <p>In the desktop app, press <b>Coding agents</b>, open <b>Connect an agent</b>, pick the agent and press <b>Register MCP server</b>.</p></li>
+    <p>In the desktop app, choose <b>Coding agents</b> in the sidebar. Under <b>Connect an agent</b>, pick the agent and press <b>Register with</b> and its name. <b>Remove registration…</b> undoes it after you confirm.</p></li>
   <li><h3>Restart the agent and try it</h3>
     <p>Start a new agent session and ask in your own words, for example:</p>
 <pre><code>List my tznprobe recordings and tell me whether the latest boot reached the login prompt.</code></pre>
@@ -108,14 +108,14 @@ Recordings are plain local data. An agent can list and analyze existing recordin
 <h2 id="approve">Approve or deny a request</h2>
 <p>A request waits for 30 seconds. With no answer, the agent is told that permission was denied or expired, and it can ask again.</p>
 <h3 id="approve-app">In the desktop app</h3>
-<p>The sidebar button reads <b>Coding agents · 1 pending</b> while a request waits. Open it and read the request: the action, what it covers, and for a write the exact text. Then choose:</p>
+<p><b>Coding agents</b> in the sidebar shows the number of requests waiting, whichever view you are in. Open it and read the request under <b>Waiting for you</b>: the action, the source it covers, the seconds left, and for a write the exact text. Then choose:</p>
 <div class="table"><table>
   <thead><tr><th>Button</th><th>Effect</th></tr></thead>
   <tbody>
     <tr><td><b>Allow once</b></td><td>This one call goes through.</td></tr>
-    <tr><td><b>Allow for session</b></td><td>The same agent connection may repeat the same request for up to one hour without asking. "The same" means the same action on the same recording, or the same session with exactly the same bytes to send, or exactly the same workflow, <b>pulses included</b>.</td></tr>
+    <tr><td><b>Allow for 1 hour</b></td><td>The same agent connection may repeat the same request for up to one hour without asking. "The same" means the same action on the same recording, or the same session with exactly the same bytes to send, or exactly the same workflow, <b>pulses included</b>.</td></tr>
     <tr><td><b>Deny</b></td><td>The call fails.</td></tr>
-    <tr><td><b>Revoke connection grants</b></td><td>Ends everything you allowed for that agent connection. It goes back to asking.</td></tr>
+    <tr><td><b>Revoke access…</b></td><td>Listed under <b>Connections you allowed for 1 hour</b>. After you confirm, it ends everything you allowed for that agent connection and refuses its waiting requests. The agent goes back to asking.</td></tr>
   </tbody>
 </table></div>
 <h3 id="approve-cli">In a terminal</h3>
