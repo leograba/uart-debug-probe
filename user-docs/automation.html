@@ -124,7 +124,7 @@ with serial.serial_for_url("rfc2217://127.0.0.1:7000", baudrate=115200, timeout=
 <pre data-copy><code><span class="p">$ </span>gensiot 'telnet(rfc2217=true),tcp,127.0.0.1,7000'</code></pre>
 
 <h2 id="app">From the desktop app</h2>
-<p>Select the probe, the UART and the connection in the sidebar, open <b>Local RFC 2217</b>, set a port, or leave 0 for a free one, and press <b>Start</b>. The listener appears as a button showing its address: press it to copy the address, and press <b>Stop</b> to end it. Listeners end when the app closes.</p>
+<p>Choose <b>Serial apps</b> in the sidebar, select the probe, the UART and the connection, and under <b>Network serial port on this computer (RFC 2217)</b> set a port, or leave 0 for a free one, and press <b>Start</b>. The listener appears as a button showing its address: press it to copy the address, and press <b>Stop</b> to end it. Listeners end when the app closes.</p>
 
 <h2 id="tested">What has been tested</h2>
 <p>On Linux, with a probe in <a href="diagnostics.html#selftest">self-test</a> so that it echoes, pySerial 3.5 and labgrid 26.1 exchanged binary data through the tunnel, and Miniterm and gensio echoed text, over both USB and Wi-Fi. The pytest example above also passed against a simulated probe. It has yet to be tested with an external target.</p>

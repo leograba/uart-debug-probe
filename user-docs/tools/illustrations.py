@@ -767,18 +767,27 @@ def window(height):
     return parts
 
 
-NAV = ("Serial", "Recordings", "Workflows", "Coding agents", "Ask", "Firmware")
+NAV = (
+    "Serial",
+    "Recordings",
+    "Workflows",
+    "Coding agents",
+    "Ask",
+    "Serial apps",
+    "Wi-Fi",
+    "Firmware",
+)
 
 
 def nav(current):
-    """Side navigation of the desktop app. Ends at y = 232."""
+    """Side navigation of the desktop app. The line under it is at y = 290."""
     parts = []
     for i, name in enumerate(NAV):
         y = 80 + i * 25
         if name == current:
             parts.append(rect(40, y, 230, 24, "f-accent", 6))
         parts.append(text(52, y + 17, name, "onpill b s" if name == current else "s"))
-    parts.append(path("M40 240H270", "thin s-line"))
+    parts.append(path("M40 290H270", "thin s-line"))
     return parts
 
 
@@ -794,6 +803,7 @@ def button(x, y, label, primary=False, h=26):
 def firmware():
     parts = window(430)
     parts += nav("Firmware")
+    side = len(parts)
     parts.append(text(40, 264, "Probes", "muted xs b"))
     parts.append(
         rect(40, 274, 230, 28, "bg", 6, 'stroke="var(--accent)"')
@@ -803,6 +813,8 @@ def firmware():
         ("Disconnect target wiring before", "updating. Firmware operations", "use USB.")
     ):
         parts.append(text(40, 334 + i * 17, row, "muted s"))
+    # The navigation is eight items long, so the rest of the sidebar sits lower.
+    parts[side:] = ['<g transform="translate(0 50)">' + "".join(parts[side:]) + "</g>"]
     parts.append(text(306, 62, "Pico W firmware", "b l"))
     parts.append(text(306, 84, "Original Raspberry Pi Pico W  ·  RP2040  ·  USB only", "muted s"))
     y = 116
@@ -829,7 +841,7 @@ def firmware():
     parts.append(text(306, 398, "Manual recovery", "muted xs b"))
     parts.append(button(306, 408, "Refresh recovery drives")[1])
     for n, (x, y) in enumerate(
-        ((282, 288), (662, 139), (790, 203), (556, 342), (504, 421)), start=1
+        ((282, 338), (662, 139), (790, 203), (556, 342), (504, 421)), start=1
     ):
         parts.append(badge(x, y, str(n)))
     return 960, 470, parts
@@ -839,6 +851,7 @@ def app():
     line = 'stroke="var(--line)"'
     parts = window(680)
     parts += nav("Serial")
+    side = len(parts)
     parts.append(text(40, 264, "Probes", "muted xs b"))
     parts.append(
         rect(40, 274, 230, 28, "bg", 6, 'stroke="var(--accent)"')
@@ -872,9 +885,11 @@ def app():
     parts.append(
         rect(40, 590, 176, 26, "bg", 6, line) + text(52, 608, "USB management console", "s")
     )
-    panels = ("Programmable session", "Local RFC 2217", "Virtual serial port", "Pair or import")
-    for i, name in enumerate(panels):
-        parts.append(text(40, 636 + i * 17, f"▸ {name}", "s"))
+    parts.append(button(40, 624, "Diagnose")[1])
+    parts[side:] = ['<g transform="translate(0 50)">' + "".join(parts[side:]) + "</g>"]
+    # The sidebar is taller than the terminal area, as in the app.
+    parts[0] = rect(20, 20, 920, 700, "bg", 12, line)
+    parts[1] = rect(20, 20, 270, 700, "panel", 12)
     # Tabs, toolbar and the terminal
     parts.append(
         rect(306, 36, 178, 28, "panel", 6) + text(318, 55, "bench · UART0 · USB   ×", "b s")
@@ -897,7 +912,7 @@ def app():
     parts.append(
         rect(x, 114, 924 - x, 24, "bg", 6, line) + text(x + 10, 131, "Find in log", "muted s")
     )
-    parts.append(rect(306, 150, 618, 510, "term", 8))
+    parts.append(rect(306, 150, 618, 530, "term", 8))
     rows = (
         "U-Boot 2024.07",
         "",
@@ -911,11 +926,11 @@ def app():
     )
     for i, row in enumerate(rows):
         parts.append(text(322, 178 + i * 22, row, "termink mono s"))
-    parts.append(text(306, 684, "Ready", "muted s"))
-    spots = ((282, 92), (282, 341), (282, 500), (860, 51), (700, 94))
+    parts.append(text(306, 704, "Ready", "muted s"))
+    spots = ((282, 92), (282, 391), (282, 550), (860, 51), (700, 94))
     for n, (x, y) in enumerate(spots, start=1):
         parts.append(badge(x, y, str(n)))
-    return 960, 720, parts
+    return 960, 740, parts
 
 
 def box(x, y, w, h, title, lines=(), cls="bg", title_cls="b"):

@@ -108,16 +108,18 @@ Recordings are plain local data. An agent can list and analyze existing recordin
 <h2 id="approve">Approve or deny a request</h2>
 <p>A request waits for 30 seconds. With no answer, the agent is told that permission was denied or expired, and it can ask again.</p>
 <h3 id="approve-app">In the desktop app</h3>
-<p><b>Coding agents</b> in the sidebar shows the number of requests waiting, whichever view you are in. Open it and read the request under <b>Waiting for you</b>: the action, the source it covers, the seconds left, and for a write the exact text. Then choose:</p>
+<p><b>Coding agents</b> in the sidebar shows the number of requests waiting, whichever view you are in. Open it and read the request under <b>Waiting for you</b>: the action, the source it covers, the seconds left, the name the agent gives itself, and for a write the exact text. Then choose:</p>
 <div class="table"><table>
   <thead><tr><th>Button</th><th>Effect</th></tr></thead>
   <tbody>
     <tr><td><b>Allow once</b></td><td>This one call goes through.</td></tr>
     <tr><td><b>Allow for 1 hour</b></td><td>The same agent connection may repeat the same request for up to one hour without asking. "The same" means the same action on the same recording, or the same session with exactly the same bytes to send, or exactly the same workflow, <b>pulses included</b>.</td></tr>
     <tr><td><b>Deny</b></td><td>The call fails.</td></tr>
-    <tr><td><b>Revoke access…</b></td><td>Listed under <b>Connections you allowed for 1 hour</b>. After you confirm, it ends everything you allowed for that agent connection and refuses its waiting requests. The agent goes back to asking.</td></tr>
+    <tr><td><b>Revoke access…</b></td><td>Shown under <b>Allowed without asking</b>, which lists every grant in force with its agent, action, source and the time it ends. After you confirm, it ends everything you allowed for that agent connection and refuses its waiting requests. The agent goes back to asking.</td></tr>
   </tbody>
 </table></div>
+<div class="note"><span class="ico">i</span><div><strong>The agent's name is its own claim</strong>
+The name comes from the agent, for example <code>claude-code</code>, and nothing verifies it. Use it to tell requests apart, and decide on what the request would do. Agents connected with tznprobe 3.6 or earlier show no name.</div></div>
 <h3 id="approve-cli">In a terminal</h3>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
 <pre><code><span class="p">$ </span>tznprobe agent permissions
@@ -126,16 +128,18 @@ Recordings are plain local data. An agent can list and analyze existing recordin
     {
       "id": "c0ffee11c0ffee22c0ffee33c0ffee44",
       "client": "48213-9a8b7c6d5e4f30211203f4e5d6c7b8a9",
+      "agent": "claude-code",
       "scope": "0f3a9c5e7d1b42c8a6e0d4f2b8c7a915",
       "action": "read",
       "preview": "Share recorded output with this agent",
       "decision": "ask",
       "created": 1797850300007031
     }
-  ]
+  ],
+  "grants": []
 }
 <span class="p">$ </span>tznprobe agent decide c0ffee11c0ffee22c0ffee33c0ffee44 once
- 48213-9a8b7c6d5e4f30211203f4e5d6c7b8a9 · 0f3a9c5e7d1b42c8a6e0d4f2b8c7a915 · read
+48213-9a8b7c6d5e4f30211203f4e5d6c7b8a9 (calls itself "claude-code") · 0f3a9c5e7d1b42c8a6e0d4f2b8c7a915 · read
 Share recorded output with this agent
 Type once to confirm
 <span class="hi">once</span>
@@ -146,7 +150,7 @@ Type once to confirm
 <div class="table"><table>
   <thead><tr><th>Command</th><th>What it does</th></tr></thead>
   <tbody>
-    <tr><td><code>tznprobe agent permissions</code></td><td>Requests waiting for you.</td></tr>
+    <tr><td><code>tznprobe agent permissions</code></td><td>Requests waiting for you under <code>requests</code>, and every grant in force under <code>grants</code>, each with its <code>client</code>, <code>agent</code>, <code>scope</code>, <code>action</code> and end time <code>until_us</code>.</td></tr>
     <tr><td><code>tznprobe agent permissions --audit</code></td><td>Also the decisions of the last seven days: <code>used-once</code>, <code>granted</code>, <code>deny</code>, <code>expired</code>, <code>revoked</code>, <code>cancelled</code>. The previews are removed once decided.</td></tr>
     <tr><td><code>tznprobe agent decide ID once|allow|deny</code></td><td>Answer one request.</td></tr>
     <tr><td><code>tznprobe agent revoke CLIENT</code></td><td>End everything allowed for the connection named in <code>client</code>.</td></tr>
@@ -179,7 +183,7 @@ tznprobe --probe bench session expect "login:" --timeout 10 --json</code></pre>
 <p>This path has none of the prompts above. See <a href="#limits">what this protects</a>. A plain-text index of this guide for agents is at <a href="llms.txt">llms.txt</a>.</p>
 
 <h2 id="tested">What has been tested</h2>
-<p>On Linux, registration, readback and removal passed with all six agents in the project's testing, and for Claude Code again with tznprobe 3.6.0 for this guide. Claude Code and Codex read synthetic recordings through the tools without receiving a planted secret. For this guide, each of the four tools that ask was approved or denied against a probe in <a href="diagnostics.html#selftest">self-test</a>, with a simulated agent. Registration on Windows and macOS, and agents working on a real target, have yet to be tested.</p>
+<p>On Linux, registration, readback and removal passed with all six agents in the project's testing, and for Claude Code again with tznprobe 3.6.0 for this guide. Claude Code and Codex read synthetic recordings through the tools without receiving a planted secret. For this guide, each of the four tools that ask was approved or denied against a probe in <a href="diagnostics.html#selftest">self-test</a>, with a simulated agent, and with tznprobe 3.7.0 a Claude Code session listed recordings and read one after an approval that showed its name. Registration on Windows and macOS, and agents working on a real target, have yet to be tested.</p>
 
         <nav class="pager" aria-label="Pages"><a class="prev" href="serial-apps.html"><small>Previous</small>Existing serial apps</a><a class="next" href="ask.html"><small>Next</small>Ask about a recording</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>

@@ -155,7 +155,7 @@ Anyone who has a key can use that role on your network, so protect the folder an
 <p>After a network interruption every wireless session is closed. Open the terminal, tunnel or virtual port again once the probe is back <code>online</code>.</p>
 
 <div class="note warn"><span class="ico">!</span><div><strong>Known issue: heavy USB traffic can stall Wi-Fi</strong>
-Under heavy traffic on both USB bridges, the wireless chip can stop responding while USB keeps working. The address may still be shown, but connections and the LED fail. After three failed checks, 15 seconds apart, <code>wifi status</code> reports <code>wifi=stalled</code>. Finish or save your work, then run <code>reboot</code> on the console. This interrupts both UARTs. Keep the BOOTSEL button within reach for <a href="troubleshooting.html#recover">manual recovery</a>.</div></div>
+Under heavy traffic on both USB bridges, the wireless chip can stop responding while USB keeps working. The address may still be shown, but connections and the LED fail. After three failed checks, 15 seconds apart, <code>wifi status</code> reports <code>wifi=stalled</code>, and the console may repeat <code>Error - failed to allocate a packet buffer for IOVA</code>. Finish or save your work, then run <code>reboot</code> on the console. This interrupts both UARTs. Keep the BOOTSEL button within reach for <a href="troubleshooting.html#recover">manual recovery</a>.</div></div>
 <p>A probe that runs on power alone, with no computer on USB since it started, restarts itself once when it detects a stall. This ends open sessions. It allows another automatic restart only after 20 healthy checks in a row. Once a computer has configured USB, the restart is left to you.</p>
 
 <h3 id="forget">Turn Wi-Fi off, remove a pairing or change keys</h3>
@@ -166,10 +166,10 @@ Under heavy traffic on both USB bridges, the wireless chip can stop responding w
 </ul>
 
 <h2 id="app">From the desktop app</h2>
-<p>Open <b>Pair or import</b> in the sidebar and type a new profile name.</p>
+<p>Choose <b>Wi-Fi</b> in the sidebar and type a <b>Profile name</b>.</p>
 <ul>
-  <li><b>Import:</b> select the probe on USB, leave <b>Host override</b> empty and press <b>Import key directory</b>. For a probe that is not on USB, type its name or address as the host override first.</li>
-  <li><b>Pair:</b> select the probe on USB, enter the 2.4 GHz network name and the passphrase, tick <b>Replace all keys and reboot</b> and press <b>Pair selected probe</b>. The tick box is the confirmation and clears after each attempt.</li>
+  <li><b>Import:</b> under <b>Import a key folder</b>, select the probe on USB, leave <b>Host or address</b> empty and press <b>Choose key folder…</b>. For a probe that is not on USB, type its name or address first.</li>
+  <li><b>Pair:</b> under <b>Pair the selected probe over USB</b>, select the probe on USB, enter the 2.4 GHz network name and the passphrase, tick <b>Replace all keys and restart the probe</b> and press <b>Pair selected probe</b>. The tick box is the confirmation and clears after each attempt.</li>
 </ul>
 
 <h2 id="led">Optional status light</h2>
