@@ -82,7 +82,7 @@ impl Panel {
                     .into();
         }
         if let Some((run, ..)) = &self.prepared {
-            let pulse = run.has_pulse();
+            let pulse = run.has_pulse() || run.has_control();
             theme::section(ui, "Review before running");
             let (mut back, mut start) = (false, false);
             theme::card(ui, |ui| {
@@ -90,8 +90,8 @@ impl Panel {
                     theme::alert(
                         ui,
                         Tone::Warning,
-                        "This workflow pulses a fixture pin",
-                        "A reset or power-button pulse interrupts the target. Check the probe, the pin and the wiring below.",
+                        "This workflow controls physical hardware",
+                        "Check the target, wiring and timing. Supply changes can interrupt running equipment.",
                     );
                 } else {
                     ui.label(

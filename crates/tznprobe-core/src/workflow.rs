@@ -1,5 +1,6 @@
 //! Fixed, finite plans. Console output can satisfy a wait or stop a run.
 //! It cannot add steps, substitute arguments or select a different probe.
+use crate::control::{Action, Controller, Preview, State};
 use crate::{Line, Options, Session, Via, Wifi, analysis::Target, key, select, shell};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -31,6 +32,7 @@ pub enum Step {
     Ready { seconds: u32 },
     Reset {},
     PowerButton {},
+    Control { operation: Action },
 }
 
 impl Plan {
@@ -71,7 +73,7 @@ impl Plan {
                     wait += u64::from(*seconds);
                 }
                 Step::Ready { seconds } => wait += u64::from(*seconds),
-                Step::Reset {} | Step::PowerButton {} => pulses += 1,
+                Step::Reset {} | Step::PowerButton {} | Step::Control { .. } => pulses += 1,
             }
             ensure!(
                 !matches!(
@@ -83,7 +85,7 @@ impl Plan {
         }
         ensure!(
             wait <= 300 && pulses <= 1,
-            "at most 300 seconds of waits and one physical pulse"
+            "at most 300 seconds of waits and one physical operation"
         );
         Ok(())
     }
@@ -124,10 +126,30 @@ impl Plan {
                     )?);
             }
         }
-        let uart = self
+        let fixture = self
             .steps
             .iter()
-            .any(|s| !matches!(s, Step::Reset {} | Step::PowerButton {}));
+            .find_map(|step| match step {
+                Step::Control { operation } => Some(*operation),
+                _ => None,
+            })
+            .map(|action| -> Result<_> {
+                let device = Controller::open(&t.name, options.via)?;
+                ensure!(
+                    device.serial() == options.profile.serial
+                        && serde_json::to_vec(device.target())? == serde_json::to_vec(&t)?,
+                    "target changed"
+                );
+                let preview = device.preview(action)?;
+                Ok((device, preview))
+            })
+            .transpose()?;
+        let uart = self.steps.iter().any(|s| {
+            !matches!(
+                s,
+                Step::Reset {} | Step::PowerButton {} | Step::Control { .. }
+            )
+        });
         ensure!(
             options.via != Via::Usb || options.profile.usb.is_some(),
             "USB unavailable"
@@ -137,6 +159,7 @@ impl Plan {
             options,
             plan: self,
             control,
+            fixture,
             uart,
         })
     }
@@ -147,6 +170,7 @@ pub struct Run {
     options: Options,
     plan: Plan,
     control: Option<[u8; 32]>,
+    fixture: Option<(Controller, Preview)>,
     uart: bool,
 }
 #[derive(Serialize)]
@@ -157,9 +181,14 @@ pub struct Report {
     pub recording: Option<String>,
     pub error: Option<String>,
     pub failed_step: Option<usize>,
+    pub operation_id: Option<u64>,
+    pub control: Option<State>,
     pub pulse: Option<&'static str>,
 }
 impl Run {
+    pub fn has_control(&self) -> bool {
+        self.fixture.is_some()
+    }
     pub fn has_pulse(&self) -> bool {
         self.plan
             .steps
@@ -177,7 +206,7 @@ impl Run {
             Step::PowerButton {} => Some(self.gpio(true)),
             _ => None,
         });
-        serde_json::json!({"gpio":gpio,"probe":o.profile.alias,"uart":o.uart,"via":o.via,"baud":self.target.baud,"record_rx":self.uart && !o.private,"plan":self.plan,"ready":self.target.ready,"faults":self.target.faults}).to_string()
+        serde_json::json!({"control":self.fixture.as_ref().map(|(_,p)|p),"gpio":gpio,"probe":o.profile.alias,"uart":o.uart,"via":o.via,"baud":self.target.baud,"record_rx":self.uart && !o.private,"plan":self.plan,"ready":self.target.ready,"faults":self.target.faults}).to_string()
     }
     /// The same facts as `preview`, as lines an operator reads before approving.
     /// Text is quoted with escapes, so control characters cannot change the layout.
@@ -217,6 +246,10 @@ impl Run {
                     "wait up to {seconds} s for ready: {}",
                     list(&self.target.ready)
                 ),
+                Step::Control { .. } => format!(
+                    "PHYSICAL CONTROL {}",
+                    serde_json::json!(&self.fixture.as_ref().unwrap().1)
+                ),
                 Step::Reset {} => format!("PULSE reset on GP{}", self.gpio(false)),
                 Step::PowerButton {} => format!("PULSE power button on GP{}", self.gpio(true)),
             };
@@ -232,7 +265,15 @@ impl Run {
     pub fn scope(&self) -> Result<String> {
         let o = &self.options;
         let mut digest = openssl::sha::Sha256::new();
-        digest.update(self.preview().as_bytes());
+        let mut preview: serde_json::Value = serde_json::from_str(&self.preview())?;
+        if let Some(obj) = preview["control"].as_object_mut() {
+            obj.remove("id");
+            obj.remove("previous_id");
+            if o.via == Via::Wifi {
+                digest.update(&key(&o.profile.dir()?, 4)?);
+            }
+        }
+        digest.update(&serde_json::to_vec(&preview)?);
         digest.update(&serde_json::to_vec(&o.profile)?);
         if let Some(k) = self.control {
             digest.update(&k);
@@ -290,9 +331,11 @@ impl Run {
             recording: None,
             error: None,
             failed_step: None,
+            operation_id: None,
+            control: None,
             pulse: self.has_pulse().then_some("not_sent"),
         };
-        let stop = || cancelled() || start.elapsed() > Duration::from_secs(330);
+        let stop = || cancelled() || start.elapsed() > Duration::from_secs(390);
         let result = (|| -> Result<()> {
             ensure!(!stop(), "cancelled");
             let mut session = self
@@ -306,6 +349,64 @@ impl Run {
             for step in &self.plan.steps {
                 ensure!(!stop(), "cancelled or deadline reached");
                 match step {
+                    Step::Control { .. } => {
+                        let (device, preview) = self
+                            .fixture
+                            .as_ref()
+                            .context("no prepared control operation")?;
+                        if let Some(s) = session.as_mut() {
+                            drain(
+                                s,
+                                &mut pending,
+                                &mut report.received,
+                                &self.target.faults,
+                                &stop,
+                            )?;
+                        }
+                        ensure!(!stop(), "cancelled");
+                        report.operation_id = Some(preview.id);
+                        // Continue receiving boot output while the firmware owns the sequence.
+                        let interrupted = std::sync::atomic::AtomicBool::new(false);
+                        let state = std::thread::scope(|scope| -> Result<State> {
+                            let job = scope.spawn(|| {
+                                device.perform_checked(preview, &|| {
+                                    interrupted.load(std::sync::atomic::Ordering::Acquire)
+                                })
+                            });
+                            let mut buf = [0; 4096];
+                            let capture = (|| -> Result<()> {
+                                while !job.is_finished() {
+                                    ensure!(!stop(), "cancelled");
+                                    if let Some(s) = session.as_mut() {
+                                        let n = s.read(&mut buf)?;
+                                        report.received += n;
+                                        ensure!(
+                                            pending.len() + n <= 1024 * 1024,
+                                            "control observation exceeded 1 MiB"
+                                        );
+                                        pending.extend_from_slice(&buf[..n]);
+                                        check_fault(
+                                            &pending[pending.len().saturating_sub(n + 1024)..],
+                                            &self.target.faults,
+                                        )?;
+                                    } else {
+                                        std::thread::sleep(Duration::from_millis(20));
+                                    }
+                                }
+                                Ok(())
+                            })();
+                            if capture.is_err() {
+                                interrupted.store(true, std::sync::atomic::Ordering::Release);
+                            }
+                            let state = job
+                                .join()
+                                .map_err(|_| anyhow::anyhow!("control outcome unknown"))??;
+                            report.control = Some(state);
+                            capture?;
+                            Ok(state)
+                        })?;
+                        report.control = Some(state);
+                    }
                     Step::Reset {} | Step::PowerButton {} => {
                         let accepted = self.pulse(matches!(step, Step::PowerButton {}), || {
                             if let Some(s) = session.as_mut() {
@@ -362,7 +463,7 @@ impl Run {
         report.elapsed_ms = start.elapsed().as_millis();
         if let Err(e) = result {
             report.failed_step = Some(report.completed + 1);
-            report.error = Some(if start.elapsed() > Duration::from_secs(330) {
+            report.error = Some(if start.elapsed() > Duration::from_secs(390) {
                 "workflow deadline reached".into()
             } else {
                 e.to_string()
@@ -478,6 +579,7 @@ fn summary_states_every_reviewed_fact() -> Result<()> {
         options,
         plan,
         control: None,
+        fixture: None,
         uart: true,
     };
     let text = run.summary();

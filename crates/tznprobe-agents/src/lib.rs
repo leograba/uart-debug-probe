@@ -203,7 +203,9 @@ impl Server {
         let run =
             core::workflow::Plan::parse(&p.toml)?.prepare(via, p.private.unwrap_or_default())?;
         let mut preview = run.summary();
-        if run.has_pulse() {
+        if run.has_control() {
+            preview.push_str("\nPhysical control can interrupt supply. A temporary grant authorizes repeated identical actions. Choose once for one run.");
+        } else if run.has_pulse() {
             preview.push_str("\nPhysical pulse. Allowing for one hour permits repeated identical runs. Choose once for a single pulse.");
         }
         ensure!(

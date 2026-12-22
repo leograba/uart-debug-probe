@@ -22,9 +22,9 @@ class Board:
 
     def reply(self, data):
         magic, channel, op, reserved, rev, ident, owner, discharge, setup, sample = struct.unpack(
-            "<3sBBBIQ16sHHH", data
+            "<3sBBBIQ16sHHH", data[:40]
         )
-        assert magic == b"TP2" and channel == 1 and reserved == 0
+        assert magic == b"TP2" and channel == 1 and reserved <= 15
         code = 0
         if op:
             assert rev == 42
@@ -38,6 +38,9 @@ class Board:
             elif op == 14:
                 assert self.lease == owner
             else:
+                assert (
+                    int.from_bytes(data[40:48], "little") == self.last and reserved == self.levels
+                )
                 assert ident > self.last
                 self.last = ident
                 if op == 10:
@@ -56,27 +59,30 @@ class Board:
                     return None
                 elif op not in (6, 7, 8):
                     raise AssertionError(op)
-        return struct.pack(
-            "<3sBIQI8BQ",
-            b"TP2",
-            code,
-            42,
-            self.last,
-            0,
-            1,
-            2,
-            1,
-            3,
-            2,
-            self.levels,
-            int(any(self.lease)),
-            1,
-            self.last,
+        return (
+            struct.pack(
+                "<3sBIQI8BQ",
+                b"TP2",
+                code,
+                42,
+                self.last,
+                0,
+                1,
+                2,
+                1,
+                3,
+                2,
+                self.levels,
+                int(any(self.lease)),
+                1,
+                self.last,
+            )
+            + data[48:]
         )
 
     async def client(self, reader, writer):
         try:
-            reply = self.reply(await asyncio.wait_for(reader.readexactly(40), 3))
+            reply = self.reply(await asyncio.wait_for(reader.readexactly(56), 3))
             if reply is not None:
                 writer.write(reply[:5])
                 await writer.drain()
@@ -107,6 +113,17 @@ def checks(board):
     )
     assert p.returncode == 4 and b'"outcome":"unknown"' in p.stderr
     assert board.lost and board.frames == [2, 4, 1, 5, 3, 10, 8, 9]
+    plan = Path(os.environ["TZNPROBE_HOME"]) / "recovery.toml"
+    plan.write_text('target="dut"\n[[steps]]\naction="control"\noperation={action="enter"}\n')
+    preview = invoke("workflow", "run", plan, "--preview")
+    assert preview["control"]["pins"] == [12, 13] and len(board.frames) == 8
+    outcome = invoke("workflow", "run", plan, "--yes")
+    assert outcome["control"]["outcome"] == "completed" and board.frames[-1] == 10
+    plan.write_text(plan.read_text() + '[[steps]]\naction="reset"\n')
+    invalid = subprocess.run(
+        ["tznprobe", "workflow", "run", plan, "--yes"], timeout=5, capture_output=True
+    )
+    assert invalid.returncode and len(board.frames) == 9
     print("TP2 controls, strap sequencing, split responses and lost reply passed")
 
 
