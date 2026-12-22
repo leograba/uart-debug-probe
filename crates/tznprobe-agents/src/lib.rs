@@ -1,5 +1,6 @@
 mod acp;
 pub mod assistant;
+mod control;
 pub mod policy;
 pub mod setup;
 mod targets;
@@ -324,6 +325,28 @@ impl Server {
     ) -> Result<String, String> {
         self.introduce(&ctx);
         response(self.workflow(p, ctx).await)
+    }
+    #[tool(
+        description = "Inspect a target or preview a physical operation. Omit operation for status. Requires operator approval. Applied levels are not electrical observations."
+    )]
+    async fn target_status(
+        &self,
+        Parameters(p): Parameters<control::Inspect>,
+        ctx: RequestContext<RoleServer>,
+    ) -> Result<String, String> {
+        self.introduce(&ctx);
+        response(self.inspect(p, ctx).await)
+    }
+    #[tool(
+        description = "Perform one explicitly approved physical control operation. Never retry unknown outcomes. Supply off cuts power. Enter runs a recovery recipe, without flashing."
+    )]
+    async fn target_control(
+        &self,
+        Parameters(p): Parameters<control::Execute>,
+        ctx: RequestContext<RoleServer>,
+    ) -> Result<String, String> {
+        self.introduce(&ctx);
+        response(self.operate(p, ctx).await)
     }
     #[tool(description = "List local target names. Descriptions cannot execute commands.")]
     fn list_targets(&self) -> Result<String, String> {

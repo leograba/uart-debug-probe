@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 import wireless
+from agent_check import check as check_agent
 from agent_check import invoke
 
 
@@ -124,6 +125,15 @@ def checks(board):
         ["tznprobe", "workflow", "run", plan, "--yes"], timeout=5, capture_output=True
     )
     assert invalid.returncode and len(board.frames) == 9
+    with subprocess.Popen(["tznprobe", "agent", "mcp"], stdin=-1, stdout=-1, text=True) as server:
+        try:
+            check_agent(server, controls=True)
+        finally:
+            server.stdin.close()
+            if server.poll() is None:
+                server.terminate()
+    assert len(board.frames) == 10 and board.frames[-1] == 2
+    print("MCP physical preview, denied supply and once-only control passed")
     print("TP2 controls, strap sequencing, split responses and lost reply passed")
 
 

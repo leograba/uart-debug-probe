@@ -4074,6 +4074,7 @@ dependencies = [
  "memchr",
  "openssl",
  "rusqlite",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "serialport",

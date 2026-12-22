@@ -83,7 +83,7 @@ def target_checks():
     print("Target import, comparison, two-UART correlation and watch passed")
 
 
-def check(server, live=False):
+def check(server, live=False, controls=False):
     def send(method, params, index=None):
         msg = {"jsonrpc": "2.0", "method": method, "params": params}
         if index is not None:
@@ -110,8 +110,39 @@ def check(server, live=False):
     send("notifications/initialized", {})
     send("tools/list", {}, 2)
     tools = {t["name"] for t in read(2)["tools"]}
-    assert {"read_recording", "list_recordings", "uart_exchange"} <= tools
+    assert {
+        "read_recording",
+        "list_recordings",
+        "uart_exchange",
+        "target_status",
+        "target_control",
+    } <= tools
     assert not {"decide", "revoke"} & tools
+    if controls:
+        args = {"target": "dut", "via": "wifi", "operation": {"action": "off"}}
+        for i, (tool, decision) in enumerate(
+            [("target_status", "once"), ("target_control", "deny"), ("target_control", "once")], 3
+        ):
+            send("tools/call", {"name": tool, "arguments": args}, i)
+            for _ in range(50):
+                pending = invoke("agent", "permissions")["requests"]
+                if pending:
+                    break
+                time.sleep(0.05)
+            assert len(pending) == 1
+            if tool == "target_control":
+                assert "switch target supply" == pending[0]["action"]
+            invoke("agent", "decide", pending[0]["id"], decision)
+            reply = read(i)
+            if decision == "deny":
+                assert reply["isError"]
+            else:
+                content = json.loads(reply["content"][0]["text"])
+                if tool == "target_status":
+                    assert content["preview"]["pins"] == [12]
+                else:
+                    assert not content["state"]["applied"]["supply"]
+        return
     send("tools/call", {"name": "list_recordings", "arguments": {}}, 3)
     assert "example" in str(read(3))
     call = {"name": "read_recording", "arguments": {"id": "example"}}

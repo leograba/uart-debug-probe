@@ -48,3 +48,25 @@ Other actions are expect (text and seconds), send (literal text with line
 endings), reset and power_button. Both physical actions need a connected
 fixture. Never guess wiring or retry a pulse. A failed report may include
 a recording for analysis. A timeout does not establish that a write failed.
+
+## Target control
+
+Use list_targets, then target_status with target and explicit via (usb or
+wifi). Pass an optional operation for a read-only preview. Check the UART,
+pins and fixture against the operator's request. Never change provisioning.
+Use target_control with the same target, via and operation only when asked.
+Examples include {"action":"cycle","discharge_ms":1000} for supply,
+{"action":"button"} for a button press and {"action":"enter"} for a
+configured recovery recipe. Recovery hooks in external controllers may
+require only {"action":"assert","timeout_ms":10000} and a later release.
+A workflow can contain one physical step, for example
+
+```toml
+[[steps]]
+action = "control"
+operation = { action = "enter" }
+```
+
+Record the request ID. Reconcile an unknown outcome using target_status.
+Never replay an uncertain write. Applied levels and sequence completion
+do not verify voltage, target boot or recovery. Use independent evidence.
