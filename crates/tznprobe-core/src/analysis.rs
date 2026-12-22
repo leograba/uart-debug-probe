@@ -39,6 +39,12 @@ pub struct Target {
     pub reset_connected: bool,
     #[serde(default)]
     pub power_button_connected: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supply_connected: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery_connected: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<crate::control::Recipe>,
     pub boot: Vec<String>,
     #[serde(default)]
     pub stages: Vec<String>,
@@ -50,12 +56,26 @@ impl Target {
         ensure!(s.len() <= 32768, "description exceeds 32 KiB");
         let t: Self = toml::from_str(s).context("invalid target TOML")?;
         ensure!(
-            t.schema == 1
+            matches!(t.schema, 1 | 2)
                 && crate::valid_name(&t.name)
                 && crate::valid_name(&t.probe)
                 && t.uart < 2,
             "invalid target identity"
         );
+        ensure!(
+            t.schema == 2
+                || (t.supply_connected.is_none()
+                    && t.recovery_connected.is_none()
+                    && t.recovery.is_none()),
+            "supply and recovery settings require schema 2"
+        );
+        if let Some(recipe) = t.recovery {
+            recipe.validate(
+                t.supply_connected == Some(true),
+                t.recovery_connected == Some(true),
+                t.reset_connected,
+            )?;
+        }
         crate::Line::parse(t.baud, "8N1")?;
         ensure!(
             !t.role.is_empty() && t.role.len() <= 128 && t.wiring.len() <= 512,
@@ -528,5 +548,22 @@ mod tests {
     fn reject_commands_and_duplicate_patterns() {
         assert!(Target::parse(&format!("{EXAMPLE}command='ignored'")).is_err());
         assert!(Target::parse(&EXAMPLE.replace("Kernel panic", "login:")).is_err());
+    }
+}
+
+#[cfg(test)]
+mod fixture_tests {
+    use super::*;
+
+    #[test]
+    fn recovery_requires_explicit_hardware_and_schema() {
+        let recipe = "\n[recovery]\nmethod = \"cold_boot\"\ndischarge_ms = 1000\nsetup_ms = 100\nsample_ms = 3000\n";
+        assert!(Target::parse(&format!("{EXAMPLE}{recipe}")).is_err());
+        let v2 = EXAMPLE.replace("schema = 1", "schema = 2");
+        assert!(Target::parse(&format!("{v2}{recipe}")).is_err());
+        let wired = format!("{v2}\nsupply_connected = true\nrecovery_connected = true\n{recipe}");
+        assert!(Target::parse(&wired).is_ok());
+        assert!(Target::parse(&wired.replace("3000", "60001")).is_err());
+        assert!(Target::parse(&wired.replace("cold_boot", "reset")).is_err());
     }
 }

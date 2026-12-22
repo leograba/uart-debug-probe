@@ -1,5 +1,6 @@
 pub mod analysis;
 mod automation;
+pub mod control;
 pub mod history;
 mod local;
 mod profiles;
