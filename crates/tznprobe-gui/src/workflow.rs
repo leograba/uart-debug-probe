@@ -56,7 +56,7 @@ impl Panel {
         theme::page_header(
             ui,
             "Workflows",
-            "Run a short, fixed list of steps on a target: send, wait for text, wait for ready, or one pulse.",
+            "Run a short, fixed list of steps on a target: send, wait for text, wait for ready, or one physical action.",
         );
         if self.worker.is_some() {
             theme::card(ui, |ui| {
@@ -211,6 +211,12 @@ fn result(ui: &mut egui::Ui, r: &Report) {
                     None => format!("Workflow failed: {e}"),
                 };
                 theme::alert(ui, Tone::Danger, &title, &facts);
+            }
+        }
+        if let Some(id) = r.operation_id {
+            ui.label(format!("Physical operation {id}"));
+            if let Some(s) = r.control {
+                ui.label(format!("Firmware reported {:?}", s.outcome));
             }
         }
         if let Some(pulse) = r.pulse {

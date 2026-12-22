@@ -161,6 +161,9 @@ pub struct Preview {
 }
 
 impl Action {
+    pub fn unavailable(self, t: &Target, f: Fixture) -> Option<String> {
+        self.compile(t, f).err().map(|e| e.to_string())
+    }
     fn compile(self, t: &Target, f: Fixture) -> Result<(u8, [u16; 3], Vec<u8>)> {
         use Action::*;
         let supply = t.supply_connected == Some(true) && f.supply != Polarity::Absent;
@@ -591,5 +594,53 @@ mod validation {
                 .compile(&t, full)
                 .is_err()
         );
+    }
+}
+
+impl Preview {
+    /// Render the same reviewed timings and effects on every interactive surface.
+    pub fn summary(&self) -> String {
+        use Action::*;
+        let message = match self.action {
+            On => "Switch the external supply on until commanded off or the probe resets.".into(),
+            Off => "Switch the external supply off.".into(),
+            Cycle { discharge_ms } => format!("Cut supply for {discharge_ms} ms, then restore it."),
+            Assert { timeout_ms } => format!("Assert recovery for up to {timeout_ms} ms."),
+            Release => "Release the recovery strap.".into(),
+            Hold { timeout_ms } => format!("Hold reset for up to {timeout_ms} ms."),
+            ReleaseReset => "Release reset.".into(),
+            Reset => "Pulse reset for 100 ms.".into(),
+            Button => "Press the power button for 250 ms.".into(),
+            Cancel { id } => format!("Cancel operation {id}. Leave supply at its current level."),
+            Enter => {
+                let [off, setup, hold] = self.timing_ms;
+                if off > 0 {
+                    format!(
+                        "Cut supply for {off} ms. Assert recovery and wait {setup} ms.\nRestore supply, wait {hold} ms and release recovery."
+                    )
+                } else {
+                    format!(
+                        "Assert recovery and wait {setup} ms. Pulse reset for 100 ms.\nWait {hold} ms and release recovery."
+                    )
+                }
+            }
+        };
+        let pins = self
+            .pins
+            .iter()
+            .map(|n| format!("GP{n}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!(
+            "{} · UART {} · {:?} · {}\n{}\nSupply {:?} · recovery {:?} · request {}",
+            self.target,
+            self.uart,
+            self.via,
+            pins,
+            message,
+            self.fixture.supply,
+            self.fixture.strap,
+            self.id
+        )
     }
 }

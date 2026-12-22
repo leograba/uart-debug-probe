@@ -248,7 +248,7 @@ impl Run {
                 ),
                 Step::Control { .. } => format!(
                     "PHYSICAL CONTROL {}",
-                    serde_json::json!(&self.fixture.as_ref().unwrap().1)
+                    self.fixture.as_ref().unwrap().1.summary()
                 ),
                 Step::Reset {} => format!("PULSE reset on GP{}", self.gpio(false)),
                 Step::PowerButton {} => format!("PULSE power button on GP{}", self.gpio(true)),

@@ -2,6 +2,7 @@
 mod agents;
 mod analysis;
 mod assistant;
+mod control;
 mod firmware;
 mod history;
 mod terminal;
@@ -55,6 +56,7 @@ enum View {
     Serial,
     Recordings,
     Workflows,
+    Control,
     Agents,
     Ask,
     SerialApps,
@@ -68,6 +70,7 @@ enum Update {
 struct App {
     view: View,
     workflow: workflow::Panel,
+    control: control::Panel,
     assistant: assistant::Assistant,
     agents: agents::Panel,
     history: history::Timeline,
@@ -132,6 +135,7 @@ impl App {
             },
             agents: Default::default(),
             workflow: Default::default(),
+            control: Default::default(),
             assistant: Default::default(),
             firmware: firmware::Panel::default(),
             profiles: vec![],
@@ -159,7 +163,7 @@ impl App {
             tunnels: vec![],
             confirm: false,
             smoke: if std::env::args().any(|a| a == "--smoke-test") {
-                9
+                10
             } else {
                 0
             },
@@ -205,6 +209,9 @@ impl App {
         }
     }
     fn go(&mut self, view: View) {
+        if self.view == View::Control && self.view != view {
+            self.control.leave();
+        }
         self.view = view;
         self.firmware.visible = view == View::Firmware;
         if view == View::Recordings && self.smoke == 0 {
@@ -440,12 +447,13 @@ impl App {
         });
         ui.add_space(16.);
         // A firmware operation or a running workflow keeps its view until it ends.
-        let locked = self.firmware.busy() || self.workflow.running();
+        let locked = self.firmware.busy() || self.workflow.running() || self.control.busy();
         ui.add_enabled_ui(!locked, |ui| {
             ui.spacing_mut().item_spacing.y = 2.;
             for (view, label, count) in [
                 (View::Serial, "Serial", 0),
                 (View::Recordings, "Recordings", 0),
+                (View::Control, "Target control", 0),
                 (View::Workflows, "Workflows", 0),
                 (View::Agents, "Coding agents", self.agents.waiting()),
                 (View::Ask, "Ask", 0),
@@ -461,6 +469,10 @@ impl App {
         ui.add_space(10.);
         ui.separator();
         match self.view {
+            View::Control => {
+                ui.label("The target selects the probe and UART. Review every physical action before applying it.");
+                return;
+            }
             View::Recordings => {
                 ui.label("Recordings come from every probe. They stay on this computer.");
                 return;
@@ -601,6 +613,7 @@ impl eframe::App for App {
         self.agents.poll();
         self.assistant.poll(ctx);
         self.workflow.poll(ctx);
+        self.control.poll();
         if let Some(id) = self.history.ask.take() {
             self.assistant.record(&id);
             self.go(View::Ask);
@@ -669,7 +682,8 @@ impl eframe::App for App {
                     View::Agents,
                     View::Workflows,
                     View::Recordings,
-                ][(n as usize - 1).min(7)],
+                    View::Control,
+                ][(n as usize - 1).min(8)],
             };
             let page = |ui: &mut egui::Ui, add: &mut dyn FnMut(&mut egui::Ui)| {
                 egui::ScrollArea::vertical()
@@ -684,6 +698,13 @@ impl eframe::App for App {
                     });
             };
             match view {
+                View::Control => {
+                    return page(ui, &mut |ui| {
+                        if self.control.ui(ui) {
+                            self.go(View::Recordings);
+                        }
+                    });
+                }
                 View::Recordings => return page(ui, &mut |ui| self.history.ui(ui)),
                 View::Agents => return page(ui, &mut |ui| self.agents.ui(ui)),
                 View::Ask => return page(ui, &mut |ui| self.assistant.ui(ui)),
