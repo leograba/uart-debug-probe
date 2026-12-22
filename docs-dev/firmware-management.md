@@ -178,6 +178,17 @@ the build path accepts any firmware version other than the carried one.
 The same model reviewed the desktop app's Target control view once, also
 with no blocking defect. Its points are listed in that commit.
 
+The [rehearsal](https://github.com/leograba/uart-debug-probe/actions/runs/51066313783)
+from a branch took the carried path: 13 files, checksums valid, the UF2
+byte-identical to v3.8.0's. The [v3.8.1 release](https://github.com/leograba/uart-debug-probe/actions/runs/51068960231)
+published 13 assets with attestations, and the
+[Pages deployment](https://github.com/leograba/uart-debug-probe/actions/runs/51071662304)
+links its downloads. On Linux x86-64 the downloaded 3.8.0 and 3.8.1
+command lines both report firmware 2.3.0 as current on an unwired Pico W:
+3.8.0 through the v3.8.0 release, 3.8.1 through the v3.8.1 manifest. The
+downloaded desktop app read that probe's control state over USB. Windows
+and macOS archives were built and tested in CI only.
+
 ## Firmware 2.2 distribution
 
 3.6 returns to same-commit host and firmware assembly. The boot seed
