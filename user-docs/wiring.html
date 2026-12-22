@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -53,7 +53,6 @@
 <h1>Wiring</h1>
 <p class="lede">Each target needs three wires: transmit, receive and ground. Wire with the probe unplugged from USB, check twice, then power up.</p>
 
-<p>Using a supply switch or recovery strap? See <a href="control.html">target control with firmware 2.3</a> for wiring, USB configuration, Wi-Fi permissions and maintenance.</p>
 <h2 id="pinout">Probe pinout</h2>
 <p>Hold the Pico W with the USB connector at the top and the components facing you. Pin 1 is at the top left. Both UARTs are on the left edge.</p>
 
@@ -66,7 +65,7 @@
     <tr><td>UART1</td><td>GP8, pin 11</td><td>GP9, pin 12</td><td>Pin 13</td></tr>
   </tbody>
 </table></div>
-<p>From firmware 2.2, four more pins can press a reset or power button through a fixture: GP2 and GP3 (pins 4 and 5) for UART0, GP10 and GP11 (pins 14 and 15) for UART1. Leave them unconnected unless you have built the <a href="workflows.html#pulse">isolated fixture</a> they need.</p>
+<p>Eight more pins can drive a fixture, four per UART. From firmware 2.2: reset and power button on GP2 and GP3 (pins 4 and 5) for UART0, GP10 and GP11 (pins 14 and 15) for UART1. From firmware 2.3: supply and recovery strap on GP4 and GP5 (pins 6 and 7) for UART0, GP12 and GP13 (pins 16 and 17) for UART1. Leave them all unconnected unless you have built the <a href="control.html#fixture">protected fixture</a> they need. They are never to be wired straight to a target.</p>
 
 <h2 id="crossover">Cross transmit and receive</h2>
 <p>A UART line has one talker and one listener. The probe's transmit pin goes to the target's receive pin, and the target's transmit pin comes back to the probe's receive pin. Ground connects straight across.</p>

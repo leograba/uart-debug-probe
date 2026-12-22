@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html" aria-current="page">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html" aria-current="page">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -58,7 +58,7 @@
 <div class="note"><span class="ico">i</span><div><strong>Looking for agents, workflows or boot analysis?</strong>
 This page is about handing a UART to another program. To let a coding agent work with the probe, see <a href="agents.html">Coding agents</a>. For checks that tznprobe runs itself, see <a href="workflows.html">Workflows and scripts</a>.</div></div>
 
-<p>For generated labgrid configurations, power control, isolated workers and LAVA, see <a href="workers.html">lab workers and HTTP</a>.</p>
+<p>To also switch a target's supply or reset it from labgrid or LAVA, continue with <a href="workers.html">lab workers and HTTP</a>.</p>
 <h2 id="tunnel">Start a tunnel</h2>
 <p>Run the tunnel on the computer that runs your tests and leave it running.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
@@ -143,7 +143,7 @@ with serial.serial_for_url("rfc2217://127.0.0.1:7000", baudrate=115200, timeout=
   <li id="programmable"><a href="workflows.html#session">Keep a UART open between commands</a></li>
   <li id="ask"><a href="ask.html">Ask about a recording</a></li>
 </ul>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="workflows.html"><small>Previous</small>Workflows and scripts</a><a class="next" href="wireless.html"><small>Next</small>Wi-Fi</a></nav>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="workers.html"><small>Previous</small>Lab workers and HTTP</a><a class="next" href="wireless.html"><small>Next</small>Wi-Fi</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

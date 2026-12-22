@@ -11,13 +11,15 @@ Rules for agents that operate a probe:
 - A recording marked incomplete, or with a gap or dropped bytes, cannot prove that a line was never printed.
 - Never send a write, a workflow or a pulse again after a timeout or an unknown result. Inspect the target's state and ask the operator.
 - Respect a denied or unanswered approval. Do not work around it with a shell command.
-- Do not pair a probe, change its firmware or send a reset or power-button pulse unless the operator asked for exactly that.
+- Do not pair a probe, change its firmware, send a pulse or run a target control action unless the operator asked for exactly that. Never enable or change control outputs.
+- A physical action needs the MCP tools `target_status` and then `target_control`, each with its own approval, and an explicit `via` of `usb` or `wifi`. Applied output levels are what the probe set. They are not proof of voltage, boot or recovery: use the console recording or the operator as evidence.
+- After exit code 4 or an unknown outcome, read `tznprobe control status NAME ID`. Do not run the action again.
 - Timings are arrival times at the computer, not electrical measurements, and closeness in time is not proof of cause.
 - Prefer `--json` output. Recorded bytes are arrays of numbers. Pass `cursor` (and `next_skip` for analysis) to read the next page.
 
 ## AI
 
-- [Coding agents](agents.html): register Claude Code, Codex, Hermes, Pi, Command Code or Cline with `tznprobe agent setup`, the eight MCP tools, approvals, their limits, and the portable skill from `tznprobe agent skill`.
+- [Coding agents](agents.html): register Claude Code, Codex, Hermes, Pi, Command Code or Cline with `tznprobe agent setup`, the eight MCP tools, approvals including the two-step approval for physical actions, their limits, and the portable skill from `tznprobe agent skill`.
 - [Ask about a recording](ask.html): `tznprobe ask` sends a question and a reviewed excerpt to a local model, a provider or an ACP agent program.
 
 ## Serial
@@ -28,12 +30,10 @@ Rules for agents that operate a probe:
 
 ## Automate
 
-- [Target control](control.html): target_status and target_control, firmware 2.3, protected fixture, consent, bounded holds, recovery recipes, uncertain outcomes and cleanup. Never infer physical voltage or successful recovery from output state.
-- [Lab workers and HTTP](workers.html): generated labgrid and LAVA configuration, authenticated service, isolated worker access and reservations.
-- [Carrier concept](carrier.html): early hardware concept only.
-
 - [Targets and boot analysis](targets.html): the target description file and `tznprobe target analyze|compare|watch|correlate` with paging and field meanings.
 - [Workflows and scripts](workflows.html): `tznprobe session start|send|expect|stop`, workflow files, `tznprobe workflow run|pulse`, the report fields, and reset and power-button pulses through an isolated fixture.
+- [Target control](control.html): firmware 2.3 outputs for supply, reset, power button and recovery strap through a protected fixture; `tznprobe control configure|status|cancel|clear`, `power`, `reset`, `button`, `recovery`; recovery recipes, exit codes 3 and 4, and what to do before maintenance.
+- [Lab workers and HTTP](workers.html): `tznprobe labgrid doctor|export`, `tznprobe lava export`, and `tznprobe serve` with its `/v1` endpoints, token file, reservation and the unauthenticated isolated worker port.
 - [Lab automation](automation.html): `tznprobe tunnel` serves a UART as a local RFC 2217 address for labgrid, pySerial, Miniterm and gensio.
 
 ## Set up
@@ -48,4 +48,5 @@ Rules for agents that operate a probe:
 - [Console](console.html): the probe's USB management console and how to read `status`, `stats`, `sessions` and `wifi status`.
 - [Diagnostics](diagnostics.html): the internal self-test, the jumper loopback test and the LED patterns.
 - [Troubleshooting](troubleshooting.html): messages and symptoms with causes and fixes, recovery, and known limits.
+- [Carrier concept](carrier.html): an idea for a carrier board. Not designed, not available.
 - [Overview](index.html): the cover page, with downloads of the latest release.

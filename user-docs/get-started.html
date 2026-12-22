@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -139,6 +139,7 @@ Verified 2.1.0 (7c2ed2ababb3) on USB 0123456789abcdef</span></code></pre></div>
   <tbody>
     <tr><td>Connect the probe by USB</td><td>Firmware is never installed over Wi-Fi.</td></tr>
     <tr><td>Disconnect both targets</td><td>The UART pins are not driven while the board restarts.</td></tr>
+    <tr><td>Switch off every <a href="control.html#maintenance">target control</a> output and stop lab workers</td><td>The probe refuses to restart while an output is on or a channel is reserved, because a restart would drop the target's supply.</td></tr>
     <tr><td>Close terminals, tunnels, virtual ports and monitors, and turn off <a href="diagnostics.html">diagnostics</a></td><td>A busy probe refuses to restart into the bootloader. Every USB and Wi-Fi session would drop anyway.</td></tr>
   </tbody>
 </table></div>

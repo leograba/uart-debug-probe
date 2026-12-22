@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html" aria-current="page">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -55,7 +55,6 @@
 
 <figure><div class="frame"><img src="assets/img/wifi-overview.svg" width="960" height="350" alt="A computer runs the tznprobe terminal, desktop app, tunnel or virtual serial port, with four private keys in its tznprobe folder. A dashed link labelled RFC 2217 inside TLS goes through a 2.4 GHz WPA2 Personal Wi-Fi network to the Pico W and its two UARTs. A USB cable between the computer and the probe is used for pairing and the management console."></div><figcaption><b>How the pieces connect.</b> tznprobe runs on your computer and holds the keys. There is no gateway or cloud service between the computer and the probe.</figcaption></figure>
 
-<p>Using a supply switch or recovery strap? See <a href="control.html">target control with firmware 2.3</a> for wiring, USB configuration, Wi-Fi permissions and maintenance.</p>
 <h2 id="need">What you need</h2>
 <div class="table"><table>
   <thead><tr><th>Item</th><th>Notes</th></tr></thead>
@@ -101,6 +100,7 @@ Saved bench</code></pre></div>
 <ul>
   <li><b>An older pairing keeps working.</b> Updating the firmware to 2.2 preserves the four UART keys. Terminals, monitors and tunnels over Wi-Fi behave as before, and pulses over Wi-Fi are refused with <i>wireless control requires control.key from firmware 2.2 pairing</i>.</li>
   <li><b>Pulses over USB need no key.</b> If you only pulse from the computer the probe is plugged into, there is no reason to pair again.</li>
+  <li><b>Supply and recovery over Wi-Fi are off until you allow them.</b> With firmware 2.3 the same key can also run <a href="control.html">target control</a>, but only for a channel where you enabled it over USB with <code>--wireless</code>. After that, the key's holder can use every output enabled on that channel. Pairing again withdraws it.</li>
   <li><b>Pairing again replaces everything.</b> It is the only way to get the control key, and it invalidates every UART key on every computer.</li>
 </ul>
 <h2 id="import">Use an existing pairing</h2>

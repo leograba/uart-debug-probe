@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Coming soon · Carrier concept · tznprobe</title>
-  <meta name="description" content="What if one carrier connected two targets, kept the wiring organized and let you reach BOOTSEL without disturbing the bench?">
+  <title>Carrier concept · tznprobe</title>
+  <meta name="description" content="An idea for a carrier board that holds the Pico W, a protected fixture and two keyed target connectors. A concept only: nothing is designed or tested.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="tznprobe">
-  <meta property="og:title" content="Coming soon · Carrier concept · tznprobe">
-  <meta property="og:description" content="What if one carrier connected two targets, kept the wiring organized and let you reach BOOTSEL without disturbing the bench?">
+  <meta property="og:title" content="Carrier concept · tznprobe">
+  <meta property="og:description" content="An idea for a carrier board that holds the Pico W, a protected fixture and two keyed target connectors. A concept only: nothing is designed or tested.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html" aria-current="page">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html" aria-current="page">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -49,15 +49,31 @@
     </header>
     <main>
       <article class="content">
-<p class="eyebrow">Automate</p>
-<h1>Coming soon · Carrier concept</h1>
-<p class="lede">What if one carrier connected two targets, kept the wiring organized and let you reach BOOTSEL without disturbing the bench?</p>
+<p class="eyebrow">Reference</p>
+<h1>Carrier concept</h1>
+<p class="lede">An idea for a board that holds the Pico W and puts the protected fixture, two keyed target connectors and tidy wiring in one place. Nothing here exists yet.</p>
 
-<figure><div class="frame"><img src="assets/img/carrier.svg" width="960" height="370" alt="Concept sketch of a Pico W between two protected ports, each with a serial channel, supply control, buttons and a recovery signal."></div><figcaption>Early concept only. There is no validated schematic, order page or shipping date.</figcaption></figure>
-<h2>What should the first carrier support?</h2>
-<p>We are exploring keyed connections, separate target protection and a way to isolate each output while updating the probe. Which voltage levels, connectors and power arrangements do you use? How would you mount it?</p>
-<p><a href="https://github.com/leograba/uart-debug-probe/issues/new?title=Carrier%20feedback&amp;body=Target%20interfaces%3A%0AConnector%20and%20voltage%20needs%3A%0APower%20switching%3A%0AMounting%3A">Draft public feedback on GitHub →</a> Review before submitting. Leave out private identifiers, schematics and customer details.</p>
-<p>For current hardware, see <a href="control.html">target control with an external fixture</a>.</p>
+<div class="note warn"><span class="ico">!</span><div><strong>A concept, not a product</strong>
+There is no schematic, no prototype, no price and no date. Nothing below has been designed or tested. To control a target today, build your own fixture as described under <a href="control.html#fixture">target control</a>.</div></div>
+
+<figure><div class="frame"><img src="assets/img/carrier.svg" width="960" height="370" alt="Concept sketch of a carrier board. The Pico W sits in the middle with its USB port and BOOTSEL button reachable. On each side there is one target connection with three blocks: the UART with transmit and receive, protected control for reset, power button and recovery, and an external supply switch. Arrows show each block connected to the Pico W."></div><figcaption><b>One carrier, two targets.</b> A sketch of the idea only.</figcaption></figure>
+
+<h2 id="why">What it would solve</h2>
+<ul>
+  <li><b>One fixture, built once.</b> The protection that <a href="control.html#fixture">target control</a> asks you to build yourself: isolation, current limits and outputs that stay inactive while the probe starts, updates or is unplugged.</li>
+  <li><b>Wiring you cannot get wrong.</b> A keyed, labelled connector per target in place of loose jumper wires.</li>
+  <li><b>Service without rewiring.</b> A way to disconnect both targets electrically and reach the probe's USB port and BOOTSEL button with the harnesses left in place.</li>
+  <li><b>An honest indicator.</b> A light for "supply commanded on", kept apart from any measurement of the target's voltage.</li>
+</ul>
+
+<h2 id="open">What is not decided</h2>
+<p>Almost everything: target voltage levels, connector type, how the supply is switched and at what current, whether supply and strap levels are measured, and how the board is mounted. The same single firmware is meant to run with or without a carrier.</p>
+
+<h2 id="feedback">Tell us what you would need</h2>
+<p>If you would use a board like this, a few lines about your setup help decide whether to build it. The link opens a draft issue in the project's public GitHub repository with four headings. Nothing is sent until you submit it yourself.</p>
+<p><a class="button" href="https://github.com/leograba/uart-debug-probe/issues/new?title=Carrier%20feedback&amp;body=Target%20interfaces%3A%0AConnector%20and%20voltage%20needs%3A%0APower%20switching%3A%0AMounting%3A">Draft feedback on GitHub →</a></p>
+<p>The issue is public. Leave out serial numbers, schematics, customer names and anything else you would not publish.</p>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="troubleshooting.html"><small>Previous</small>Troubleshooting</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

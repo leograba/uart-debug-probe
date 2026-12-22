@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -103,12 +103,12 @@ Recordings are plain local data. An agent can list and analyze existing recordin
     <tr><td><code>read_recording</code></td><td>Up to 16 blocks of one recording as filtered text.</td><td>Yes</td></tr>
     <tr><td><code>analyze_recording</code></td><td>Boots, stages, faults and timings found with a target description, optionally compared with a second recording. Your marker text, not the transcript.</td><td>Yes</td></tr>
     <tr><td><code>uart_exchange</code></td><td>Waits for a text on a <a href="workflows.html#session">scripted session</a> you started, optionally after sending a text once. Up to 15 seconds.</td><td>Yes</td></tr>
-    <tr><td><code>target_status</code></td><td>Reads applied outputs or previews a proposed operation after inspection approval.</td><td>Yes</td></tr>
-    <tr><td><code>target_control</code></td><td>Requests separate permission to change <a href="control.html">physical outputs</a>. Check the exact target, initial levels, operation and timing. Choose once for one action.</td><td>Yes</td></tr>
-    <tr><td><code>run_workflow</code></td><td>Runs a <a href="workflows.html#workflow">workflow</a> it wrote on one of your targets, which can include one physical action.</td><td>Yes</td></tr>
+    <tr><td><code>target_status</code></td><td>For one target: which <a href="control.html">control outputs</a> are enabled and the levels the probe has applied, or a preview of an action. Changes nothing.</td><td>Yes</td></tr>
+    <tr><td><code>target_control</code></td><td>Runs one physical action on a target: supply, reset, power button, recovery strap or recipe.</td><td>Yes, <a href="#control">twice</a></td></tr>
+    <tr><td><code>run_workflow</code></td><td>Runs a <a href="workflows.html#workflow">workflow</a> it wrote on one of your targets, which can include one pulse or one target control action.</td><td>Yes</td></tr>
   </tbody>
 </table></div>
-<p>There is no tool to pair a probe, change firmware, open a shell or approve a request. Those stay with you.</p>
+<p>There is no tool to pair a probe, change firmware, enable control outputs, open a shell or approve a request. Those stay with you.</p>
 
 <h2 id="approve">Approve or deny a request</h2>
 <p>A request waits for 30 seconds. With no answer, the agent is told that permission was denied or expired, and it can ask again.</p>
@@ -163,6 +163,22 @@ Type once to confirm
 </table></div>
 <p>A live exchange whose outcome is uncertain, such as a timeout after a send, ends that connection's grants on its own, and so does a workflow that fails.</p>
 
+<h3 id="control">Physical actions ask twice</h3>
+<p>Before an agent can touch a <a href="control.html">target control</a> output, it needs two separate approvals, and it must name the link, USB or Wi-Fi, itself.</p>
+<div class="table"><table>
+  <thead><tr><th>Request</th><th>What it allows</th><th>What to check</th></tr></thead>
+  <tbody>
+    <tr><td><code>inspect control</code></td><td>Reading the enabled outputs, applied levels and reservation of one target on one link. No change.</td><td>That it is the target you expect.</td></tr>
+    <tr><td><code>switch target supply</code><br><code>control recovery strap</code><br><code>control target buttons</code><br><code>cancel physical operation</code></td><td>That one action, shown in full: target, UART, link, pins, starting levels and times.</td><td>The wiring on your bench, and that cutting power now is safe for the target.</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><b>Allow once</b> runs the action a single time. Prefer it.</li>
+  <li><b>Allow for session</b> lets the agent repeat exactly that action, from exactly those starting levels, for up to an hour. A different action, different timing or a different starting state asks again.</li>
+  <li>The approval ends when the agent reconnects, when the probe's control key changes, and at once if an action ends with an unknown outcome.</li>
+  <li>The reply tells the agent the levels the probe set. It is not proof that the target has power or has started, and the instructions the agent receives say so.</li>
+</ul>
+
 <h2 id="limits">What this protects, and what it does not</h2>
 <div class="note danger"><span class="ico">!</span><div><strong>Approvals are not a sandbox</strong>
 The prompts cover the eight tools above. An agent that can run shell commands as you can also run <code>tznprobe</code> directly, read the history database and read your keys, with no prompt from tznprobe. Set your agent's own permissions and sandbox to match what you want it to do, and give it shell access only on a computer and account where that is acceptable.</div></div>
@@ -175,7 +191,7 @@ The prompts cover the eight tools above. An agent that can run shell commands as
 </ul>
 
 <h2 id="skill">The portable skill</h2>
-<p>For agents that support skills, tznprobe ships a short instruction file that tells an agent how to use the tools and the command line well: start from recordings, cite the sequence range, tell gaps from silence, and never retry a write or a pulse.</p>
+<p>For agents that support skills, tznprobe ships a short instruction file that tells an agent how to use the tools and the command line well: start from recordings, cite the sequence range, tell gaps from silence, never retry a write, a pulse or a physical action, and never take an applied level as proof of voltage or boot.</p>
 <pre data-copy><code>tznprobe agent skill &gt; SKILL.md</code></pre>
 <p>Put the file where your agent looks for skills, or press <b>Copy portable skill</b> in the app. The MCP server sends the same text to the agent as its instructions, so a registered agent already has it.</p>
 
@@ -188,7 +204,7 @@ tznprobe --probe bench session expect "login:" --timeout 10 --json</code></pre>
 <p>This path has none of the prompts above. See <a href="#limits">what this protects</a>. A plain-text index of this guide for agents is at <a href="llms.txt">llms.txt</a>.</p>
 
 <h2 id="tested">What has been tested</h2>
-<p>On Linux, registration, readback and removal passed with all six agents in the project's testing, and for Claude Code again with tznprobe 3.6.0 for this guide. Claude Code and Codex read synthetic recordings through the tools without receiving a planted secret. For this guide, each of the four tools that ask was approved or denied against a probe in <a href="diagnostics.html#selftest">self-test</a>, with a simulated agent, and with tznprobe 3.7.0 a Claude Code session listed recordings and read one after an approval that showed its name. Registration on Windows and macOS, and agents working on a real target, have yet to be tested.</p>
+<p>On Linux, registration, readback and removal passed with all six agents in the project's testing, and for Claude Code again with tznprobe 3.6.0 for this guide. Claude Code and Codex read synthetic recordings through the tools without receiving a planted secret. For this guide, each of the four tools that ask was approved or denied against a probe in <a href="diagnostics.html#selftest">self-test</a>, with a simulated agent, and with tznprobe 3.7.0 a Claude Code session listed recordings and read one after an approval that showed its name. With tznprobe 3.8.0 a simulated agent read the state of a target and switched a supply output on and off on a probe with nothing wired, with both approvals, and a denied action changed nothing. Registration on Windows and macOS, and agents working on a real target, have yet to be tested.</p>
 
         <nav class="pager" aria-label="Pages"><a class="prev" href="serial-apps.html"><small>Previous</small>Existing serial apps</a><a class="next" href="ask.html"><small>Next</small>Ask about a recording</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>

@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html" aria-current="page">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -59,11 +59,11 @@
     <tr><td>Send a command and wait for a reply from a shell script, several times</td><td>A <a href="#session">scripted session</a></td></tr>
     <tr><td>Run the same short check again and again, in CI or from an agent</td><td>A <a href="#workflow">workflow</a></td></tr>
     <tr><td>Reset or press the power button during a check</td><td>A workflow with a <a href="#pulse">fixture pulse</a></td></tr>
+    <tr><td>Switch the supply or enter recovery while the boot is recorded</td><td>A workflow with one <a href="control.html#story">target control step</a></td></tr>
     <tr><td>Hand the UART to labgrid, pySerial or another program</td><td>The <a href="automation.html">tunnel</a></td></tr>
   </tbody>
 </table></div>
 
-<p>Using a supply switch or recovery strap? See <a href="control.html">target control with firmware 2.3</a> for wiring, USB configuration, Wi-Fi permissions and maintenance.</p>
 <h2 id="session">Keep a UART open between commands</h2>
 <p>A scripted session opens the UART as its writer and keeps it open in the background, after the command returns and even after you close the desktop app. Other commands then send bytes through it and wait for text.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
@@ -133,7 +133,7 @@ seconds = 30</code></pre></div>
     <tr><td><code>send</code></td><td><code>text</code>, 1 to 4096 bytes</td><td>Waits for the UART to go quiet for a moment, then sends the text exactly. Write line endings yourself, as <code>\r</code> or <code>\n</code>.</td></tr>
     <tr><td><code>expect</code></td><td><code>text</code>, 1 to 1024 bytes, and <code>seconds</code></td><td>Waits for the exact text in new output.</td></tr>
     <tr><td><code>ready</code></td><td><code>seconds</code></td><td>Waits for any of the target's <code>ready</code> markers.</td></tr>
-    <tr><td><code>control</code></td><td><code>operation</code></td><td>One <a href="control.html">protected action or recipe</a>. A workflow may contain only one physical action in total.</td></tr>
+    <tr><td><code>control</code></td><td><code>operation</code>, such as <code>{ action = "cycle", discharge_ms = 1000 }</code></td><td>One <a href="control.html#actions">target control action</a> or recovery recipe, shown in the preview with its pins and times. The UART keeps recording while it runs. A workflow can hold one physical action in total, counting pulses.</td></tr>
     <tr><td><code>reset</code>, <code>power_button</code></td><td>None</td><td>One <a href="#pulse">fixture pulse</a>. At most one per workflow.</td></tr>
   </tbody>
 </table></div>
@@ -258,7 +258,7 @@ Never wire these pins straight to a board, and never power anything from them. P
 <h2 id="tested">What has been tested</h2>
 <p>For this guide, on Linux with tznprobe 3.6.0 and 3.7.0 and firmware 2.2.0, scripted sessions ran over USB and Wi-Fi, and workflows with <code>send</code>, <code>expect</code> and <code>ready</code> ran over USB, on a probe in <a href="diagnostics.html#selftest">self-test</a>, including a failing run, and pulses were previewed but not sent. The project's own testing sent pulse requests over USB and Wi-Fi with nothing connected and saw them accepted. No fixture and no external target have been tested, so voltage, pulse width and the effect on a board remain unverified. The pytest example passed against a simulated probe.</p>
 
-        <nav class="pager" aria-label="Pages"><a class="prev" href="targets.html"><small>Previous</small>Targets and boot analysis</a><a class="next" href="automation.html"><small>Next</small>Lab automation</a></nav>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="targets.html"><small>Previous</small>Targets and boot analysis</a><a class="next" href="control.html"><small>Next</small>Target control</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

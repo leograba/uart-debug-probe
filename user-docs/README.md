@@ -82,6 +82,14 @@ Preview the result of the build, with a release manifest in `dist/`, using
   on each page what stays local and what a step shares, keep the limits
   of approvals and filtering visible, and never suggest retrying a write
   or a pulse.
+- Target control and lab workers follow `crates/tznprobe-core/src/control.rs`,
+  `crates/tznprobe-cli/src/{control,serve,lab}.rs` and `app/src/fixture.c`.
+  Keep supply apart from power button, target recovery apart from the
+  probe's BOOTSEL, and applied levels apart from measurements. Make no
+  wired claim, keep the warning for the isolated worker port ahead of its
+  command, and keep the carrier page a concept with a voluntary feedback
+  link. `control.html#recipe` and `#status` were linked from the guide
+  published with 3.8.0: keep those ids.
 - The LED figures take their timings from `app/src/indicator.c`. Update both together.
 - The Wi-Fi page follows `app/src/wireless.c` for states and
   `crates/tznprobe-core/src/profiles.rs` for pairing, import and keys.

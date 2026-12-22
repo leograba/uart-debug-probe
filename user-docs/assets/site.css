@@ -312,6 +312,7 @@ figure .frame {
 figure img { width: 100%; }
 figcaption { margin-top: var(--space-component-xs); font-size: .875rem; line-height: 1.25rem; color: var(--color-text-secondary); } /* caption */
 figcaption b { color: var(--color-text-primary); font-weight: 600; }
+.fine { font-size: .875rem; line-height: 1.25rem; color: var(--color-text-secondary); margin-top: var(--space-component-sm); }
 
 /* Code and terminals: code-sm on the muted surface */
 pre {

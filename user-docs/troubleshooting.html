@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -119,7 +119,7 @@
   </tbody>
 </table></div>
 
-<h3 id="recordings">Recordings, agents and workflows</h3>
+<h3 id="recordings">Recordings, agents, workflows and target control</h3>
 <div class="table"><table>
   <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
   <tbody>
@@ -146,6 +146,14 @@
     <tr><td><code>set OPENAI_API_KEY in the app environment</code>, or the same for another provider</td><td>The key for the chosen provider is not in the environment tznprobe was started from.</td><td>Export it in the shell that starts tznprobe, or start the app from that shell. See <a href="ask.html#choose">providers</a>.</td></tr>
     <tr><td><code>provider returned HTTP 401</code>, another status, or <code>provider request failed or timed out</code></td><td>The provider refused the key or the model, a local server is not running, or the answer took longer than 90 seconds.</td><td>Check the model name and the key, or that the local server listens on the port shown in the preview.</td></tr>
     <tr><td><code>recording has no retained bytes</code></td><td>The recording you asked about is empty or expired.</td><td>Choose another recording.</td></tr>
+    <tr><td><code>firmware rejected operation (16) — busy or cooling down</code></td><td>A <a href="control.html">target control</a> action is still running, or a reset or button pulse ended less than 2 seconds ago. Nothing was changed.</td><td>Wait and run it again.</td></tr>
+    <tr><td><code>firmware rejected operation (13) — permission denied or reserved</code></td><td>A lab worker has reserved the channel, or Wi-Fi control is not allowed for it. Nothing was changed.</td><td>Stop the <a href="workers.html">worker</a>, or allow Wi-Fi control over USB with <code>control configure … --wireless</code>.</td></tr>
+    <tr><td>Exit code 4 or <code>"outcome":"unknown"</code> after a physical action</td><td>The answer was lost. The probe may have done it.</td><td>Do not run it again. Read <code>tznprobe control status NAME ID</code> and check the bench. See <a href="control.html#status">when the outcome is not clear</a>.</td></tr>
+    <tr><td><code>fixture provisioning rejected (-16)</code></td><td>An output is active or reserved on one of the two channels.</td><td>Switch supplies off, stop workers, then configure again.</td></tr>
+    <tr><td><code>requires local USB</code> or <code>fixture changes require USB</code></td><td>Outputs can only be enabled, changed or cleared over USB.</td><td>Plug the probe in and add <code>--via usb</code>.</td></tr>
+    <tr><td><code>install a schema 2 description first</code></td><td>The target description does not declare supply or recovery wiring.</td><td>Set <code>schema = 2</code> and the <a href="control.html#recipe">wiring fields</a>, remove the target and import it again.</td></tr>
+    <tr><td><code>wireless control key missing</code></td><td>The pairing on this computer has no <code>control.key</code>.</td><td>Use USB, or <a href="wireless.html#control">pair again</a> to get the fifth key.</td></tr>
+    <tr><td><code>target controls use the installed target mapping</code></td><td><code>--probe</code>, <code>--host</code>, <code>--keys</code> or <code>--uart</code> was given with a control command.</td><td>Leave them out. The target description names the probe and UART, and the saved profile must hold the Wi-Fi address.</td></tr>
   </tbody>
 </table></div>
 
@@ -166,6 +174,7 @@
     <tr><td><code>custom images require the matching build JSON</code></td><td>A custom build without its description file</td><td>Keep the <code>.json</code> that the build wrote next to the <code>.uf2</code>, with the same name.</td></tr>
     <tr><td><code>BOOTSEL not confirmed</code></td><td>The probe restarted but its drive did not appear in time</td><td>Mount <code>RPI-RP2</code> if needed and refresh the recovery drives. Then install to that drive as for a <a href="get-started.html#flash">new board</a>.</td></tr>
     <tr><td><code>write status unknown</code>, <code>firmware unconfirmed</code> or <code>write may be incomplete</code></td><td>The installation could not be verified. The apps never retry by themselves</td><td>Leave the cable in and run <code>tznprobe firmware check</code>. If it reports the expected version, you are done. If the probe does not answer, <a href="#recover">recover it</a>.</td></tr>
+    <tr><td><code>fixture active. Drain workers, release timed signals and safely switch off supplies on both channels before maintenance</code></td><td>A <a href="control.html">target control</a> output is on, a timed step is pending or a worker holds a channel.</td><td>Follow <a href="control.html#maintenance">before you update or unplug the probe</a>, then try again.</td></tr>
   </tbody>
 </table></div>
 
@@ -195,6 +204,8 @@
   <li>Recordings and approvals are protected by your user account only. Any program running as you can read them. Filters that hide secrets before sharing are a best effort.</li>
   <li>Agent approvals cover tznprobe's own tools. They do not restrict an agent that has shell access.</li>
   <li>Reset and power-button pulses have been checked only as far as the probe accepting the request. No fixture, voltage, pulse width or effect on a target has been tested. The probe cannot switch target power.</li>
+  <li><a href="control.html">Target control</a> has only run on a Pico W with nothing wired to it. No relay, supply, recovery strap, image install or labgrid or LAVA lab with real hardware has been tested. The probe reports the levels it set and measures nothing.</li>
+  <li>The isolated worker port for labgrid has no password and trusts every program on its computer.</li>
   <li>Boot timings are arrival times at the computer, not electrical measurements.</li>
   <li>Asking a model has been tested with simulated providers and a small local model only. Coding agents have been tested on Linux only. The name an agent shows in a request is its own claim.</li>
   <li>Reopening a Wi-Fi session immediately after closing one has failed intermittently in testing. Wait a second before reconnecting.</li>
@@ -211,7 +222,7 @@
   <li>The apps have been tested with a probe on Linux x86-64 only, including installing firmware. The macOS, Windows and Linux ARM64 builds are untested on real hardware.</li>
   <li>Building the firmware from source needs Linux. Installing a released firmware does not.</li>
 </ul>
-        <nav class="pager" aria-label="Pages"><a class="prev" href="diagnostics.html"><small>Previous</small>Diagnostics</a></nav>
+        <nav class="pager" aria-label="Pages"><a class="prev" href="diagnostics.html"><small>Previous</small>Diagnostics</a><a class="next" href="carrier.html"><small>Next</small>Carrier concept</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>
     </main>

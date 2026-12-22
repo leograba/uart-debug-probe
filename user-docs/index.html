@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -62,13 +62,6 @@
   <!-- release-download-note -->
         </div></header>
         <div class="content">
-<h2 class="section">Why did today’s image stop booting?</h2>
-<p class="lede">Ask your coding agent to compare two boots and find the first change.</p>
-<div class="grid">
-<a class="card" href="control.html#recipe"><p class="tag">01 · Recover</p><h3>Start from a known state</h3><p>Review the wiring and approve a timed recovery sequence. Your board tools verify recovery and install the image.</p><span class="go">Plan recovery →</span></a>
-<a class="card" href="workflows.html"><p class="tag">02 · Record</p><h3>Catch the first byte</h3><p>Start capture before switching on. Keep the boot trace even if the kernel never starts.</p><span class="go">Run a workflow →</span></a>
-<a class="card" href="targets.html"><p class="tag">03 · Compare</p><h3>Find the missing stage</h3><p>Compare against yesterday’s good boot. Give your agent the evidence to investigate a new fault or a slower start.</p><span class="go">Compare boots →</span></a>
-</div>
 <figure class="cover-figure"><div class="frame"><img src="assets/img/ways.svg" width="960" height="490" alt="Five ways in on the left: a terminal, coding agents such as Claude Code and Codex, asking a model, scripts and lab automation with workflows, labgrid and pySerial, and existing serial apps such as picocom, tio and Minicom. Each goes through one tznprobe command on your computer: terminal, agent mcp, ask, workflow or tunnel, and attach. The two AI paths ask you first. From tznprobe a USB cable or an encrypted Wi-Fi link reaches the Pico W and its two UARTs. What the target prints is recorded on your computer, and an agent or a model reads it only after you approve."></div><figcaption><b>Five ways in, two links.</b> Pick how you work, then pick USB or Wi-Fi for each session.</figcaption></figure>
 
 <h2 class="section" id="ways">Choose how you work</h2>
@@ -80,6 +73,15 @@
   <a class="card" href="automation.html"><p class="tag">Automated</p><h3>Lab automation</h3><p>Give labgrid, pySerial, Miniterm or gensio a local RFC 2217 address. The labgrid setup is a few lines of YAML.</p><span class="go">Automate with labgrid →</span></a>
   <a class="card" href="serial-apps.html"><p class="tag">By hand</p><h3>Existing serial apps</h3><p>Attach a virtual serial port and keep using picocom, tio, Minicom or your own tool.</p><span class="go">Attach a port →</span></a>
 </div>
+
+<h2 class="section" id="story">Why did today's image stop booting?</h2>
+<p class="lede">With a fixture on the bench, the probe can restart the target while it records, so the evidence starts at the first byte.</p>
+<div class="grid">
+  <a class="card" href="control.html#story"><p class="tag">01 · Recover</p><h3>Put the board in recovery</h3><p>Review a timed supply and strap sequence, then approve it. Your board's own tool installs the image.</p><span class="go">See the walk-through →</span></a>
+  <a class="card" href="workflows.html#workflow"><p class="tag">02 · Record</p><h3>Catch the first byte</h3><p>A workflow opens the UART before it switches the supply on, so the boot is recorded even if the kernel never starts.</p><span class="go">Write a workflow →</span></a>
+  <a class="card" href="targets.html#compare"><p class="tag">03 · Compare</p><h3>Find the missing stage</h3><p>Compare with yesterday's good boot, or let your coding agent read both recordings with your approval.</p><span class="go">Compare boots →</span></a>
+</div>
+<p class="fine">Target control needs a protected fixture that you build, and has been run only on a probe with nothing wired. <a href="control.html#fixture">Read this first</a>.</p>
 
 <h2 class="section" id="privacy">What stays on your computer</h2>
 <div class="grid">
@@ -98,6 +100,8 @@
 <h2 class="section">Go further</h2>
 <div class="grid">
   <a class="card" href="targets.html"><h3>Targets and boot analysis</h3><p>Describe your board's boot markers once, then find, time and compare boots.</p><span class="go">Analyze →</span></a>
+  <a class="card" href="control.html"><h3>Target control</h3><p>Switch a supply, press reset or hold a recovery strap through a fixture, reviewed before it runs.</p><span class="go">Control a target →</span></a>
+  <a class="card" href="workers.html"><h3>Lab workers and HTTP</h3><p>Generated labgrid and LAVA configuration, and a local HTTP service for your own tools.</p><span class="go">Set up a worker →</span></a>
   <a class="card" href="wireless.html"><h3>Wi-Fi</h3><p>Pair once over USB, share a read-only key and recover a lost connection.</p><span class="go">Go wireless →</span></a>
   <a class="card" href="troubleshooting.html"><h3>Diagnostics and troubleshooting</h3><p>Counters, a self-test and a symptom list tell a probe fault from a wiring fault.</p><span class="go">Fix →</span></a>
 </div>

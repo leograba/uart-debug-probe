@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html" aria-current="page">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -53,7 +53,6 @@
 <h1>Console</h1>
 <p class="lede">The first of the three ports is a small command shell. Use it to see what the probe is doing, read the byte counters and run diagnostics. The bridges work whether or not it is open.</p>
 
-<p>Using a supply switch or recovery strap? See <a href="control.html">target control with firmware 2.3</a> for wiring, USB configuration, Wi-Fi permissions and maintenance.</p>
 <h2 id="open">Open the console</h2>
 <p>The console is always on USB. There are three ways in:</p>
 <ul>
@@ -91,17 +90,22 @@
 <h2 id="status">Reading <code>status</code></h2>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
 <pre><code><span class="p">uart:~$ </span>status
-tznprobe 2.0.1 rev=8334fd9e8e06 image=normal
+tznprobe 2.3.0 rev=5f74987e15d1 image=normal pair=2 control=2
+watchdog_recovered=0
+fixture_busy=0
 usb=configured uptime_ms=184532 mode=live
 led=off pulses=0 errors=0 rc=0
 UART0 dtr=1 active=1 baud=115200 format=8N1
 UART1 dtr=0 active=0 baud=115200 format=8N1</code></pre></div>
-<p>Firmware 2.0.0 starts the first line with <code>UART Debug Probe</code>. Everything else is the same.</p>
+<p>Older firmware prints fewer of these fields, and firmware 2.0.0 starts the first line with <code>UART Debug Probe</code>.</p>
 <div class="table"><table>
   <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
   <tbody>
     <tr><td><code>rev</code></td><td>Source revision the firmware was built from. A <code>-dirty</code> suffix means it was built with uncommitted changes.</td></tr>
     <tr><td><code>image</code></td><td><code>normal</code> for everyday use. <code>guarded</code> is a validation build that returns to the bootloader 60 seconds after start.</td></tr>
+    <tr><td><code>pair</code>, <code>control</code></td><td>Versions of the pairing and control protocols. The apps read them to decide what the probe supports.</td></tr>
+    <tr><td><code>watchdog_recovered</code></td><td>1 if the probe last restarted because its watchdog found it stuck.</td></tr>
+    <tr><td><code>fixture_busy</code></td><td>1 while a <a href="control.html">target control</a> output is on, a timed step is pending or a worker holds a channel. Firmware updates, restarts and diagnostics are refused until it is 0.</td></tr>
     <tr><td><code>mode</code></td><td><code>live</code> forwards to the pins. <code>internal</code> and <code>external</code> are the two <a href="diagnostics.html">diagnostics</a>.</td></tr>
     <tr><td><code>led</code></td><td><code>on</code> or <code>off</code>: the last state the wireless chip accepted. <code>unknown</code> means the last LED command failed. The firmware does not measure the light itself.</td></tr>
     <tr><td><code>pulses</code></td><td>Flashes started since power-up. Includes jumper tests and optional Wi-Fi flashes.</td></tr>

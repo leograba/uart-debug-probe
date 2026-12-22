@@ -33,15 +33,15 @@
           <li class="group">Automate</li>
           <li><a href="targets.html" aria-current="page">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
-          <li><a href="automation.html">Lab automation</a></li>
           <li><a href="control.html">Target control</a></li>
           <li><a href="workers.html">Lab workers and HTTP</a></li>
-          <li><a href="carrier.html">Carrier concept</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
           <li><a href="diagnostics.html">Diagnostics</a></li>
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
       <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
@@ -53,7 +53,6 @@
 <h1>Targets and boot analysis</h1>
 <p class="lede">Tell tznprobe which lines mark a boot, a stage, a ready system and a fault on your board. It then finds every boot in a recording, times it, and compares one boot with another, without you or an agent reading the whole log.</p>
 
-<p>Using a supply switch or recovery strap? See <a href="control.html">target control with firmware 2.3</a> for wiring, USB configuration, Wi-Fi permissions and maintenance.</p>
 <h2 id="describe">Describe your target</h2>
 <p>A target description is a small text file. It names a probe and a UART, and lists the pieces of text to look for. It is only data: it cannot run a command, change the line settings or grant any permission.</p>
 <ol class="steps">
@@ -87,6 +86,8 @@ faults = ["Kernel panic", "Oops:", "watchdog"]</code></pre></div></li>
     <tr><td><code>ready</code></td><td>Text that means the boot finished. Required.</td></tr>
     <tr><td><code>faults</code></td><td>Text that means something went wrong.</td></tr>
     <tr><td><code>reset_connected</code>, <code>power_button_connected</code></td><td>Set to <code>true</code> only if a <a href="workflows.html#pulse">fixture</a> is wired. They allow pulses in workflows.</td></tr>
+    <tr><td><code>schema</code></td><td><code>1</code>, or <code>2</code> to also declare a supply switch and a recovery strap.</td></tr>
+    <tr><td><code>supply_connected</code>, <code>recovery_connected</code>, <code>[recovery]</code></td><td>With <code>schema = 2</code> only: the wiring and the optional recovery recipe for <a href="control.html#recipe">target control</a>.</td></tr>
   </tbody>
 </table></div>
     <p>Markers are matched exactly, byte for byte, including case. Use up to 32 different markers of 4 to 256 bytes each. Pick a boot marker that appears exactly once per boot, and leave out anything that changes, such as a build date.</p></li>
@@ -101,6 +102,7 @@ tznprobe target import board.toml</code></pre>
     <tr><td><code>tznprobe target list</code></td><td>Installed target names.</td></tr>
     <tr><td><code>tznprobe target show NAME</code></td><td>One installed description.</td></tr>
     <tr><td><code>tznprobe target remove NAME</code></td><td>Forgets a description. Recordings are kept.</td></tr>
+    <tr><td><code>tznprobe target status NAME</code><br><code>tznprobe target capabilities NAME</code></td><td>Reads the probe: which <a href="control.html">target control</a> outputs are enabled and the levels applied. The only two <code>target</code> commands that need the probe.</td></tr>
   </tbody>
 </table></div>
 <div class="note"><span class="ico">i</span><div><strong>Marker text is shared with agents you approve</strong>
