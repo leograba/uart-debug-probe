@@ -1,5 +1,6 @@
 mod agent;
 mod ask;
+mod control;
 mod firmware;
 mod history;
 mod target;
@@ -60,6 +61,20 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Control an external supply relay
+    #[command(subcommand)]
+    Power(control::Power),
+    /// Pulse, hold or release target reset
+    Reset(control::Reset),
+    /// Press the target power button
+    #[command(subcommand)]
+    Button(control::Button),
+    /// Operate a target recovery strap or recipe
+    #[command(subcommand)]
+    Recovery(control::Recovery),
+    /// Inspect operations and manage fixture configuration
+    #[command(subcommand)]
+    Control(control::Command),
     /// Run bounded UART checks and fixture pulses
     #[command(subcommand)]
     Workflow(workflow::Command),
@@ -143,6 +158,13 @@ fn main() {
         if args.json {
             let message = format!("{e:#}");
             let mut report = json!({"error":message});
+            if let Some(id) = e.downcast_ref::<core::control::Unknown>() {
+                report["outcome"] = json!("unknown");
+                report["id"] = json!(id.0);
+            } else if let Some(code) = e.downcast_ref::<core::control::Rejected>() {
+                report["outcome"] = json!("rejected");
+                report["code"] = json!(code.0);
+            }
             if let Action::Firmware(cmd) = &args.action {
                 report["operation"] = json!(cmd.name());
                 let stage = e
@@ -155,10 +177,32 @@ fn main() {
         } else {
             eprintln!("tznprobe: {e:#}")
         }
-        std::process::exit(1)
+        std::process::exit(if e.is::<core::control::Unknown>() {
+            4
+        } else if e.is::<core::control::Rejected>() {
+            3
+        } else {
+            1
+        })
     }
 }
 fn run(args: &Args) -> Result<()> {
+    if matches!(
+        args.action,
+        Action::Power(_)
+            | Action::Control(_)
+            | Action::Button(_)
+            | Action::Recovery(_)
+            | Action::Reset(_)
+    ) {
+        return control::run(args);
+    }
+    if let Action::Target(
+        target::Command::Status { name } | target::Command::Capabilities { name },
+    ) = &args.action
+    {
+        return control::status(args, name, None);
+    }
     if let Action::Workflow(cmd) = &args.action {
         return workflow::run(cmd, args);
     }

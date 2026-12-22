@@ -216,6 +216,7 @@ jobs:
           cargo +"$RUST_VERSION" build --locked -p tznprobe-cli
           .probe/bootstrap/bin/uv pip install --python .probe/runtime/bin/python --target .probe/interop --require-hashes -r dev/interop.lock
           PATH="$PWD/target/debug:$PATH" PYTHONPATH="$PWD/.probe/interop" .probe/runtime/bin/python dev/client_check.py
+          PATH="$PWD/target/debug:$PATH" PYTHONPATH="$PWD/.probe/interop" .probe/runtime/bin/python dev/control_check.py
           PATH="$PWD/target/debug:$PATH" .probe/runtime/bin/python dev/assistant_check.py
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

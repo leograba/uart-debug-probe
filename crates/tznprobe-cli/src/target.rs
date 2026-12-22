@@ -9,6 +9,12 @@ use tznprobe_core::{
 
 #[derive(Subcommand)]
 pub enum Command {
+    Status {
+        name: String,
+    },
+    Capabilities {
+        name: String,
+    },
     /// Print a sample description as TOML
     Example,
     /// Check the schema without installing
@@ -64,6 +70,7 @@ pub enum Command {
 pub fn run(command: &Command, json: bool) -> Result<()> {
     use Command::*;
     let value = match command {
+        Status { .. } | Capabilities { .. } => unreachable!(),
         Example if !json => {
             print!("{}", analysis::EXAMPLE);
             return Ok(());
