@@ -143,7 +143,7 @@ pub enum Action {
 #[derive(Clone, Debug, Serialize)]
 pub struct Preview {
     #[serde(skip)]
-    created: std::time::Instant,
+    pub(crate) created: std::time::Instant,
     pub previous_id: u64,
     pub previous: Levels,
     pub target: String,
@@ -283,6 +283,18 @@ impl Controller {
         &self.options.profile.serial
     }
 
+    pub fn approval_binding(&self) -> Result<String> {
+        let mut digest = openssl::sha::Sha256::new();
+        digest.update(&serde_json::to_vec(&(
+            &self.options.profile,
+            &self.target,
+            self.via(),
+        ))?);
+        if let Some(k) = self.credential {
+            digest.update(&k);
+        }
+        Ok(digest.finish().iter().map(|b| format!("{b:02x}")).collect())
+    }
     fn revalidate(&self) -> Result<()> {
         let other = Self::open(&self.target.name, self.options.via)?;
         ensure!(
@@ -503,14 +515,16 @@ impl Controller {
                 &format!("fixture {} confirm", wire::hex(&bytes)),
                 "fixture result=",
             )
+            .context(Unknown(revision.into()))
             .context("fixture change unconfirmed")?;
             let rc = reply
                 .split_once("fixture result=")
                 .and_then(|(_, r)| r.lines().next())
+                .context(Unknown(revision.into()))
                 .context("missing fixture result")?;
             ensure!(rc.trim() == "0", "fixture provisioning rejected ({rc})");
         }
-        let check = self.status()?;
+        let check = self.status().context(Unknown(revision.into()))?;
         ensure!(
             check.revision == revision && check.fixture == f,
             "fixture readback mismatch"
@@ -538,6 +552,9 @@ impl Controller {
             + Duration::from_millis(6000 + p.timing_ms.iter().copied().map(u64::from).sum::<u64>());
         let mut renewal = Instant::now();
         while state.outcome == Outcome::Running {
+            if cancelled() {
+                return Err(anyhow::Error::new(Unknown(p.id)).context(format!("Stopped watching operation {}. Firmware may continue. Inspect status before cancelling.",p.id)));
+            }
             if self.owner != [0; 16] && renewal.elapsed().as_secs() >= 10 {
                 self.renew().context(Unknown(p.id))?;
                 renewal = Instant::now();

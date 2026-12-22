@@ -201,8 +201,24 @@ impl Server {
             "wifi" => core::Via::Wifi,
             _ => anyhow::bail!("choose usb or wifi"),
         };
-        let run =
-            core::workflow::Plan::parse(&p.toml)?.prepare(via, p.private.unwrap_or_default())?;
+        let plan = core::workflow::Plan::parse(&p.toml)?;
+        let binding = if plan
+            .steps
+            .iter()
+            .any(|s| matches!(s, core::workflow::Step::Control { .. }))
+        {
+            Some(
+                self.approve_read(plan.target.clone(), p.via, &ctx)
+                    .await?
+                    .approval_binding()?,
+            )
+        } else {
+            None
+        };
+        let run = tokio::task::spawn_blocking(move || {
+            plan.prepare_bound(via, p.private.unwrap_or_default(), binding)
+        })
+        .await??;
         let mut preview = run.summary();
         if run.has_control() {
             preview.push_str("\nPhysical control can interrupt supply. A temporary grant authorizes repeated identical actions. Choose once for one run.");

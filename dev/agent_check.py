@@ -121,7 +121,7 @@ def check(server, live=False, controls=False):
     if controls:
         args = {"target": "dut", "via": "wifi", "operation": {"action": "off"}}
         for i, (tool, decision) in enumerate(
-            [("target_status", "once"), ("target_control", "deny"), ("target_control", "once")], 3
+            [("target_status", "allow"), ("target_control", "deny"), ("target_control", "once")], 3
         ):
             send("tools/call", {"name": tool, "arguments": args}, i)
             for _ in range(50):

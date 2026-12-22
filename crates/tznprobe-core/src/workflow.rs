@@ -90,6 +90,9 @@ impl Plan {
         Ok(())
     }
     pub fn prepare(self, via: Via, private: bool) -> Result<Run> {
+        self.prepare_bound(via, private, None)
+    }
+    pub fn prepare_bound(self, via: Via, private: bool, binding: Option<String>) -> Result<Run> {
         self.validate()?;
         let t = Target::named(&self.target)?;
         ensure!(t.name == self.target, "target identity changed");
@@ -140,6 +143,12 @@ impl Plan {
                         && serde_json::to_vec(device.target())? == serde_json::to_vec(&t)?,
                     "target changed"
                 );
+                if let Some(expected) = binding {
+                    ensure!(
+                        device.approval_binding()? == expected,
+                        "target changed during inspection approval"
+                    );
+                }
                 let preview = device.preview(action)?;
                 Ok((device, preview))
             })
@@ -369,7 +378,11 @@ impl Run {
                         let interrupted = std::sync::atomic::AtomicBool::new(false);
                         let state = std::thread::scope(|scope| -> Result<State> {
                             let job = scope.spawn(|| {
-                                device.perform_checked(preview, &|| {
+                                let mut reviewed = preview.clone();
+                                // The approved workflow can wait 300 seconds. execute_checked
+                                // still compares all fields and the prior ID before submission.
+                                reviewed.created = Instant::now();
+                                device.perform_checked(&reviewed, &|| {
                                     interrupted.load(std::sync::atomic::Ordering::Acquire)
                                 })
                             });
@@ -398,9 +411,9 @@ impl Run {
                             if capture.is_err() {
                                 interrupted.store(true, std::sync::atomic::Ordering::Release);
                             }
-                            let state = job
-                                .join()
-                                .map_err(|_| anyhow::anyhow!("control outcome unknown"))??;
+                            let state = job.join().map_err(|_| {
+                                anyhow::Error::new(crate::control::Unknown(preview.id))
+                            })??;
                             report.control = Some(state);
                             capture?;
                             Ok(state)
