@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330"><style>
+:root{--bg:#fff;--panel:#f2f2f2;--line:#ccc;--ink:#191919;--muted:#666;
+--pcb:#1a7749;--pcb2:#085c36;--pad:#daa500;--hole:#533d00;--chip:#262626;
+--metal:#b3b3b3;--metal2:#808080;--tgt:#01396a;--tgt2:#001f3f;
+--tx:#a85800;--rx:#007b6e;--gnd:#4d4d4d;--usb:#333;--accent:#0173cb;
+--ok:#1a7749;--bad:#cc3234;--jump:#754ad4;--led:#2c925e;--glow:#c7f1d5;--term:#191919;--termink:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#262626;
+--line:#4d4d4d;--ink:#f2f2f2;--muted:#b3b3b3;--pcb:#1a7749;--pcb2:#085c36;
+--chip:#0d0d0d;--metal:#999;--metal2:#666;--tgt:#015599;--tgt2:#01396a;
+--tx:#ff9e4f;--rx:#58c6b6;--gnd:#b3b3b3;--usb:#999;--accent:#4dacff;
+--ok:#50cc89;--bad:#fa6c65;--jump:#9e7dfd;--led:#50cc89;--term:#0d0d0d}}
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f2f2f2;stroke:#808080}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}.s-led{stroke:var(--led)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-led{fill:var(--led)}.glow{fill:var(--glow)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+</style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="330" rx="14" class="bg"/><text x="48.0" y="44.0" class="b mono" text-anchor="start">method = &quot;cold_boot&quot;</text><text x="520.0" y="44.0" class="b mono" text-anchor="start">method = &quot;reset&quot;</text><path d="M480 28V306" class="thin s-line" /><text x="48.0" y="96.0" class="b s" text-anchor="start">Supply</text><path d="M110 84H150V114H290V84H440" class="thin s-tx" /><text x="132.0" y="76.0" class="muted xs" text-anchor="middle">on</text><text x="220.0" y="132.0" class="muted xs" text-anchor="middle">off</text><text x="366.0" y="76.0" class="muted xs" text-anchor="middle">on, and stays on</text><text x="48.0" y="186.0" class="b s" text-anchor="start">Strap</text><path d="M110 198H240V168H400V198H440" class="thin s-jump" /><text x="320.0" y="160.0" class="muted xs" text-anchor="middle">asserted</text><path d="M150 235V245M240 235V245M150 240H240" class="thin s-muted" /><text x="195.0" y="260.0" class="mono xs" text-anchor="middle">discharge_ms</text><path d="M240 265V275M290 265V275M240 270H290" class="thin s-muted" /><text x="265.0" y="290.0" class="mono xs" text-anchor="middle">setup_ms</text><path d="M290 235V245M400 235V245M290 240H400" class="thin s-muted" /><text x="345.0" y="260.0" class="mono xs" text-anchor="middle">sample_ms</text><text x="520.0" y="96.0" class="b s" text-anchor="start">Strap</text><path d="M580 114H610V84H870V114H910" class="thin s-jump" /><text x="740.0" y="76.0" class="muted xs" text-anchor="middle">asserted</text><text x="520.0" y="186.0" class="b s" text-anchor="start">Reset</text><path d="M580 168H690V198H720V168H910" class="thin s-accent" /><text x="705.0" y="216.0" class="muted xs" text-anchor="middle">100 ms</text><path d="M610 245V255M690 245V255M610 250H690" class="thin s-muted" /><text x="650.0" y="270.0" class="mono xs" text-anchor="middle">setup_ms</text><path d="M720 245V255M870 245V255M720 250H870" class="thin s-muted" /><text x="795.0" y="270.0" class="mono xs" text-anchor="middle">sample_ms</text><text x="480.0" y="318.0" class="muted s" text-anchor="middle">Started once, then timed by the probe&#x27;s firmware. The host only reads the outcome.</text></svg>

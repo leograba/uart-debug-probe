@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330"><style>
+:root{--bg:#fff;--panel:#f2f2f2;--line:#ccc;--ink:#191919;--muted:#666;
+--pcb:#1a7749;--pcb2:#085c36;--pad:#daa500;--hole:#533d00;--chip:#262626;
+--metal:#b3b3b3;--metal2:#808080;--tgt:#01396a;--tgt2:#001f3f;
+--tx:#a85800;--rx:#007b6e;--gnd:#4d4d4d;--usb:#333;--accent:#0173cb;
+--ok:#1a7749;--bad:#cc3234;--jump:#754ad4;--led:#2c925e;--glow:#c7f1d5;--term:#191919;--termink:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#262626;
+--line:#4d4d4d;--ink:#f2f2f2;--muted:#b3b3b3;--pcb:#1a7749;--pcb2:#085c36;
+--chip:#0d0d0d;--metal:#999;--metal2:#666;--tgt:#015599;--tgt2:#01396a;
+--tx:#ff9e4f;--rx:#58c6b6;--gnd:#b3b3b3;--usb:#999;--accent:#4dacff;
+--ok:#50cc89;--bad:#fa6c65;--jump:#9e7dfd;--led:#50cc89;--term:#0d0d0d}}
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f2f2f2;stroke:#808080}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}.s-led{stroke:var(--led)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-led{fill:var(--led)}.glow{fill:var(--glow)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+</style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="330" rx="14" class="bg"/><rect x="36.0" y="34.0" width="214.0" height="48.0" rx="12" class="bg" stroke="var(--line)"/><text x="143.0" y="63.0" class="b" text-anchor="middle">labgrid, power only</text><path d="M256 58H292" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="298.0" y="34.0" width="340.0" height="48.0" rx="12" class="panel" /><text x="314.0" y="56.0" class="mono s" text-anchor="start">tznprobe power on|off|cycle --yes</text><text x="314.0" y="73.0" class="muted xs" text-anchor="start">runs commands</text><path d="M644 58H690" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="36.0" y="98.0" width="214.0" height="48.0" rx="12" class="bg" stroke="var(--line)"/><text x="143.0" y="127.0" class="b" text-anchor="middle">labgrid, digital signals</text><path d="M256 122H292" class="thin s-bad" marker-end="url(#a-bad)"/><rect x="298.0" y="98.0" width="340.0" height="48.0" rx="12" class="panel" /><text x="314.0" y="120.0" class="mono s" text-anchor="start">serve --isolated-worker-port</text><text x="314.0" y="137.0" class="xs b" text-anchor="start">no password</text><path d="M644 122H690" class="thin s-bad" marker-end="url(#a-bad)"/><rect x="36.0" y="162.0" width="214.0" height="48.0" rx="12" class="bg" stroke="var(--line)"/><text x="143.0" y="191.0" class="b" text-anchor="middle">Your script or tool</text><path d="M256 186H292" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="298.0" y="162.0" width="340.0" height="48.0" rx="12" class="panel" /><text x="314.0" y="184.0" class="mono s" text-anchor="start">serve --token-file</text><text x="314.0" y="201.0" class="muted xs" text-anchor="start">bearer token</text><path d="M644 186H690" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="36.0" y="226.0" width="214.0" height="48.0" rx="12" class="bg" stroke="var(--line)"/><text x="143.0" y="255.0" class="b" text-anchor="middle">LAVA dispatcher</text><path d="M256 250H292" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="298.0" y="226.0" width="340.0" height="48.0" rx="12" class="panel" /><text x="314.0" y="248.0" class="mono s" text-anchor="start">tznprobe power … · recovery …</text><text x="314.0" y="265.0" class="muted xs" text-anchor="start">runs commands</text><path d="M644 250H690" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="696.0" y="34.0" width="228.0" height="240.0" rx="12" class="panel" /><text x="810.0" y="135.0" class="b" text-anchor="middle">tznprobe on the worker</text><text x="810.0" y="154.0" class="muted s" text-anchor="middle">probe</text><text x="810.0" y="170.0" class="muted s" text-anchor="middle">your fixture</text><text x="810.0" y="186.0" class="muted s" text-anchor="middle">target</text><text x="480.0" y="308.0" class="muted s" text-anchor="middle">Serial has its own tunnel or virtual port. One of these controls a channel at a time.</text></svg>

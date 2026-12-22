@@ -1154,6 +1154,146 @@ def carrier():
     return 960, 370, parts
 
 
+def control_outputs():
+    parts = [rect(36, 48, 204, 264, "panel", 12)]
+    parts.append(text(138, 76, "Pico W probe", "b", "middle"))
+    parts.append(text(138, 94, "UART0 channel", "muted s", "middle"))
+    parts.append(rect(396, 48, 176, 264, "bg", 12, 'stroke="var(--muted)" stroke-dasharray="5 6"'))
+    parts.append(text(484, 76, "Protected fixture", "b", "middle"))
+    parts.append(text(484, 94, "you build this", "muted s", "middle"))
+    parts.append(rect(708, 48, 216, 264, "tgt", 12))
+    parts.append(text(816, 76, "Target", "white b", "middle"))
+    rows = (
+        ("GP2", "reset", "100 ms pulse", "Reset input", "accent"),
+        ("GP3", "power button", "250 ms press", "Power button", "accent"),
+        ("GP4", "supply", "stays on or off", "External power switch", "tx"),
+        ("GP5", "recovery", "held, then released", "Boot-mode strap", "jump"),
+    )
+    for i, (gp, name, how, to, color) in enumerate(rows):
+        y = 134 + i * 50
+        svg, far = pill(56, y, gp, color if color != "accent" else "muted")
+        parts.append(svg)
+        parts.append(text(far + 8, y + 4, name, "s"))
+        stroke = "muted" if color == "jump" else color
+        parts.append(arrow(f"M246 {y}H388", stroke))
+        parts.append(text(484, y + 4, how, "s", "middle"))
+        parts.append(arrow(f"M578 {y}H700", stroke))
+        parts.append(text(816, y + 4, to, "white s", "middle"))
+    parts.append(
+        text(
+            480,
+            340,
+            "The probe reports the levels it set. Nothing is measured: no voltage, no boot result.",
+            "muted s",
+            "middle",
+        )
+    )
+    return 960, 360, parts
+
+
+def recovery_recipe():
+    parts = [
+        text(48, 44, 'method = "cold_boot"', "b mono"),
+        text(520, 44, 'method = "reset"', "b mono"),
+        path("M480 28V306", "thin s-line"),
+    ]
+
+    def span(x1, x2, y, label):
+        ends = f"M{x1} {y - 5}V{y + 5}M{x2} {y - 5}V{y + 5}"
+        parts.append(path(f"{ends}M{x1} {y}H{x2}", "thin s-muted"))
+        parts.append(text((x1 + x2) / 2, y + 20, label, "mono xs", "middle"))
+
+    # Cold boot: supply off, strap asserted, supply on, strap released.
+    parts.append(text(48, 96, "Supply", "b s"))
+    parts.append(path("M110 84H150V114H290V84H440", "thin s-tx"))
+    parts.append(text(132, 76, "on", "muted xs", "middle"))
+    parts.append(text(220, 132, "off", "muted xs", "middle"))
+    parts.append(text(366, 76, "on, and stays on", "muted xs", "middle"))
+    parts.append(text(48, 186, "Strap", "b s"))
+    parts.append(path("M110 198H240V168H400V198H440", "thin s-jump"))
+    parts.append(text(320, 160, "asserted", "muted xs", "middle"))
+    span(150, 240, 240, "discharge_ms")
+    span(240, 290, 270, "setup_ms")
+    span(290, 400, 240, "sample_ms")
+    # Reset: strap asserted, reset pulsed, strap released.
+    parts.append(text(520, 96, "Strap", "b s"))
+    parts.append(path("M580 114H610V84H870V114H910", "thin s-jump"))
+    parts.append(text(740, 76, "asserted", "muted xs", "middle"))
+    parts.append(text(520, 186, "Reset", "b s"))
+    parts.append(path("M580 168H690V198H720V168H910", "thin s-accent"))
+    parts.append(text(705, 216, "100 ms", "muted xs", "middle"))
+    span(610, 690, 250, "setup_ms")
+    span(720, 870, 250, "sample_ms")
+    parts.append(
+        text(
+            480,
+            318,
+            "Started once, then timed by the probe's firmware. The host only reads the outcome.",
+            "muted s",
+            "middle",
+        )
+    )
+    return 960, 330, parts
+
+
+def control_flow():
+    parts = [text(36, 44, "tznprobe recovery enter linux-board", "mono s")]
+    steps = (
+        ("Preview", ("target, pins,", "levels and times")),
+        ("Confirm", ("you approve that", "exact preview")),
+        ("Probe checks", ("nothing changed", "since the preview")),
+        ("Firmware runs", ("the timing,", "by itself")),
+        ("Outcome", ("read back", "by the app")),
+    )
+    for i, (title, lines) in enumerate(steps):
+        x = 36 + i * 182
+        parts.append(box(x, 70, 152, 84, title, lines))
+        if i < 4:
+            parts.append(arrow(f"M{x + 158} 112H{x + 176}"))
+    parts.append(path("M840 160V184", "thin s-muted"))
+    rows = (
+        (True, "completed · cancelled", "the levels the probe applied are in the report"),
+        (False, "rejected · exit code 3", "nothing was changed: fix the cause, then run it again"),
+        (False, "unknown · exit code 4", "it may have run: read the status, never repeat it"),
+    )
+    for i, (good, title, note) in enumerate(rows):
+        y = 204 + i * 32
+        parts.append(mark(300, y, good))
+        parts.append(text(326, y + 5, title, "b s"))
+        parts.append(text(500, y + 5, note, "muted s"))
+    return 960, 300, parts
+
+
+def workers():
+    parts = []
+    rows = (
+        ("labgrid, power only", "tznprobe power on|off|cycle --yes", "runs commands", "accent"),
+        ("labgrid, digital signals", "serve --isolated-worker-port", "no password", "bad"),
+        ("Your script or tool", "serve --token-file", "bearer token", "accent"),
+        ("LAVA dispatcher", "tznprobe power … · recovery …", "runs commands", "accent"),
+    )
+    for i, (who, how, note, color) in enumerate(rows):
+        y = 34 + i * 64
+        parts.append(box(36, y, 214, 48, who))
+        parts.append(arrow(f"M256 {y + 24}H292", color))
+        parts.append(rect(298, y, 340, 48, "panel", 12))
+        parts.append(text(314, y + 22, how, "mono s"))
+        parts.append(text(314, y + 39, note, "muted xs" if color != "bad" else "xs b"))
+        parts.append(arrow(f"M644 {y + 24}H690", color))
+    chain = ("probe", "your fixture", "target")
+    parts.append(box(696, 34, 228, 240, "tznprobe on the worker", chain, "panel"))
+    parts.append(
+        text(
+            480,
+            308,
+            "Serial has its own tunnel or virtual port. One of these controls a channel at a time.",
+            "muted s",
+            "middle",
+        )
+    )
+    return 960, 330, parts
+
+
 FIGURES = {
     "carrier": carrier,
     "overview": overview,
@@ -1181,6 +1321,10 @@ FIGURES = {
     "approval": approval,
     "workflow": workflow,
     "fixture-pins": fixture_pins,
+    "control-outputs": control_outputs,
+    "recovery-recipe": recovery_recipe,
+    "control-flow": control_flow,
+    "workers": workers,
 }
 
 
