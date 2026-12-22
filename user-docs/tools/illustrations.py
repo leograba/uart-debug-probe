@@ -770,6 +770,7 @@ def window(height):
 NAV = (
     "Serial",
     "Recordings",
+    "Target control",
     "Workflows",
     "Coding agents",
     "Ask",
@@ -780,14 +781,14 @@ NAV = (
 
 
 def nav(current):
-    """Side navigation of the desktop app. The line under it is at y = 290."""
+    """Side navigation of the desktop app. The line under it is at y = 315."""
     parts = []
     for i, name in enumerate(NAV):
         y = 80 + i * 25
         if name == current:
             parts.append(rect(40, y, 230, 24, "f-accent", 6))
         parts.append(text(52, y + 17, name, "onpill b s" if name == current else "s"))
-    parts.append(path("M40 290H270", "thin s-line"))
+    parts.append(path("M40 315H270", "thin s-line"))
     return parts
 
 
@@ -813,8 +814,8 @@ def firmware():
         ("Disconnect target wiring before", "updating. Firmware operations", "use USB.")
     ):
         parts.append(text(40, 334 + i * 17, row, "muted s"))
-    # The navigation is eight items long, so the rest of the sidebar sits lower.
-    parts[side:] = ['<g transform="translate(0 50)">' + "".join(parts[side:]) + "</g>"]
+    # The navigation is nine items long, so the rest of the sidebar sits lower.
+    parts[side:] = ['<g transform="translate(0 75)">' + "".join(parts[side:]) + "</g>"]
     parts.append(text(306, 62, "Pico W firmware", "b l"))
     parts.append(text(306, 84, "Original Raspberry Pi Pico W  ·  RP2040  ·  USB only", "muted s"))
     y = 116
@@ -841,7 +842,7 @@ def firmware():
     parts.append(text(306, 398, "Manual recovery", "muted xs b"))
     parts.append(button(306, 408, "Refresh recovery drives")[1])
     for n, (x, y) in enumerate(
-        ((282, 338), (662, 139), (790, 203), (556, 342), (504, 421)), start=1
+        ((282, 363), (662, 139), (790, 203), (556, 342), (504, 421)), start=1
     ):
         parts.append(badge(x, y, str(n)))
     return 960, 470, parts
@@ -886,10 +887,10 @@ def app():
         rect(40, 590, 176, 26, "bg", 6, line) + text(52, 608, "USB management console", "s")
     )
     parts.append(button(40, 624, "Diagnose")[1])
-    parts[side:] = ['<g transform="translate(0 50)">' + "".join(parts[side:]) + "</g>"]
+    parts[side:] = ['<g transform="translate(0 75)">' + "".join(parts[side:]) + "</g>"]
     # The sidebar is taller than the terminal area, as in the app.
-    parts[0] = rect(20, 20, 920, 700, "bg", 12, line)
-    parts[1] = rect(20, 20, 270, 700, "panel", 12)
+    parts[0] = rect(20, 20, 920, 730, "bg", 12, line)
+    parts[1] = rect(20, 20, 270, 730, "panel", 12)
     # Tabs, toolbar and the terminal
     parts.append(
         rect(306, 36, 178, 28, "panel", 6) + text(318, 55, "bench · UART0 · USB   ×", "b s")
@@ -927,10 +928,61 @@ def app():
     for i, row in enumerate(rows):
         parts.append(text(322, 178 + i * 22, row, "termink mono s"))
     parts.append(text(306, 704, "Ready", "muted s"))
-    spots = ((282, 92), (282, 391), (282, 550), (860, 51), (700, 94))
+    spots = ((282, 92), (282, 416), (282, 575), (860, 51), (700, 94))
     for n, (x, y) in enumerate(spots, start=1):
         parts.append(badge(x, y, str(n)))
-    return 960, 740, parts
+    return 960, 770, parts
+
+
+def app_control():
+    line = 'stroke="var(--line)"'
+    parts = window(450)
+    parts += nav("Target control")
+    for i, row in enumerate(("The target description picks", "the probe and the UART.")):
+        parts.append(text(40, 340 + i * 17, row, "muted s"))
+    parts.append(text(306, 62, "Target control", "b l"))
+    parts.append(rect(306, 80, 618, 46, "panel", 8, line))
+    parts.append(rect(318, 90, 120, 26, "bg", 6, line) + text(330, 108, "linux-board  ▾", "s"))
+    x = 450
+    for i, name in enumerate(("Auto", "USB", "Wi-Fi")):
+        parts.append(
+            rect(x, 90, 52, 26, "f-accent" if i == 1 else "bg", 6, "" if i == 1 else line)
+            + text(x + 26, 108, name, "onpill b s" if i == 1 else "s", "middle")
+        )
+        x += 58
+    w, item = button(x + 8, 90, "Import target…")
+    parts.append(item + button(x + 16 + w, 90, "Read state")[1])
+    parts.append(text(306, 148, "Outputs", "muted xs b"))
+    parts.append(rect(306, 156, 618, 262, "panel", 8, line))
+    parts.append(text(320, 180, "bench  ·  UART 0  ·  USB", "b s"))
+    parts.append(
+        text(
+            320, 198, "Probe 0123456789abcdef  ·  Fixture revision 12  ·  Read 4 s ago", "muted xs"
+        )
+    )
+    parts.append(
+        rect(320, 208, 590, 28, "bg", 6, 'stroke="var(--accent)"')
+        + text(332, 227, "These are the levels the probe set. It measures nothing.", "s")
+    )
+    rows = (
+        ("Supply · GP4", "On", "accent", ("Switch on", "Switch off", "Cycle")),
+        ("Reset · GP2", "Released", "muted", ("Pulse", "Hold", "Release")),
+        ("Power button · GP3", "Released", "muted", ("Press",)),
+        ("Recovery strap · GP5", "Released", "muted", ("Run recipe", "Hold", "Release")),
+    )
+    for i, (name, state, color, actions) in enumerate(rows):
+        y = 250 + i * 34
+        parts.append(text(320, y + 18, name, "b s"))
+        parts.append(pill(470, y + 13, state, color)[0])
+        x = 566
+        for label in actions:
+            w, item = button(x, y, label)
+            parts.append(item)
+            x += w + 6
+    parts.append(text(320, 404, "Last action", "s") + pill(396, 400, "Completed", "ok")[0])
+    for n, (x, y) in enumerate(((306, 103), (894, 103), (540, 263), (906, 263)), start=1):
+        parts.append(badge(x - 14 if n in (1, 3) else x + 22, y, str(n)))
+    return 960, 490, parts
 
 
 def box(x, y, w, h, title, lines=(), cls="bg", title_cls="b"):
@@ -1295,6 +1347,7 @@ def workers():
 
 
 FIGURES = {
+    "app-control": app_control,
     "carrier": carrier,
     "overview": overview,
     "pinout": pinout,

@@ -131,7 +131,7 @@ sample_ms = 3000</code></pre>
 <p>Enabling outputs is only possible over USB, with both channels idle and every output off. Preview first. This example is for a supply switch that is on when high and a strap that is active low.</p>
 <pre data-copy><code>tznprobe control configure linux-board --via usb --supply high --strap low --reset --button --preview</code></pre>
 <p>The preview prints the current settings, the settings that would replace them and a warning. Run it again without <code>--preview</code> to confirm at the prompt. The new settings replace everything set before for this channel, so always pass the full list. Leave out <code>--reset</code> or <code>--button</code> for lines you did not wire.</p>
-<p>In the desktop app: <b>Target control</b>, choose the target, <b>USB</b>, <b>Read state</b>, then <b>Configure protected fixture over USB</b>.</p></li>
+<p>In the desktop app: <b>Target control</b>, choose the target, <b>USB</b>, <b>Read state</b>, then set the lines under <b>Fixture settings</b> and choose <b>Review settings</b>.</p></li>
   <li><h3>Allow Wi-Fi control only if you need it</h3>
 <p>Add <code>--wireless</code> to the same full command. From then on, anyone holding this probe's <a href="wireless.html#keys"><code>control.key</code></a> can run every enabled output on this channel over Wi-Fi. Without it, the key still allows the older reset and button pulses, as before. The probe needs a pairing that has the fifth key, and the saved profile must hold its address: <code>--host</code> is not accepted for control.</p></li>
 </ol>
@@ -177,6 +177,16 @@ sample_ms = 3000</code></pre>
 <p><code>outcome</code> is <code>none</code>, <code>running</code>, <code>completed</code> or <code>cancelled</code>. After a reset pulse or a button press the probe refuses another pulse for 2 seconds.</p>
 
 <figure><div class="frame"><img src="assets/img/control-flow.svg" width="960" height="300" alt="One action in five steps. Preview: the app reads the probe and shows target, pins and timing. Confirm: you approve that exact preview within two minutes. The probe checks that nothing changed since the preview and starts. The firmware runs the timing by itself. The app reads the outcome: completed, cancelled, rejected with exit code 3, or unknown with exit code 4. After unknown, read the status and do not run the action again."></div><figcaption><b>Preview, confirm, run, read the outcome.</b> If anything changed since the preview, the probe refuses.</figcaption></figure>
+
+<h3 id="app">In the desktop app</h3>
+<figure><div class="frame"><img src="assets/img/app-control.svg" width="960" height="490" alt="The Target control view of the desktop app. At the top, a target is chosen, the USB link is selected and a Read state button sits to the right. Below, a card lists four outputs, one per row: supply on GP4 shown as on, reset on GP2, power button on GP3 and recovery strap on GP5 shown as released. Each row has its own buttons, such as Switch on, Switch off and Cycle for the supply, and Run recipe, Hold and Release for the strap. A note says these are the levels the probe set and that it measures nothing."></div><figcaption><b>One row per output.</b> The state on the left is what the probe set, the buttons on the right open a review.</figcaption></figure>
+<ol>
+  <li>Choose the target and the link. The target description picks the probe and the UART.</li>
+  <li><b>Read state</b> changes nothing. Do it first, and again whenever you are unsure.</li>
+  <li>The state of each output, as the probe set it. Lines that are not enabled say so.</li>
+  <li>Every button opens a review with the target, the pins and the times. The button that confirms carries the action's name, such as <b>Cut supply</b> or <b>Run recovery recipe</b>, and is red when the action can interrupt the target. <b>Back</b> leaves everything as it is. A review is good for two minutes.</li>
+</ol>
+<p>If the app says <b>The outcome is unknown</b>, do not repeat the action: read the state first. If it says <b>The probe refused</b>, nothing was changed.</p>
 
 <h2 id="story">Recover, record, compare</h2>
 <p>A worked example for "yesterday's image booted and today's does not". Two <a href="workflows.html#workflow">workflows</a> carry one physical action each and record the console from before the action until the wait ends.</p>
