@@ -400,3 +400,16 @@ fn line_config() {
         assert!(Line::parse(b, f).is_err());
     }
 }
+
+impl Wifi {
+    /// One complete TP2 frame per connection. Never replay ambiguous writes.
+    pub fn fixture(host: &str, key: [u8; 32], frame: &[u8; 40]) -> Result<[u8; 36]> {
+        let mut stream = Self::tls(host, 4200, key)?;
+        let mut reply = [0; 36];
+        stream
+            .write_all(frame)
+            .and_then(|_| stream.read_exact(&mut reply))
+            .context("control reply missing")?;
+        Ok(reply)
+    }
+}

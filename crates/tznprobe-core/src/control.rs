@@ -39,3 +39,512 @@ impl Recipe {
         Ok(())
     }
 }
+
+mod wire;
+use crate::{Options, Via, analysis::Target, key, select};
+use anyhow::{Context, bail};
+use std::fmt;
+use tznprobe_transport::{Wifi, shell};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Polarity {
+    #[default]
+    Absent,
+    Low,
+    High,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Fixture {
+    pub supply: Polarity,
+    pub strap: Polarity,
+    pub wireless: bool,
+    pub reset: bool,
+    pub button: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Levels {
+    pub supply: bool,
+    pub strap: bool,
+    pub reset: bool,
+    pub button: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    None,
+    Running,
+    Completed,
+    Cancelled,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct State {
+    pub revision: u32,
+    pub fixture: Fixture,
+    pub leased: bool,
+    pub id: u64,
+    pub last: u64,
+    pub outcome: Outcome,
+    pub remaining_ms: u32,
+    pub applied: Levels,
+    pub observed: Option<Levels>,
+}
+
+#[derive(Debug)]
+pub struct Rejected(pub u8);
+impl fmt::Display for Rejected {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let reason = match self.0 {
+            13 => "permission denied or reserved",
+            16 => "busy or cooling down",
+            22 => "invalid operation or missing fixture",
+            2 => "no running operation",
+            _ => "check fixture configuration and active reservations",
+        };
+        write!(f, "firmware rejected operation ({}) — {reason}", self.0)
+    }
+}
+impl std::error::Error for Rejected {}
+
+#[derive(Debug)]
+pub struct Unknown(pub u64);
+impl fmt::Display for Unknown {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "operation {} outcome unknown, inspect status before taking further action",
+            self.0
+        )
+    }
+}
+impl std::error::Error for Unknown {}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Action {
+    On,
+    Off,
+    Cycle { discharge_ms: u16 },
+    Assert { timeout_ms: u16 },
+    Release,
+    Hold { timeout_ms: u16 },
+    ReleaseReset,
+    Reset,
+    Button,
+    Enter,
+    Cancel { id: u64 },
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Preview {
+    pub previous_id: u64,
+    pub previous: Levels,
+    pub target: String,
+    pub probe: String,
+    pub serial: String,
+    pub uart: u8,
+    pub via: Via,
+    pub action: Action,
+    pub revision: u32,
+    pub fixture: Fixture,
+    pub recipe: Option<Recipe>,
+    pub timing_ms: [u16; 3],
+    pub pins: Vec<u8>,
+    pub id: u64,
+}
+
+impl Action {
+    fn compile(self, t: &Target, f: Fixture) -> Result<(u8, [u16; 3], Vec<u8>)> {
+        use Action::*;
+        let supply = t.supply_connected == Some(true) && f.supply != Polarity::Absent;
+        let strap = t.recovery_connected == Some(true) && f.strap != Polarity::Absent;
+        let reset = t.reset_connected && f.reset;
+        let button = t.power_button_connected && f.button;
+        let base = 2 + 8 * t.uart;
+        let mut delay = [0; 3];
+        let (code, pins) = match self {
+            On | Off | Cycle { .. } => {
+                ensure!(
+                    supply,
+                    "supply control requires an installed, provisioned relay"
+                );
+                let code = match self {
+                    On => 1,
+                    Off => 2,
+                    Cycle { discharge_ms } => {
+                        ensure!(
+                            (100..=10000).contains(&discharge_ms),
+                            "discharge must be 100..10000 ms"
+                        );
+                        delay[0] = discharge_ms;
+                        3
+                    }
+                    _ => unreachable!(),
+                };
+                (code, vec![base + 2])
+            }
+            Assert { .. } | Release | Hold { .. } | ReleaseReset | Reset | Button => {
+                if let Assert { timeout_ms } | Hold { timeout_ms } = self {
+                    ensure!(
+                        (1..=60000).contains(&timeout_ms),
+                        "hold must be 1..60000 ms"
+                    );
+                    delay[2] = timeout_ms;
+                }
+                match self {
+                    Assert { .. } | Release => {
+                        ensure!(strap, "recovery signal unavailable");
+                        (if self == Release { 5 } else { 4 }, vec![base + 3])
+                    }
+                    Button => {
+                        ensure!(button, "power button unavailable");
+                        (9, vec![base + 1])
+                    }
+                    _ => {
+                        ensure!(reset, "reset unavailable");
+                        (
+                            match self {
+                                Reset => 8,
+                                ReleaseReset => 7,
+                                _ => 6,
+                            },
+                            vec![base],
+                        )
+                    }
+                }
+            }
+            Enter => {
+                let recipe = t.recovery.context("no recovery recipe selected")?;
+                recipe.validate(supply, strap, reset)?;
+                delay = [recipe.discharge_ms, recipe.setup_ms, recipe.sample_ms];
+                match recipe.method {
+                    Method::ColdBoot => (10, vec![base + 2, base + 3]),
+                    Method::Reset => (11, vec![base, base + 3]),
+                }
+            }
+            Cancel { id } => {
+                ensure!(id > 0, "expected a running operation ID");
+                (12, vec![])
+            }
+        };
+        Ok((code, delay, pins))
+    }
+}
+
+/// A pinned transport and target. This type deliberately has no Debug or
+/// serialization implementation: the worker credential never enters a preview.
+pub struct Controller {
+    target: Target,
+    options: Options,
+    owner: [u8; 16],
+    credential: Option<[u8; 32]>,
+}
+impl Controller {
+    pub fn open(name: &str, via: Via) -> Result<Self> {
+        let target = Target::named(name)?;
+        ensure!(target.name == name, "target identity changed");
+        let profile = select(Some(&target.probe))?;
+        let mut options = Options {
+            profile,
+            uart: target.uart,
+            via,
+            ..Default::default()
+        };
+        options.via = options.via();
+        let credential = if options.via == Via::Wifi {
+            Some(key(&options.profile.dir()?, 4).context("wireless control key missing")?)
+        } else {
+            None
+        };
+        Ok(Self {
+            target,
+            options,
+            owner: [0; 16],
+            credential,
+        })
+    }
+    pub fn target(&self) -> &Target {
+        &self.target
+    }
+    pub fn via(&self) -> Via {
+        self.options.via
+    }
+    pub fn serial(&self) -> &str {
+        &self.options.profile.serial
+    }
+
+    fn revalidate(&self) -> Result<()> {
+        let other = Self::open(&self.target.name, self.options.via)?;
+        ensure!(
+            self.serial() == other.serial()
+                && self.options.profile.host == other.options.profile.host
+                && self.credential == other.credential
+                && serde_json::to_vec(&self.target)? == serde_json::to_vec(&other.target)?,
+            "target mapping changed, preview again"
+        );
+        Ok(())
+    }
+    fn exchange(&self, code: u8, revision: u32, id: u64, timing: [u16; 3]) -> Result<State> {
+        let p = &self.options.profile;
+        let frame = wire::encode(self.target.uart, code, revision, id, &self.owner, timing);
+        let run = || -> Result<State> {
+            let reply = if let Some(k) = self.credential {
+                Wifi::fixture(
+                    p.host.as_deref().context("missing wireless host")?,
+                    k,
+                    &frame,
+                )?
+            } else {
+                let (mut port, identity) = p.usb.as_ref().context("USB unavailable")?.console()?;
+                ensure!(
+                    identity.contains("control=2"),
+                    "target control requires firmware 2.3 or later"
+                );
+                use std::{io::Write, time::Duration};
+                shell(&mut *port, "control", "control ready v2")?;
+                port.set_timeout(Duration::from_secs(2))?;
+                port.write_all(format!("{}\r", wire::hex(&frame)).as_bytes())?;
+                port.set_timeout(Duration::from_millis(50))?;
+                let answer = tznprobe_transport::wait_for(&mut *port, "control reply=")?;
+                wire::usb_reply(&answer)?
+            };
+            wire::decode(self.target.uart, reply)
+        };
+        match run() {
+            Err(e) if code != 0 && !e.is::<Rejected>() => Err(e.context(Unknown(id))),
+            other => other,
+        }
+    }
+    pub fn status(&self) -> Result<State> {
+        self.revalidate()?;
+        self.exchange(0, 0, 0, [0; 3])
+    }
+    pub fn preview(&self, action: Action) -> Result<Preview> {
+        let state = self.status()?;
+        ensure!(state.revision != 0, "no fixture provisioned over USB");
+        ensure!(
+            state.leased == (self.owner != [0; 16]),
+            "target reserved or worker lease lost"
+        );
+        let (_, timing_ms, pins) = action.compile(&self.target, state.fixture)?;
+        let id = match action {
+            Action::Cancel { id } => {
+                ensure!(
+                    state.id == id && state.outcome == Outcome::Running,
+                    "operation no longer active"
+                );
+                id
+            }
+            _ => {
+                let micros = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)?
+                    .as_micros();
+                u64::try_from(micros)?.max(
+                    state
+                        .last
+                        .checked_add(1)
+                        .context("operation ID exhausted")?,
+                )
+            }
+        };
+        Ok(Preview {
+            previous_id: state.last,
+            previous: state.applied,
+            target: self.target.name.clone(),
+            probe: self.target.probe.clone(),
+            serial: self.serial().to_owned(),
+            uart: self.target.uart,
+            via: self.via(),
+            action,
+            fixture: state.fixture,
+            revision: state.revision,
+            recipe: if action == Action::Enter {
+                self.target.recovery
+            } else {
+                None
+            },
+            timing_ms,
+            pins,
+            id,
+        })
+    }
+    pub fn execute(&self, preview: &Preview) -> Result<State> {
+        let mut now = self.preview(preview.action)?;
+        if !matches!(preview.action, Action::Cancel { .. }) {
+            now.id = preview.id;
+        }
+        ensure!(
+            serde_json::to_vec(&now)? == serde_json::to_vec(preview)?,
+            "preview is stale"
+        );
+        let (code, timing, _) = preview.action.compile(&self.target, preview.fixture)?;
+        let result = self.exchange(code, preview.revision, preview.id, timing)?;
+        ensure!(
+            result.revision == preview.revision
+                && (result.id == preview.id || result.last == preview.id),
+            Unknown(preview.id)
+        );
+        Ok(result)
+    }
+    pub fn claim(&mut self) -> Result<State> {
+        ensure!(self.owner == [0; 16], "already claimed");
+        let s = self.status()?;
+        ensure!(!s.leased, "target reserved");
+        openssl::rand::rand_bytes(&mut self.owner)?;
+        self.exchange(13, s.revision, 0, [0; 3])
+    }
+    fn lease(&self, code: u8) -> Result<State> {
+        ensure!(self.owner != [0; 16], "missing lease");
+        let s = self.status()?;
+        self.exchange(code, s.revision, 0, [0; 3])
+    }
+    pub fn renew(&self) -> Result<State> {
+        self.lease(14)
+    }
+    pub fn relinquish(&mut self) -> Result<State> {
+        let s = self.lease(15)?;
+        self.owner.fill(0);
+        Ok(s)
+    }
+    pub fn break_lease(&self, revision: u32) -> Result<State> {
+        self.revalidate()?;
+        ensure!(self.via() == Via::Usb, "USB required");
+        self.exchange(16, revision, 0, [0; 3])
+    }
+    pub fn provision(&self, expected: u32, f: Fixture) -> Result<State> {
+        ensure!(self.via() == Via::Usb, "fixture changes require USB");
+        let s = self.status()?;
+        ensure!(
+            s.revision == expected && !s.leased,
+            "fixture changed or reserved"
+        );
+        let t = &self.target;
+        if f != Fixture::default() {
+            ensure!(t.schema == 2, "install a schema 2 description first");
+            ensure!(
+                f.reset || f.button || f.strap != Polarity::Absent || f.supply != Polarity::Absent,
+                "no fixture selected"
+            );
+            ensure!(
+                (!f.reset || t.reset_connected)
+                    && (!f.button || t.power_button_connected)
+                    && (f.strap == Polarity::Absent || t.recovery_connected == Some(true))
+                    && (f.supply == Polarity::Absent || t.supply_connected == Some(true)),
+                "fixture exceeds target wiring"
+            );
+        }
+        let mut bytes = [0u8; 13];
+        bytes[0] = t.uart;
+        bytes[1..5].copy_from_slice(&expected.to_le_bytes());
+        if f != Fixture::default() {
+            openssl::rand::rand_bytes(&mut bytes[5..9])?;
+            bytes[9..].copy_from_slice(&[
+                f.supply as u8,
+                f.strap as u8,
+                f.wireless as u8,
+                f.reset as u8 | ((f.button as u8) << 1),
+            ]);
+        }
+        let revision = u32::from_le_bytes(bytes[5..9].try_into()?);
+        {
+            let (mut port, _) = self
+                .options
+                .profile
+                .usb
+                .as_ref()
+                .context("USB required")?
+                .console()?;
+            let reply = shell(
+                &mut *port,
+                &format!("fixture {} confirm", wire::hex(&bytes)),
+                "fixture result=",
+            )
+            .context("fixture change unconfirmed")?;
+            let rc = reply
+                .split_once("fixture result=")
+                .and_then(|(_, r)| r.lines().next())
+                .context("missing fixture result")?;
+            ensure!(rc.trim() == "0", "fixture provisioning rejected ({rc})");
+        }
+        let check = self.status()?;
+        ensure!(
+            check.revision == revision && check.fixture == f,
+            "fixture readback mismatch"
+        );
+        Ok(check)
+    }
+}
+
+impl Controller {
+    /// Submit once. Wait only for self-contained sequences. A timed hold must
+    /// return immediately so a lab controller can power on during the hold.
+    pub fn perform(&self, p: &Preview) -> Result<State> {
+        use std::time::{Duration, Instant};
+        let mut state = self.execute(p)?;
+        if !matches!(
+            p.action,
+            Action::Cycle { .. } | Action::Enter | Action::Reset | Action::Button
+        ) {
+            return Ok(state);
+        }
+        let end = Instant::now() + Duration::from_millis(5000 + u64::from(state.remaining_ms));
+        while state.outcome == Outcome::Running {
+            ensure!(Instant::now() < end, Unknown(p.id));
+            std::thread::sleep(Duration::from_millis(
+                u64::from(state.remaining_ms).clamp(100, 1000),
+            ));
+            state = self.status().context(Unknown(p.id))?;
+            ensure!(
+                state.revision == p.revision && state.id == p.id,
+                Unknown(p.id)
+            );
+        }
+        ensure!(state.outcome == Outcome::Completed, "sequence cancelled");
+        Ok(state)
+    }
+}
+
+#[cfg(test)]
+mod validation {
+    use super::*;
+    #[test]
+    fn both_description_and_hardware_required() {
+        let mut t = Target::parse(crate::analysis::EXAMPLE).unwrap();
+        let relay = Fixture {
+            supply: Polarity::Low,
+            ..Default::default()
+        };
+        assert!(Action::On.compile(&t, relay).is_err());
+        t.supply_connected = Some(true);
+        assert!(Action::On.compile(&t, Fixture::default()).is_err());
+        t.uart = 1;
+        assert_eq!(Action::On.compile(&t, relay).unwrap().2, [12]);
+        t.recovery_connected = Some(true);
+        t.recovery = Some(Recipe {
+            method: Method::ColdBoot,
+            discharge_ms: 1000,
+            setup_ms: 100,
+            sample_ms: 3000,
+        });
+        assert!(Action::Enter.compile(&t, relay).is_err());
+        let full = Fixture {
+            strap: Polarity::High,
+            ..relay
+        };
+        assert_eq!(
+            Action::Enter.compile(&t, full).unwrap(),
+            (10, [1000, 100, 3000], vec![12, 13])
+        );
+        assert!(Action::Assert { timeout_ms: 0 }.compile(&t, full).is_err());
+        assert!(
+            Action::Cycle { discharge_ms: 99 }
+                .compile(&t, full)
+                .is_err()
+        );
+    }
+}
