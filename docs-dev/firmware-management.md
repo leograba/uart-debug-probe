@@ -153,6 +153,31 @@ image under another tag and changed notices, the consistency test, a
 type check on the source tag and a wider attestation lookup. Left as
 is: the diff guard covers the same paths as for 3.2 to 3.5.
 
+## Host 3.8.1 and choosing the firmware source
+
+Host 3.8.1 changes only the desktop app. It carries the three firmware
+2.3.0 files of v3.8.0. The choice is no longer edited by hand for each
+release. `release.py source` compares `app`, `west.yml`,
+`requirements.lock` and `dev/firmware.py` with the commit of `CARRIED`.
+Unchanged inputs select the carried files: the workflow downloads them
+from that tag, checks their original attestation and pins, and writes
+`bundled_firmware` with `firmware_source_tag`. Changed inputs select a
+build at the release commit and require a new firmware version. The
+validate job decides in its full checkout and passes `FIRMWARE_SOURCE`
+to the jobs with shallow checkouts. After a release that builds
+firmware, add its entry to `BUNDLES` in `dev/release.py` and in the
+firmware crate and name it in `CARRIED`. Apps up to 3.8.0 do not know
+the v3.8.0 bundle, skip the 3.8.1 manifest and find v3.8.0.
+
+Claude Fable 5.2 (`claude-fable-5-2`) reviewed this change once and found
+no blocking defect. Added after it: the validate job refuses a host-only
+release while `CARRIED` names an older firmware release, the variable is
+scoped to the steps that need it, tests for the `source` line and the
+`firmware` action, and the dead 3.8.0 version check is gone. Left as is:
+the build path accepts any firmware version other than the carried one.
+The same model reviewed the desktop app's Target control view once, also
+with no blocking defect. Its points are listed in that commit.
+
 ## Firmware 2.2 distribution
 
 3.6 returns to same-commit host and firmware assembly. The boot seed

@@ -237,7 +237,7 @@ fn github_chain_and_stable_selection() {
 
 /// Firmware that host-only releases carry unchanged: the tag that built it,
 /// the SHA-256 of its UF2 and its source commit.
-const BUNDLES: [(&str, &str, &str); 2] = [
+const BUNDLES: [(&str, &str, &str); 3] = [
     (
         "v3.1.0",
         "dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655",
@@ -247,6 +247,11 @@ const BUNDLES: [(&str, &str, &str); 2] = [
         "v3.6.0",
         "9172d6a222d7f40cdf70447a74f7e898a005b42b294bcebe51a6c52c40b8f369",
         "b6fe279763c3facd370890c3d91cde9f71d4bae5",
+    ),
+    (
+        "v3.8.0",
+        "359e738f83b03b89507c8c183dcb9cf3d0231ce2654e5552bbadce9813c31572",
+        "5f74987e15d19406c0ea123e91c69c2041803fb7",
     ),
 ];
 

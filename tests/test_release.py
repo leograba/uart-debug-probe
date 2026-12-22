@@ -78,6 +78,27 @@ def test_release_set(tmp_path, monkeypatch):
     meta = sample(tmp_path)
     with pytest.raises(ValueError):
         firmware.verify(tmp_path, "ff" * 20)
+    # Host-only: the three files of the release that built the firmware.
+    monkeypatch.setenv("FIRMWARE_SOURCE", release.CARRIED)
+    pins = {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in firmware.FILES}
+    monkeypatch.setitem(release.BUNDLES, release.CARRIED, ("ff" * 20, pins))
+    with pytest.raises(ValueError, match="Unexpected firmware commit"):
+        release.manifest(tag)
+    monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], dict(pins, x="y")))
+    with pytest.raises(ValueError, match="does not match"):
+        release.manifest(tag)
+    monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], pins))
+    release.manifest(tag)
+    data = json.loads((tmp_path / "release.json").read_text())
+    assert len(data["assets"]) == 11 and data["firmware"] is None
+    assert data["bundled_firmware"] == meta and data["firmware_source_tag"] == release.CARRIED
+    for made in ("release.json", "SHA256SUMS"):
+        (tmp_path / made).unlink()
+    monkeypatch.setenv("FIRMWARE_SOURCE", "v0.0.0")
+    with pytest.raises(ValueError, match="unknown firmware source"):
+        release.manifest(tag)
+    # Firmware built at the release commit.
+    monkeypatch.setenv("FIRMWARE_SOURCE", "")
     monkeypatch.setenv("GITHUB_SHA", "ff" * 20)
     with pytest.raises(ValueError, match="Unexpected firmware commit"):
         release.manifest(tag)
@@ -91,6 +112,61 @@ def test_release_set(tmp_path, monkeypatch):
     image.write_bytes(image.read_bytes().replace(b"normal", b"danger"))
     with pytest.raises(ValueError):
         firmware.verify(tmp_path)
+    with pytest.raises(ValueError, match="Pinned"):
+        release.pinned()
+
+
+def test_firmware_source_follows_the_inputs(monkeypatch):
+    """Unchanged inputs carry the pinned files. Changed inputs need a new version."""
+    monkeypatch.delenv("FIRMWARE_SOURCE", raising=False)
+    calls = []
+
+    def run(code):
+        def fake(command, **_):
+            calls.append(command)
+            return type("Done", (), {"returncode": code})()
+
+        return fake
+
+    monkeypatch.setattr(release.subprocess, "run", run(0))
+    assert release.source_tag() == release.CARRIED
+    source = release.BUNDLES[release.CARRIED][0]
+    assert calls[-1] == ["git", "diff", "--quiet", source, "HEAD", "--", *release.INPUTS]
+    monkeypatch.setattr(release.subprocess, "run", run(1))
+    with pytest.raises(ValueError, match="bump the firmware version"):
+        release.source_tag()
+    monkeypatch.setattr(release.firmware, "NAME", "tznprobe-firmware-v9.9.9-pico-w")
+    assert release.source_tag() is None
+    monkeypatch.setattr(release.subprocess, "run", run(128))
+    with pytest.raises(ValueError, match="full checkout"):
+        release.source_tag()
+
+
+def test_source_and_firmware_actions(tmp_path, monkeypatch, capsys):
+    """The workflow parses one line: tag, commit and the three file names."""
+    monkeypatch.setattr(release, "DIST", tmp_path)
+    tag = f"v{release.VERSION}"
+    built = []
+    monkeypatch.setattr(release.firmware, "package", built.append)
+    monkeypatch.setenv("FIRMWARE_SOURCE", "")
+    for action in ("source", "firmware"):
+        monkeypatch.setattr(release.sys, "argv", ["release.py", action, tag])
+        release.main()
+    assert capsys.readouterr().out == "" and built == [tmp_path]
+    monkeypatch.setenv("FIRMWARE_SOURCE", release.CARRIED)
+    monkeypatch.setattr(release.sys, "argv", ["release.py", "source", tag])
+    release.main()
+    commit = release.BUNDLES[release.CARRIED][0]
+    assert capsys.readouterr().out.split() == [release.CARRIED, commit, *firmware.FILES]
+    meta = sample(tmp_path)
+    pins = {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in firmware.FILES}
+    monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], pins))
+    monkeypatch.setattr(release.sys, "argv", ["release.py", "firmware", tag])
+    release.main()
+    (tmp_path / firmware.FILES[2]).write_text("other notices")
+    with pytest.raises(ValueError, match="Pinned"):
+        release.main()
+    assert built == [tmp_path]
 
 
 def test_site(tmp_path, monkeypatch):
@@ -128,22 +204,23 @@ def test_site(tmp_path, monkeypatch):
     manifest.write_text(json.dumps(wrong))
     with pytest.raises(ValueError, match="ambiguous"):
         release.guide(tag, tmp_path / "unknown", "test/repo")
-    wrong["firmware_source_tag"] = "v3.6.0"
+    wrong["firmware_source_tag"] = release.CARRIED
     manifest.write_text(json.dumps(wrong))
     with pytest.raises(ValueError, match="pinned"):
         release.guide(tag, tmp_path / "pinned", "test/repo")
     # A host-only manifest that carries exactly the pinned files builds the guide.
     carried = json.loads(original)
     carried["bundled_firmware"], carried["firmware"] = carried["firmware"], None
-    carried["firmware_source_tag"] = "v3.6.0"
+    carried["firmware_source_tag"] = release.CARRIED
     names = firmware.FILES
     pins = {n: hashlib.sha256((release.DIST / n).read_bytes()).hexdigest() for n in names}
-    monkeypatch.setitem(release.BUNDLES, "v3.6.0", (meta["commit"], pins))
+    monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], pins))
     manifest.write_text(json.dumps(carried))
-    release.guide(tag, tmp_path / "carried", "test/repo", released=True)
+    for released in (False, True):
+        release.guide(tag, tmp_path / f"carried{released}", "test/repo", released=released)
     # An earlier bundle serves only a published release, and only under its own tag.
     monkeypatch.setitem(release.BUNDLES, "v3.1.0", (meta["commit"], pins))
-    monkeypatch.setitem(release.BUNDLES, "v3.6.0", (meta["commit"], dict(pins, x="y")))
+    monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], dict(pins, x="y")))
     carried["firmware_source_tag"] = "v3.1.0"
     manifest.write_text(json.dumps(carried))
     release.guide(tag, tmp_path / "earlier", "test/repo", released=True)
@@ -218,5 +295,14 @@ def test_legacy_bundle_pins_and_current_build():
         entry = rf'"{re.escape(tag)}",\s*"{uf2}",\s*"{commit}"'
         assert re.search(entry, client), tag
     workflow = Path(".github/workflows/release.yml").read_text()
+    assert set(release.BUNDLES[release.CARRIED][1]) >= {"FIRMWARE-NOTICES.txt"}
     assert 'python3 dev/release.py firmware "$TAG"' in workflow
-    assert "releases/download/" not in workflow
+    assert workflow.count('python3 dev/release.py source "$TAG"') == 1
+    assert "releases/download/$source/$file" in workflow
+    assert (
+        '--source-ref "refs/tags/$source"' in workflow and '--source-digest "$commit"' in workflow
+    )
+    assert workflow.count("FIRMWARE_SOURCE: ${{ needs.validate.outputs.firmware_source }}") == 2
+    assert "attestations: read" in workflow
+    assert '--signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"' in workflow
+    assert "Name the last firmware release in BUNDLES and CARRIED" in workflow

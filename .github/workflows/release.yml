@@ -19,6 +19,7 @@ jobs:
     outputs:
       tag: ${{ steps.check.outputs.tag }}
       stable: ${{ steps.check.outputs.stable }}
+      firmware_source: ${{ steps.check.outputs.firmware_source }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -38,6 +39,12 @@ jobs:
           if ! git diff --quiet "$previous" HEAD -- app west.yml requirements.lock dev/firmware.py; then
             git diff --quiet "$previous" HEAD -- app/VERSION && { echo "Bump firmware version before releasing"; exit 1; }
           fi
+          # Unchanged firmware inputs: carry the files of the release that built them.
+          source=$(python3 dev/release.py source "$tag")
+          if [[ -z "$source" ]] && git diff --quiet "$previous" HEAD -- app west.yml requirements.lock dev/firmware.py; then
+            echo "Name the last firmware release in BUNDLES and CARRIED before a host-only release"; exit 1
+          fi
+          echo "firmware_source=${source%% *}" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if [[ $tag == *-* ]]; then echo stable=false; else echo stable=true; fi >> "$GITHUB_OUTPUT"
 
@@ -184,6 +191,7 @@ jobs:
   interoperability:
     permissions:
       contents: read
+      attestations: read
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -198,6 +206,23 @@ jobs:
           sudo apt-get install -y python3-venv libudev-dev gensio-bin picocom tio minicom
           ./probe setup
           ./probe check
+      - name: Build the firmware, or carry it from the release that built it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIRMWARE_SOURCE: ${{ needs.validate.outputs.firmware_source }}
+        run: |
+          set -euo pipefail
+          carried=$(python3 dev/release.py source "$TAG")
+          if [[ -n "$carried" ]]; then
+            read -r source commit files <<< "$carried"
+            mkdir -p dist
+            for file in $files; do
+              curl --fail --location --retry 3 --max-time 90 "https://github.com/${GITHUB_REPOSITORY}/releases/download/$source/$file" -o "dist/$file"
+              gh attestation verify "dist/$file" --repo "$GITHUB_REPOSITORY" --limit 200 --source-ref "refs/tags/$source" \
+                --source-digest "$commit" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+            done
+          fi
           python3 dev/release.py firmware "$TAG"
       - run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
@@ -225,6 +250,7 @@ jobs:
     env:
       TAG: ${{ needs.validate.outputs.tag }}
       STABLE: ${{ needs.validate.outputs.stable }}
+      FIRMWARE_SOURCE: ${{ needs.validate.outputs.firmware_source }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -287,7 +313,7 @@ jobs:
             gh release create "$TAG" --verify-tag --draft --generate-notes --title "tznprobe $TAG" \
               --notes 'Download **tznprobe** for the command line or **tznprobe-gui** for the desktop. Both support USB, Wi-Fi, labgrid through RFC 2217 and virtual serial ports.
 
-          This release adds protected target control with firmware 2.3, recovery recipes, stock labgrid drivers, LAVA worker commands and an optional local HTTP service. Read the [fixture guide](https://leograba.github.io/uart-debug-probe/control.html) before connecting hardware. Existing UART pairings are preserved.
+          This release regroups the Target control view of the desktop app: one row per output, and a confirm button that names the action. The command line is unchanged. Firmware 2.3.0 is the same file as in v3.8.0, so probes need no update. Read the [fixture guide](https://leograba.github.io/uart-debug-probe/control.html) before connecting hardware.
 
           Choose the archive matching your operating system and CPU. Check it against **SHA256SUMS**. See the [user guide](https://leograba.github.io/uart-debug-probe/) for installation and pairing.
 

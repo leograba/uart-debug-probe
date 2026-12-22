@@ -38,8 +38,6 @@ def validate(tag, released=False):
         if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
             raise ValueError("Expected the tag of a stable release, v<major>.<minor>.<patch>")
         return True
-    if VERSION == "3.8.0" and firmware.VERSION != "2.3.0":
-        raise ValueError("Host 3.8.0 requires firmware 2.3.0 for publication")
     match = re.fullmatch(r"v(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.[1-9]\d*)?", tag)
     if not match or match[1] != VERSION:
         raise ValueError(
@@ -207,7 +205,52 @@ BUNDLES = {
             "FIRMWARE-NOTICES.txt": "960d057f5b1a0bc1143aa95cd32d0af912f231657653640df6f7ef545e2faa8f",  # noqa: E501
         },
     ),
+    "v3.8.0": (
+        "5f74987e15d19406c0ea123e91c69c2041803fb7",
+        {
+            "tznprobe-firmware-v2.3.0-pico-w.uf2": "359e738f83b03b89507c8c183dcb9cf3d0231ce2654e5552bbadce9813c31572",  # noqa: E501
+            "tznprobe-firmware-v2.3.0-pico-w.json": "8d37a40b35b2fa32ea1e5994367fd31142d13f1595db61795f87a71948e4d32e",  # noqa: E501
+            "FIRMWARE-NOTICES.txt": "960d057f5b1a0bc1143aa95cd32d0af912f231657653640df6f7ef545e2faa8f",  # noqa: E501
+        },
+    ),
 }
+# The latest release that built firmware. A release whose firmware inputs
+# are unchanged since that commit republishes its three files: a rebuild
+# would give the same version another revision. After a firmware release,
+# add its entry above and name it here.
+CARRIED = "v3.8.0"
+INPUTS = ("app", "west.yml", "requirements.lock", "dev/firmware.py")
+
+
+def source_tag():
+    """The tag whose firmware this release carries, or None to build it here.
+
+    The workflow decides once, in a full checkout, and passes the answer to
+    its other jobs as FIRMWARE_SOURCE."""
+    known = os.environ.get("FIRMWARE_SOURCE")
+    if known is not None:
+        if known not in ("", CARRIED):
+            raise ValueError("unknown firmware source")
+        return known or None
+    source, pins = BUNDLES[CARRIED]
+    diff = subprocess.run(["git", "diff", "--quiet", source, "HEAD", "--", *INPUTS])
+    if diff.returncode == 0:
+        return CARRIED
+    if diff.returncode != 1:
+        raise ValueError("cannot compare firmware inputs: a full checkout is required")
+    if f"{firmware.NAME}.uf2" in pins:
+        raise ValueError("Firmware inputs changed: bump the firmware version before releasing")
+    return None
+
+
+def pinned():
+    source, pins = BUNDLES[CARRIED]
+    if sorted(pins) != sorted(firmware.FILES):
+        raise ValueError("Carried firmware does not match this firmware version")
+    for name in firmware.FILES:
+        if hashlib.sha256((DIST / name).read_bytes()).hexdigest() != pins.get(name):
+            raise ValueError("Pinned release asset mismatch")
+    return firmware.verify(DIST, source)
 
 
 def manifest(tag):
@@ -217,9 +260,15 @@ def manifest(tag):
     data = {
         "tag": tag,
         "commit": os.environ["GITHUB_SHA"],
-        "firmware": firmware.verify(DIST, os.environ["GITHUB_SHA"]),
         "assets": files,
     }
+    if source_tag():
+        # Null keeps apps that do not know this bundle looking at older releases.
+        data["firmware"] = None
+        data["bundled_firmware"] = pinned()
+        data["firmware_source_tag"] = CARRIED
+    else:
+        data["firmware"] = firmware.verify(DIST, os.environ["GITHUB_SHA"])
     (DIST / "release.json").write_text(json.dumps(data, indent=2) + "\n")
     sums = []
     for name in files + ["release.json"]:
@@ -249,7 +298,7 @@ def guide(tag, site, repo, strict=True, released=False):
         if (
             not isinstance(meta, dict)
             or meta.get("sha256") not in [v for k, v in pins.items() if k.endswith(".uf2")]
-            or not released
+            or (not released and (origin != CARRIED or meta != pinned()))
         ):
             raise ValueError("invalid pinned firmware")
     extras = []
@@ -397,7 +446,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "action",
-        choices=["validate", "package", "firmware", "manifest", "guide", "preview", "publish"],
+        choices=[
+            "validate",
+            "package",
+            "source",
+            "firmware",
+            "manifest",
+            "guide",
+            "preview",
+            "publish",
+        ],
     )
     parser.add_argument("tag")
     parser.add_argument("--platform", choices=PLATFORMS)
@@ -406,8 +464,15 @@ def main():
     validate(args.tag, released=args.action == "publish")
     if args.action == "package":
         package(args.tag, args.platform)
+    elif args.action == "source":
+        # Empty when the firmware is built at this commit.
+        if tag := source_tag():
+            print(tag, BUNDLES[tag][0], *firmware.FILES)
     elif args.action == "firmware":
-        firmware.package(DIST)
+        if source_tag():
+            pinned()
+        else:
+            firmware.package(DIST)
     elif args.action == "manifest":
         manifest(args.tag)
     elif args.action in ("guide", "preview", "publish"):
