@@ -97,6 +97,8 @@ def checks(board):
             call("health", 401, headers={**auth, "Origin": "null"})
             call("health", 404, worker=True, headers={})
             assert json.loads(call("targets")) == ["dut"]
+            spec = json.loads(call("openapi.json"))
+            assert len(spec["paths"]) == 11 and spec["components"]["schemas"]["Action"]["oneOf"]
             root = "targets/dut/"
             call(root + "power", 400, "PUT", b"on")
             call(root + "preview", 404, "POST", b'{"action":"on"}', worker=True)

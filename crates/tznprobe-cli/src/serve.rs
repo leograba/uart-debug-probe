@@ -282,18 +282,18 @@ impl Device {
             && *target == name
         {
             let pair = match rest {
-                ["power"] => Some((Action::On, Action::Off)),
+                ["power"] => Some((Action::On {}, Action::Off {})),
                 ["signals", "reset"] => Some((
                     Action::Hold {
                         timeout_ms: self.hold_ms,
                     },
-                    Action::ReleaseReset,
+                    Action::ReleaseReset {},
                 )),
                 ["signals", "recovery"] => Some((
                     Action::Assert {
                         timeout_ms: self.hold_ms,
                     },
-                    Action::Release,
+                    Action::Release {},
                 )),
                 _ => None,
             };
@@ -311,8 +311,8 @@ impl Device {
                     return Ok(Code::CONFLICT.into_response());
                 }
                 let value = match off {
-                    Action::Off => state.applied.supply,
-                    Action::Release => state.applied.strap,
+                    Action::Off {} => state.applied.supply,
+                    Action::Release {} => state.applied.strap,
                     _ => state.applied.reset,
                 };
                 return Ok(if method == "PUT" && value != (body == b"1") {
@@ -360,6 +360,7 @@ impl Device {
                     .into_response()
             }
             ("GET", ["", "v1", "targets"]) => Json(json!([name])).into_response(),
+            ("GET", ["", "v1", "openapi.json"]) => Json(contract()).into_response(),
             ("GET", ["", "v1", "actions"]) => Json(schemars::schema_for!(Action)).into_response(),
             (_, ["", "v1", "operations", id, tail @ ..]) => {
                 let Ok(id) = id.parse::<u64>() else {
@@ -386,4 +387,70 @@ impl Device {
             _ => missing(),
         })
     }
+}
+
+/// The worker only implements the direct digital routes. This contract
+/// describes the bearer-protected listener, including write-enabled calls.
+fn contract() -> serde_json::Value {
+    let mut spec = json!({
+        "openapi":"3.1.0","info":{"title":"tznprobe target control","version":env!("CARGO_PKG_VERSION")},
+        "security":[{"token":[]}],
+        "components":{"securitySchemes":{"token":{"type":"http","scheme":"bearer"}},
+            "schemas":{"Action":schemars::schema_for!(Action)}},
+        "paths":{}
+    });
+    let level = json!({"type":"string","enum":["0","1"]});
+    for path in [
+        "/health",
+        "/actions",
+        "/targets",
+        "/targets/{name}",
+        "/targets/{name}/power",
+        "/targets/{name}/signals/reset",
+        "/targets/{name}/signals/recovery",
+        "/targets/{name}/preview",
+        "/targets/{name}/operations",
+        "/operations/{id}",
+        "/operations/{id}/cancel",
+    ] {
+        let route = &mut spec["paths"][format!("/v1{path}")];
+        for key in ["name", "id"] {
+            if path.contains(&format!("{{{key}}}")) {
+                route["parameters"] =
+                    json!([{"name":key,"in":"path","required":true,"schema":{"type":"string"}}]);
+            }
+        }
+        let digital = path.ends_with("/power") || path.contains("/signals/");
+        let post = path.ends_with("/preview")
+            || path.ends_with("/operations")
+            || path.ends_with("/cancel");
+        let methods: &[&str] = if digital {
+            &["get", "put"]
+        } else if post {
+            &["post"]
+        } else {
+            &["get"]
+        };
+        for method in methods {
+            let op = &mut route[*method];
+            op["responses"] = json!({"200":{"description":"Current result. Check running operations before continuing."},"default":{"description":"Check identity and ownership. Never retry an uncertain write."}});
+            if digital {
+                op["responses"]["200"]["content"] = json!({"text/plain":{"schema":level}});
+            }
+            let (media, schema) = if *method == "put" {
+                ("text/plain", level.clone())
+            } else if path.ends_with("/preview") {
+                (
+                    "application/json",
+                    json!({"$ref":"#/components/schemas/Action"}),
+                )
+            } else if path.ends_with("/operations") {
+                ("application/json", json!({"type":"integer","minimum":1}))
+            } else {
+                continue;
+            };
+            op["requestBody"] = json!({"required":true,"content":{(media):{"schema":schema}}});
+        }
+    }
+    spec
 }

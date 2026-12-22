@@ -95,6 +95,7 @@ fn idle_and_legacy_and_confirmation() {
     let s = "UART Debug Probe 2.0.0 rev=abc image=normal\r\nusb=configured mode=live\r\nUART0 dtr=0 active=0 baud=115200\r\nUART1 dtr=0 active=0 baud=115200";
     let sessions = "UART0 owner=none monitor=0 drops=0\nUART1 owner=none monitor=0 drops=0";
     idle(s, sessions).unwrap();
+    assert!(idle(&format!("fixture_busy=1\n{s}"), sessions).is_err());
     for bad in [
         s.replace("live", "internal"),
         s.replace("dtr=0", "dtr=1"),

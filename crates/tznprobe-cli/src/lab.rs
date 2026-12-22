@@ -68,7 +68,7 @@ impl Grid {
             let s = c.status()?;
             println!(
                 "{}",
-                json!({"target":name,"uart":c.target().uart,"baud":c.target().baud,"via":c.via(),"leased":s.leased,"supply":Op::On.unavailable(c.target(),s.fixture).is_none(),"reset":Op::Reset.unavailable(c.target(),s.fixture).is_none(),"recovery":Op::Release.unavailable(c.target(),s.fixture).is_none()})
+                json!({"target":name,"uart":c.target().uart,"baud":c.target().baud,"via":c.via(),"leased":s.leased,"supply":Op::On {}.unavailable(c.target(),s.fixture).is_none(),"reset":Op::Reset {}.unavailable(c.target(),s.fixture).is_none(),"recovery":Op::Release {}.unavailable(c.target(),s.fixture).is_none()})
             );
             return Ok(());
         };

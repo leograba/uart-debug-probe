@@ -160,7 +160,7 @@ impl Installed {
             reply.extend_from_slice(&buf[..n]);
             ensure!(
                 !reply.windows(5).any(|w| w == b"busy:"),
-                "device busy, close UART sessions and diagnostics"
+                "device busy, close UART sessions, diagnostics and fixtures"
             );
         }
         wait(if cfg!(windows){60}else{35},||select_recovery(&self.location))
@@ -172,6 +172,10 @@ impl Installed {
 }
 
 fn idle(status: &str, sessions: &str) -> Result<()> {
+    ensure!(
+        !status.split_whitespace().any(|v| v == "fixture_busy=1"),
+        "fixture active. Drain workers, release timed signals and safely switch off supplies on both channels before maintenance"
+    );
     ensure!(
         status.lines().any(|s| s.ends_with(" mode=live"))
             && (0..2).all(|i| status

@@ -2,6 +2,7 @@
 #include <zephyr/app_version.h>
 #include <zephyr/kernel.h>
 #include <zephyr/shell/shell.h>
+#include "fixture.h"
 #include "indicator.h"
 #include "probe.h"
 
@@ -36,6 +37,10 @@ static int status(const struct shell *sh, size_t argc, char **argv)
 	shell_print(sh, "tznprobe %s rev=%s image=%s pair=2 control=2", APP_VERSION_STRING,
 		    PROBE_REVISION, IMAGE_TYPE);
 	shell_print(sh, "watchdog_recovered=%d", probe_recovered());
+	unsigned int key = irq_lock();
+	bool busy = fixture_busy();
+	irq_unlock(key);
+	shell_print(sh, "fixture_busy=%d", busy);
 	shell_print(sh, "usb=%s uptime_ms=%u mode=%s",
 		    probe_configured() ? "configured" : "offline", k_uptime_get_32(),
 		    modes[bridge_snapshot(0, false).mode]);
@@ -149,7 +154,7 @@ static int restart(const struct shell *sh, size_t argc, char **argv)
 	ARG_UNUSED(argc);
 	/* Reserve the links until ROM entry, including against new Wi-Fi owners. */
 	if (!bridge_storage_begin()) {
-		shell_error(sh, "busy: close UART sessions and diagnostics first");
+		shell_error(sh, "busy: close UART sessions, diagnostics and fixtures first");
 		return -EBUSY;
 	}
 	probe_restart(!strcmp(argv[0], "bootsel"));

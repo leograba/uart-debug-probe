@@ -127,16 +127,16 @@ impl std::error::Error for Unknown {}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
-    On,
-    Off,
+    On {},
+    Off {},
     Cycle { discharge_ms: u16 },
     Assert { timeout_ms: u16 },
-    Release,
+    Release {},
     Hold { timeout_ms: u16 },
-    ReleaseReset,
-    Reset,
-    Button,
-    Enter,
+    ReleaseReset {},
+    Reset {},
+    Button {},
+    Enter {},
     Cancel { id: u64 },
 }
 
@@ -173,14 +173,14 @@ impl Action {
         let base = 2 + 8 * t.uart;
         let mut delay = [0; 3];
         let (code, pins) = match self {
-            On | Off | Cycle { .. } => {
+            On {} | Off {} | Cycle { .. } => {
                 ensure!(
                     supply,
                     "supply control requires an installed, provisioned relay"
                 );
                 let code = match self {
-                    On => 1,
-                    Off => 2,
+                    On {} => 1,
+                    Off {} => 2,
                     Cycle { discharge_ms } => {
                         ensure!(
                             (100..=10000).contains(&discharge_ms),
@@ -193,7 +193,7 @@ impl Action {
                 };
                 (code, vec![base + 2])
             }
-            Assert { .. } | Release | Hold { .. } | ReleaseReset | Reset | Button => {
+            Assert { .. } | Release {} | Hold { .. } | ReleaseReset {} | Reset {} | Button {} => {
                 if let Assert { timeout_ms } | Hold { timeout_ms } = self {
                     ensure!(
                         (1..=60000).contains(&timeout_ms),
@@ -202,11 +202,14 @@ impl Action {
                     delay[2] = timeout_ms;
                 }
                 match self {
-                    Assert { .. } | Release => {
+                    Assert { .. } | Release {} => {
                         ensure!(strap, "recovery signal unavailable");
-                        (if self == Release { 5 } else { 4 }, vec![base + 3])
+                        (
+                            if matches!(self, Release {}) { 5 } else { 4 },
+                            vec![base + 3],
+                        )
                     }
-                    Button => {
+                    Button {} => {
                         ensure!(button, "power button unavailable");
                         (9, vec![base + 1])
                     }
@@ -214,8 +217,8 @@ impl Action {
                         ensure!(reset, "reset unavailable");
                         (
                             match self {
-                                Reset => 8,
-                                ReleaseReset => 7,
+                                Reset {} => 8,
+                                ReleaseReset {} => 7,
                                 _ => 6,
                             },
                             vec![base],
@@ -223,7 +226,7 @@ impl Action {
                     }
                 }
             }
-            Enter => {
+            Enter {} => {
                 let recipe = t.recovery.context("no recovery recipe selected")?;
                 recipe.validate(supply, strap, reset)?;
                 delay = [recipe.discharge_ms, recipe.setup_ms, recipe.sample_ms];
@@ -398,7 +401,7 @@ impl Controller {
             action,
             fixture: state.fixture,
             revision: state.revision,
-            recipe: if action == Action::Enter {
+            recipe: if matches!(action, Action::Enter {}) {
                 self.target.recovery
             } else {
                 None
@@ -544,7 +547,7 @@ impl Controller {
         let mut state = self.execute_checked(p, cancelled)?;
         if !matches!(
             p.action,
-            Action::Cycle { .. } | Action::Enter | Action::Reset | Action::Button
+            Action::Cycle { .. } | Action::Enter {} | Action::Reset {} | Action::Button {}
         ) {
             return Ok(state);
         }
@@ -579,17 +582,19 @@ impl Preview {
     pub fn summary(&self) -> String {
         use Action::*;
         let message = match self.action {
-            On => "Switch the external supply on until commanded off or the probe resets.".into(),
-            Off => "Switch the external supply off.".into(),
+            On {} => {
+                "Switch the external supply on until commanded off or the probe resets.".into()
+            }
+            Off {} => "Switch the external supply off.".into(),
             Cycle { discharge_ms } => format!("Cut supply for {discharge_ms} ms, then restore it."),
             Assert { timeout_ms } => format!("Assert recovery for up to {timeout_ms} ms."),
-            Release => "Release the recovery strap.".into(),
+            Release {} => "Release the recovery strap.".into(),
             Hold { timeout_ms } => format!("Hold reset for up to {timeout_ms} ms."),
-            ReleaseReset => "Release reset.".into(),
-            Reset => "Pulse reset for 100 ms.".into(),
-            Button => "Press the power button for 250 ms.".into(),
+            ReleaseReset {} => "Release reset.".into(),
+            Reset {} => "Pulse reset for 100 ms.".into(),
+            Button {} => "Press the power button for 250 ms.".into(),
             Cancel { id } => format!("Cancel operation {id}. Leave supply at its current level."),
-            Enter => {
+            Enter {} => {
                 let [off, setup, hold] = self.timing_ms;
                 if off > 0 {
                     format!(
@@ -626,17 +631,23 @@ impl Preview {
 mod validation {
     use super::*;
     #[test]
+    fn unit_actions_reject_unused_timing() {
+        assert!(
+            serde_json::from_str::<Action>(r#"{"action":"reset","timeout_ms":30000}"#).is_err()
+        );
+    }
+    #[test]
     fn both_description_and_hardware_required() {
         let mut t = Target::parse(crate::analysis::EXAMPLE).unwrap();
         let relay = Fixture {
             supply: Polarity::Low,
             ..Default::default()
         };
-        assert!(Action::On.compile(&t, relay).is_err());
+        assert!(Action::On {}.compile(&t, relay).is_err());
         t.supply_connected = Some(true);
-        assert!(Action::On.compile(&t, Fixture::default()).is_err());
+        assert!(Action::On {}.compile(&t, Fixture::default()).is_err());
         t.uart = 1;
-        assert_eq!(Action::On.compile(&t, relay).unwrap().2, [12]);
+        assert_eq!(Action::On {}.compile(&t, relay).unwrap().2, [12]);
         t.recovery_connected = Some(true);
         t.recovery = Some(Recipe {
             method: Method::ColdBoot,
@@ -644,13 +655,13 @@ mod validation {
             setup_ms: 100,
             sample_ms: 3000,
         });
-        assert!(Action::Enter.compile(&t, relay).is_err());
+        assert!(Action::Enter {}.compile(&t, relay).is_err());
         let full = Fixture {
             strap: Polarity::High,
             ..relay
         };
         assert_eq!(
-            Action::Enter.compile(&t, full).unwrap(),
+            Action::Enter {}.compile(&t, full).unwrap(),
             (10, [1000, 100, 3000], vec![12, 13])
         );
         assert!(Action::Assert { timeout_ms: 0 }.compile(&t, full).is_err());

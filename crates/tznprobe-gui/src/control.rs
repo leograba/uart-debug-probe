@@ -326,8 +326,8 @@ impl Panel {
                     }
                 };
                 ui.horizontal_wrapped(|ui| {
-                    choice(ui, "Supply on", Action::On);
-                    choice(ui, "Supply off", Action::Off);
+                    choice(ui, "Supply on", Action::On {});
+                    choice(ui, "Supply off", Action::Off {});
                     choice(
                         ui,
                         "Cycle supply",
@@ -342,9 +342,9 @@ impl Panel {
                     );
                 });
                 ui.horizontal_wrapped(|ui| {
-                    choice(ui, "Pulse reset", Action::Reset);
-                    choice(ui, "Press power button", Action::Button);
-                    choice(ui, "Enter recovery", Action::Enter);
+                    choice(ui, "Pulse reset", Action::Reset {});
+                    choice(ui, "Press power button", Action::Button {});
+                    choice(ui, "Enter recovery", Action::Enter {});
                 });
                 ui.horizontal_wrapped(|ui| {
                     ui.add(
@@ -359,7 +359,7 @@ impl Panel {
                             timeout_ms: self.hold * 1000,
                         },
                     );
-                    choice(ui, "Release reset", Action::ReleaseReset);
+                    choice(ui, "Release reset", Action::ReleaseReset {});
                     choice(
                         ui,
                         "Assert recovery",
@@ -367,7 +367,7 @@ impl Panel {
                             timeout_ms: self.hold * 1000,
                         },
                     );
-                    choice(ui, "Release strap", Action::Release);
+                    choice(ui, "Release strap", Action::Release {});
                 });
                 if s.outcome == Outcome::Running {
                     choice(ui, "Cancel sequence", Action::Cancel { id: s.id });

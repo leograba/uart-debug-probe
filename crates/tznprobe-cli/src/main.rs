@@ -203,6 +203,14 @@ fn run(args: &Args) -> Result<()> {
         _ => {}
     }
     if let Action::Serve(s) = &args.action {
+        ensure!(
+            !args.monitor
+                && args.probe.is_none()
+                && args.keys.is_none()
+                && args.host.is_none()
+                && args.uart == 0,
+            "serve uses the installed target mapping and its own access flags"
+        );
         return s.run(args.via);
     }
     if matches!(

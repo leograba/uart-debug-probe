@@ -179,8 +179,8 @@ pub fn status(args: &Args, target: &str, id: Option<u64>) -> Result<()> {
 
 pub fn run(args: &Args) -> Result<()> {
     let (r, op) = match &args.action {
-        Action::Power(Power::On(r)) => (r, Op::On),
-        Action::Power(Power::Off(r)) => (r, Op::Off),
+        Action::Power(Power::On(r)) => (r, Op::On {}),
+        Action::Power(Power::Off(r)) => (r, Op::Off {}),
         Action::Power(Power::Cycle {
             request,
             discharge_ms,
@@ -198,22 +198,22 @@ pub fn run(args: &Args) -> Result<()> {
         }) => (
             request,
             if *release {
-                Op::ReleaseReset
+                Op::ReleaseReset {}
             } else if let Some(ms) = hold {
                 Op::Hold { timeout_ms: *ms }
             } else {
-                Op::Reset
+                Op::Reset {}
             },
         ),
-        Action::Button(Button::Press(r)) => (r, Op::Button),
-        Action::Recovery(Recovery::Enter(r)) => (r, Op::Enter),
+        Action::Button(Button::Press(r)) => (r, Op::Button {}),
+        Action::Recovery(Recovery::Enter(r)) => (r, Op::Enter {}),
         Action::Recovery(Recovery::Assert { request, timeout }) => (
             request,
             Op::Assert {
                 timeout_ms: *timeout,
             },
         ),
-        Action::Recovery(Recovery::Release(r)) => (r, Op::Release),
+        Action::Recovery(Recovery::Release(r)) => (r, Op::Release {}),
         Action::Control(Command::Status { target, id }) => return status(args, target, *id),
         Action::Control(Command::Cancel { request, id }) => (request, Op::Cancel { id: *id }),
         Action::Control(cmd) => {

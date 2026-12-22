@@ -80,8 +80,10 @@ impl Server {
         })
         .await??;
         let label = match preview.action {
-            Action::On | Action::Off | Action::Cycle { .. } => "switch target supply",
-            Action::Assert { .. } | Action::Enter | Action::Release => "control recovery strap",
+            Action::On {} | Action::Off {} | Action::Cycle { .. } => "switch target supply",
+            Action::Assert { .. } | Action::Enter {} | Action::Release {} => {
+                "control recovery strap"
+            }
             Action::Cancel { .. } => "cancel physical operation",
             _ => "control target buttons",
         };
