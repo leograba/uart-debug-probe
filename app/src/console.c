@@ -148,7 +148,7 @@ static int restart(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(argc);
 	/* Reserve the links until ROM entry, including against new Wi-Fi owners. */
-	if (!strcmp(argv[0], "bootsel") && !bridge_storage_begin()) {
+	if (!bridge_storage_begin()) {
 		shell_error(sh, "busy: close UART sessions and diagnostics first");
 		return -EBUSY;
 	}

@@ -190,7 +190,8 @@ static void check_radio(void *a, void *b, void *c)
 		if (!health.recovery_used && watchdog_hw->scratch[2] == RECOVERY_USED) {
 			watchdog_hw->scratch[2] = 0;
 		}
-		if (restart && !probe_usb_seen() && atomic_get(&enabled)) {
+		if (restart && !probe_usb_seen() && atomic_get(&enabled) &&
+		    bridge_storage_begin()) {
 			watchdog_hw->scratch[2] = RECOVERY_USED;
 			probe_restart(false);
 		}

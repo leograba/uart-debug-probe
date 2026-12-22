@@ -3,6 +3,7 @@
 #include <zephyr/shell/shell.h>
 #include <hardware/gpio.h>
 #include "probe.h"
+#include "fixture.h"
 
 /* UART0 reset, power button, UART1 reset, power button. Never drive high.
  * One global reservation covers both USB and wireless callers. */
@@ -47,12 +48,13 @@ int pulse_start(unsigned int line)
 	if (line >= ARRAY_SIZE(pins)) {
 		return -EINVAL;
 	}
-	if (!bridge_pulse_begin()) {
+	unsigned int key = irq_lock();
+	if (!fixture_legacy_allowed(line / 2) || !bridge_pulse_begin()) {
+		irq_unlock(key);
 		return -EBUSY;
 	}
 	active_pin = pins[line];
 	gpio_put(active_pin, false);
-	unsigned int key = irq_lock();
 	gpio_set_dir(active_pin, GPIO_OUT);
 	k_timer_start(&release_timer, K_MSEC(line % 2 ? 250 : 100), K_NO_WAIT);
 	irq_unlock(key);

@@ -4,6 +4,7 @@
 #include <zephyr/sys/reboot.h>
 #include <pico/bootrom.h>
 #include "probe.h"
+#include "fixture.h"
 
 #include "recovery.h"
 #include <hardware/structs/watchdog.h>
@@ -32,6 +33,7 @@ static void feed_watchdog(struct k_timer *timer)
 	ARG_UNUSED(timer);
 	static struct progress_budget progress;
 	if (!recovery_feed(&progress, atomic_clear(&progressed))) {
+		fixture_shutdown();
 		pulse_release_all();
 		return;
 	}
@@ -65,6 +67,7 @@ static void guard_watchdog(void)
 void probe_restart(bool bootsel)
 {
 	irq_lock();
+	fixture_shutdown();
 	pulse_release_all();
 	watchdog_hw->scratch[1] = 0;
 	if (bootsel) {

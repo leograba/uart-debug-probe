@@ -3,7 +3,7 @@
 #include "probe.h"
 
 static bool reserved;
-static uint32_t initialized, floating, driving, high;
+uint32_t initialized, floating, driving, high;
 
 void gpio_init(unsigned int pin)
 {
@@ -28,6 +28,8 @@ void gpio_put(unsigned int pin, bool value)
 {
 	if (value) {
 		high |= BIT(pin);
+	} else {
+		high &= ~BIT(pin);
 	}
 }
 
@@ -47,7 +49,8 @@ void bridge_pulse_end(void)
 ZTEST(pulse, test_pins_timer_and_cooldown)
 {
 	const uint8_t pins[] = {2, 3, 10, 11};
-	zassert_equal(initialized, BIT(2) | BIT(3) | BIT(10) | BIT(11));
+	zassert_equal(initialized,
+		      BIT(2) | BIT(3) | BIT(4) | BIT(5) | BIT(10) | BIT(11) | BIT(12) | BIT(13));
 	zassert_equal(floating, initialized);
 	zassert_equal(pulse_start(4), -EINVAL);
 	zassert_equal(driving, 0);

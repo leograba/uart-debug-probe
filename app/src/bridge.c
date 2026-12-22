@@ -2,6 +2,7 @@
 #include <hardware/structs/uart.h>
 #include "indicator.h"
 #include "probe.h"
+#include "fixture.h"
 #include "rfc2217.h"
 #include "transport.h"
 
@@ -54,7 +55,7 @@ void bridge_pulse_end(void)
 bool bridge_storage_begin(void)
 {
 	unsigned int key = irq_lock();
-	bool idle = current == LIVE && !storing && !pulsing;
+	bool idle = !fixture_busy() && current == LIVE && !storing && !pulsing;
 	for (size_t i = 0; i < LINK_COUNT; i++) {
 		struct link *link = &links[i];
 		idle &= !link->io.dtr && !link->io.remote && !link->observing;
@@ -382,7 +383,7 @@ int bridge_mode(enum probe_mode mode)
 	unsigned int key = irq_lock();
 	int err = 0;
 	if (mode != current) {
-		if (pulsing || storing) {
+		if (pulsing || storing || fixture_busy()) {
 			irq_unlock(key);
 			return -EBUSY;
 		}
