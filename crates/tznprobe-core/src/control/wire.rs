@@ -9,17 +9,17 @@ pub(super) fn hex(bytes: &[u8]) -> String {
     text
 }
 
-pub(super) fn usb_reply(text: &str) -> Result<[u8; 36]> {
+pub(super) fn usb_reply(text: &str) -> Result<[u8; 44]> {
     let line = text
         .split_once("control reply=")
         .and_then(|(_, v)| v.lines().next())
         .context("missing control frame")?
         .trim();
     ensure!(
-        line.len() == 72 && line.is_ascii(),
+        line.len() == 88 && line.is_ascii(),
         "malformed control frame"
     );
-    let mut bytes = [0; 36];
+    let mut bytes = [0; 44];
     for (i, out) in bytes.iter_mut().enumerate() {
         *out = u8::from_str_radix(&line[i * 2..i * 2 + 2], 16)?;
     }
@@ -33,8 +33,8 @@ pub(super) fn encode(
     id: u64,
     owner: &[u8; 16],
     timing: [u16; 3],
-) -> [u8; 40] {
-    let mut bytes = [0; 40];
+) -> [u8; 56] {
+    let mut bytes = [0; 56];
     bytes[..3].copy_from_slice(b"TP2");
     bytes[3] = channel;
     bytes[4] = code;
@@ -47,7 +47,7 @@ pub(super) fn encode(
     bytes
 }
 
-pub(super) fn decode(channel: u8, b: [u8; 36]) -> Result<State> {
+pub(super) fn decode(channel: u8, b: [u8; 44]) -> Result<State> {
     ensure!(
         &b[..3] == b"TP2" && b[27] == channel,
         "unexpected control response"
@@ -103,8 +103,8 @@ mod tests {
     fn frame_matches_firmware() {
         let f = encode(1, 10, 42, 7, &[9; 16], [1000, 100, 3000]);
         assert_eq!(&f[..10], b"TP2\x01\x0a\0\x2a\0\0\0");
-        assert_eq!(&f[34..], &[232, 3, 100, 0, 184, 11]);
-        let mut b = [0; 36];
+        assert_eq!(&f[34..40], &[232, 3, 100, 0, 184, 11]);
+        let mut b = [0; 44];
         b[..3].copy_from_slice(b"TP2");
         b[27] = 1;
         b[20..27].copy_from_slice(&[1, 2, 1, 3, 2, 4, 1]);

@@ -17,9 +17,27 @@ void control_frame(const uint8_t *in, bool wireless, uint8_t *out)
 		.timing = {sys_get_le16(in + 34), sys_get_le16(in + 36), sys_get_le16(in + 38)},
 	};
 	memcpy(r.owner, in + 18, sizeof(r.owner));
-	int rc = memcmp(in, "TP2", 3) || in[5] || r.op > BREAK_LEASE
-			 ? -EINVAL
-			 : fixture_run(&r, wireless, &state);
+	int rc = -EINVAL;
+	if (!memcmp(in, "TP2", 3) && in[5] <= 15 && r.op <= BREAK_LEASE) {
+		unsigned key = irq_lock();
+		rc = 0;
+		if (r.op >= ON && r.op < CANCEL) {
+			struct request check = {.channel = r.channel};
+			rc = fixture_run(&check, wireless, &state);
+			if (!rc && r.id <= state.last) {
+				rc = -EALREADY;
+			}
+			if (!rc &&
+			    (sys_get_le64(in + 40) != state.last || in[5] != state.applied)) {
+				rc = -ESTALE;
+			}
+		}
+		if (!rc) {
+			rc = fixture_run(&r, wireless, &state);
+		}
+		irq_unlock(key);
+	}
+	memcpy(out + 36, in + 48, 8);
 	memcpy(out, "TP2", 3);
 	out[3] = -rc;
 	sys_put_le32(state.config.revision, out + 4);

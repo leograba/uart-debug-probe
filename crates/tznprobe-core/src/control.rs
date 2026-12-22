@@ -142,6 +142,8 @@ pub enum Action {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Preview {
+    #[serde(skip)]
+    created: std::time::Instant,
     pub previous_id: u64,
     pub previous: Levels,
     pub target: String,
@@ -289,9 +291,25 @@ impl Controller {
         );
         Ok(())
     }
-    fn exchange(&self, code: u8, revision: u32, id: u64, timing: [u16; 3]) -> Result<State> {
+    fn exchange(
+        &self,
+        code: u8,
+        revision: u32,
+        id: u64,
+        timing: [u16; 3],
+        proof: Option<&Preview>,
+    ) -> Result<State> {
         let p = &self.options.profile;
-        let frame = wire::encode(self.target.uart, code, revision, id, &self.owner, timing);
+        let mut frame = wire::encode(self.target.uart, code, revision, id, &self.owner, timing);
+        openssl::rand::rand_bytes(&mut frame[48..])?;
+        if let Some(p) = proof {
+            frame[40..48].copy_from_slice(&p.previous_id.to_le_bytes());
+            let l = p.previous;
+            frame[5] = l.reset as u8
+                | ((l.button as u8) << 1)
+                | ((l.supply as u8) << 2)
+                | ((l.strap as u8) << 3);
+        }
         let run = || -> Result<State> {
             let reply = if let Some(k) = self.credential {
                 Wifi::fixture(
@@ -313,6 +331,7 @@ impl Controller {
                 let answer = tznprobe_transport::wait_for(&mut *port, "control reply=")?;
                 wire::usb_reply(&answer)?
             };
+            ensure!(frame[48..] == reply[36..], "mismatched control response");
             wire::decode(self.target.uart, reply)
         };
         match run() {
@@ -322,7 +341,7 @@ impl Controller {
     }
     pub fn status(&self) -> Result<State> {
         self.revalidate()?;
-        self.exchange(0, 0, 0, [0; 3])
+        self.exchange(0, 0, 0, [0; 3], None)
     }
     pub fn preview(&self, action: Action) -> Result<Preview> {
         let state = self.status()?;
@@ -353,6 +372,7 @@ impl Controller {
             }
         };
         Ok(Preview {
+            created: std::time::Instant::now(),
             previous_id: state.last,
             previous: state.applied,
             target: self.target.name.clone(),
@@ -374,6 +394,9 @@ impl Controller {
         })
     }
     pub fn execute(&self, preview: &Preview) -> Result<State> {
+        self.execute_checked(preview, &|| false)
+    }
+    fn execute_checked(&self, preview: &Preview, cancelled: &dyn Fn() -> bool) -> Result<State> {
         let mut now = self.preview(preview.action)?;
         if !matches!(preview.action, Action::Cancel { .. }) {
             now.id = preview.id;
@@ -383,7 +406,9 @@ impl Controller {
             "preview is stale"
         );
         let (code, timing, _) = preview.action.compile(&self.target, preview.fixture)?;
-        let result = self.exchange(code, preview.revision, preview.id, timing)?;
+        ensure!(preview.created.elapsed().as_secs() < 120, "preview expired");
+        ensure!(!cancelled(), "cancelled before control operation");
+        let result = self.exchange(code, preview.revision, preview.id, timing, Some(preview))?;
         ensure!(
             result.revision == preview.revision
                 && (result.id == preview.id || result.last == preview.id),
@@ -396,25 +421,31 @@ impl Controller {
         let s = self.status()?;
         ensure!(!s.leased, "target reserved");
         openssl::rand::rand_bytes(&mut self.owner)?;
-        self.exchange(13, s.revision, 0, [0; 3])
+        let result = self.exchange(13, s.revision, 0, [0; 3], None);
+        if result.as_ref().is_err_and(|e| !e.is::<Unknown>()) {
+            self.owner.fill(0);
+        }
+        result
     }
     fn lease(&self, code: u8) -> Result<State> {
         ensure!(self.owner != [0; 16], "missing lease");
         let s = self.status()?;
-        self.exchange(code, s.revision, 0, [0; 3])
+        self.exchange(code, s.revision, 0, [0; 3], None)
     }
     pub fn renew(&self) -> Result<State> {
         self.lease(14)
     }
     pub fn relinquish(&mut self) -> Result<State> {
-        let s = self.lease(15)?;
-        self.owner.fill(0);
-        Ok(s)
+        let result = self.lease(15);
+        if result.is_ok() || result.as_ref().is_err_and(|e| e.is::<Rejected>()) {
+            self.owner.fill(0);
+        }
+        result
     }
     pub fn break_lease(&self, revision: u32) -> Result<State> {
         self.revalidate()?;
         ensure!(self.via() == Via::Usb, "USB required");
-        self.exchange(16, revision, 0, [0; 3])
+        self.exchange(16, revision, 0, [0; 3], None)
     }
     pub fn provision(&self, expected: u32, f: Fixture) -> Result<State> {
         ensure!(self.via() == Via::Usb, "fixture changes require USB");
@@ -442,7 +473,12 @@ impl Controller {
         bytes[0] = t.uart;
         bytes[1..5].copy_from_slice(&expected.to_le_bytes());
         if f != Fixture::default() {
-            openssl::rand::rand_bytes(&mut bytes[5..9])?;
+            loop {
+                openssl::rand::rand_bytes(&mut bytes[5..9])?;
+                if bytes[5..9] != [0; 4] && bytes[5..9] != expected.to_le_bytes() {
+                    break;
+                }
+            }
             bytes[9..].copy_from_slice(&[
                 f.supply as u8,
                 f.strap as u8,
@@ -484,16 +520,25 @@ impl Controller {
     /// Submit once. Wait only for self-contained sequences. A timed hold must
     /// return immediately so a lab controller can power on during the hold.
     pub fn perform(&self, p: &Preview) -> Result<State> {
+        self.perform_checked(p, &|| false)
+    }
+    pub fn perform_checked(&self, p: &Preview, cancelled: &dyn Fn() -> bool) -> Result<State> {
         use std::time::{Duration, Instant};
-        let mut state = self.execute(p)?;
+        let mut state = self.execute_checked(p, cancelled)?;
         if !matches!(
             p.action,
             Action::Cycle { .. } | Action::Enter | Action::Reset | Action::Button
         ) {
             return Ok(state);
         }
-        let end = Instant::now() + Duration::from_millis(5000 + u64::from(state.remaining_ms));
+        let end = Instant::now()
+            + Duration::from_millis(6000 + p.timing_ms.iter().copied().map(u64::from).sum::<u64>());
+        let mut renewal = Instant::now();
         while state.outcome == Outcome::Running {
+            if self.owner != [0; 16] && renewal.elapsed().as_secs() >= 10 {
+                self.renew().context(Unknown(p.id))?;
+                renewal = Instant::now();
+            }
             ensure!(Instant::now() < end, Unknown(p.id));
             std::thread::sleep(Duration::from_millis(
                 u64::from(state.remaining_ms).clamp(100, 1000),

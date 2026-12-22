@@ -159,11 +159,16 @@ ZTEST(fixture, test_frames)
 	zassert_equal(out[3], EALREADY);
 	in[4] = OFF;
 	in[10] = 2;
-	in[5] = 1;
+	in[5] = 16;
 	control_frame(in, false, out);
 	zassert_equal(out[3], EINVAL);
-	in[5] = 0;
+	in[5] = BIT(SUPPLY_LINE);
 	control_frame(in, false, out);
+	zassert_equal(out[3], ESTALE);
+	in[40] = 1;
+	in[48] = 42;
+	control_frame(in, false, out);
+	zassert_equal(out[36], 42);
 	zassert_equal(out[3], 0);
 	zassert_equal(out[25], 0);
 }

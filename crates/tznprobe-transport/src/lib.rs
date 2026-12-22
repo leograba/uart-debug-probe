@@ -403,9 +403,9 @@ fn line_config() {
 
 impl Wifi {
     /// One complete TP2 frame per connection. Never replay ambiguous writes.
-    pub fn fixture(host: &str, key: [u8; 32], frame: &[u8; 40]) -> Result<[u8; 36]> {
+    pub fn fixture(host: &str, key: [u8; 32], frame: &[u8; 56]) -> Result<[u8; 44]> {
         let mut stream = Self::tls(host, 4200, key)?;
-        let mut reply = [0; 36];
+        let mut reply = [0; 44];
         stream
             .write_all(frame)
             .and_then(|_| stream.read_exact(&mut reply))
