@@ -8,7 +8,7 @@ enum polarity {
 };
 struct fixture {
 	uint32_t revision;
-	uint8_t supply, strap, wireless, reset;
+	uint8_t supply, strap, wireless, buttons; /* bit 0 reset, bit 1 power button */
 };
 
 enum operation {
@@ -56,6 +56,7 @@ struct report {
 
 bool fixture_valid(const struct fixture *config);
 void fixture_install(unsigned int channel, struct fixture config);
+void fixture_revoke(void);
 void fixture_shutdown(void);
 bool fixture_busy(void);
 bool fixture_legacy_allowed(unsigned int channel);

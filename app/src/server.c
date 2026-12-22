@@ -262,7 +262,9 @@ static int control_step(struct client *c)
 			if (c->end != 4 || memcmp(c->input, "TP1", 3) || c->input[3] >= 4) {
 				return -EPROTO;
 			}
-			c->output[0] = pulse_start(c->input[3]) ? 1 : 0;
+			unsigned key = irq_lock();
+			c->output[0] = !pairing_control_key() || pulse_start(c->input[3]) ? 1 : 0;
+			irq_unlock(key);
 			c->length = 1;
 		}
 	}

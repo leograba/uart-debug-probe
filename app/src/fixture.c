@@ -33,7 +33,7 @@ SYS_INIT(initialize, PRE_KERNEL_1, 99);
 
 bool fixture_valid(const struct fixture *f)
 {
-	return f->revision && f->supply <= HIGH_TRUE && f->strap <= HIGH_TRUE && f->reset <= 1 &&
+	return f->revision && f->supply <= HIGH_TRUE && f->strap <= HIGH_TRUE && f->buttons <= 3 &&
 	       f->wireless <= 1;
 }
 
@@ -69,6 +69,15 @@ void fixture_install(unsigned i, struct fixture f)
 			apply(c, SUPPLY_LINE, false);
 			apply(c, STRAP_LINE, false);
 		}
+	}
+	irq_unlock(key);
+}
+
+void fixture_revoke(void)
+{
+	unsigned key = irq_lock();
+	for (unsigned i = 0; i < ARRAY_SIZE(channels); i++) {
+		channels[i].config.wireless = 0;
 	}
 	irq_unlock(key);
 }
@@ -188,16 +197,23 @@ static int execute(struct channel *c, const struct request *r, bool wifi)
 	if (c->expiry && k_uptime_get() >= c->expiry) {
 		drop(c);
 	}
+	if (wifi && !c->config.wireless) {
+		return -EACCES;
+	}
 	if (op == QUERY) {
 		return 0;
 	}
 	if (r->revision != c->config.revision) {
 		return -ESTALE;
 	}
-	if (wifi && (!c->config.wireless || op == BREAK_LEASE)) {
+	if (!c->config.revision) {
+		return -EINVAL;
+	}
+	if (wifi && op == BREAK_LEASE) {
 		return -EACCES;
 	}
 	if (op == BREAK_LEASE) {
+		c->config.wireless = 0;
 		drop(c);
 		return 0;
 	}
@@ -238,20 +254,25 @@ static int execute(struct channel *c, const struct request *r, bool wifi)
 	}
 	if (op == DISARM || op == RELEASE_RESET) {
 		unsigned line = op == DISARM ? STRAP_LINE : RESET_LINE;
-		if (!(line == STRAP_LINE ? c->config.strap : c->config.reset)) {
+		if (!(line == STRAP_LINE ? c->config.strap : (c->config.buttons & 1))) {
 			return -ENOTSUP;
 		}
 		if (c->due && c->held != line + 1) {
 			return -EBUSY;
 		}
-		apply(c, line, false);
+		if (c->held) {
+			apply(c, line, false);
+		}
 		c->due = c->held = 0;
 	} else if (op == ON || op == OFF) {
 		if (!c->config.supply) {
 			return -ENOTSUP;
 		}
 		if (c->due && !c->held) {
-			return -EBUSY;
+			if (op == ON) {
+				return -EBUSY;
+			}
+			cancel(c);
 		}
 		apply(c, SUPPLY_LINE, op == ON);
 		/* A separate power command must not disarm a timed strap. */
@@ -267,8 +288,9 @@ static int execute(struct channel *c, const struct request *r, bool wifi)
 			unsigned line = op == ARM            ? STRAP_LINE
 					: op == BUTTON_PULSE ? BUTTON_LINE
 							     : RESET_LINE;
-			if ((line == STRAP_LINE && !c->config.strap) ||
-			    (line == RESET_LINE && !c->config.reset)) {
+			if ((line == BUTTON_LINE && !(c->config.buttons & 2)) ||
+			    (line == STRAP_LINE && !c->config.strap) ||
+			    (line == RESET_LINE && !(c->config.buttons & 1))) {
 				return -ENOTSUP;
 			}
 			unsigned ms = op == RESET_PULSE    ? 100
@@ -287,7 +309,7 @@ static int execute(struct channel *c, const struct request *r, bool wifi)
 			}
 			if ((op != RECOVER_RESET && !c->config.supply) ||
 			    (op != CYCLE && !c->config.strap) ||
-			    (op == RECOVER_RESET && !c->config.reset)) {
+			    (op == RECOVER_RESET && !(c->config.buttons & 1))) {
 				return -ENOTSUP;
 			}
 			enum sequence_kind kind = op == CYCLE          ? SUPPLY_CYCLE
@@ -315,7 +337,11 @@ int fixture_run(const struct request *r, bool wifi, struct report *out)
 		return -EINVAL;
 	}
 	unsigned key = irq_lock();
-	bool write = r->op != QUERY;
+	/* Releasing a line and renewing an existing lease must work even
+	 * during the other channel's legacy pulse cooldown. Storage requires
+	 * all outputs off and no owners, so these can never start new work. */
+	bool write = r->op != QUERY && r->op != DROP && r->op != BREAK_LEASE && r->op != DISARM &&
+		     r->op != RELEASE_RESET && r->op != RENEW && r->op != CANCEL && r->op != OFF;
 	if (stopped || (write && !bridge_pulse_begin())) {
 		irq_unlock(key);
 		return -EBUSY;
@@ -328,10 +354,10 @@ int fixture_run(const struct request *r, bool wifi, struct report *out)
 	*out = (struct report){c->config,  c->id,      c->due ? MAX(0, c->due - k_uptime_get()) : 0,
 			       c->outcome, c->applied, !!c->expiry,
 			       c->last};
+	if (r->op != QUERY && (c->expiry || c->due)) {
+		schedule(&clock_timer);
+	}
 	if (write) {
-		if (c->expiry || c->due) {
-			schedule(&clock_timer);
-		}
 		bridge_pulse_end();
 	}
 	irq_unlock(key);

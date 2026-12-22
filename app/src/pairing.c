@@ -68,7 +68,8 @@ static int save(const struct profile *p)
 	if (!store.ready || !valid(p)) {
 		return -EINVAL;
 	}
-	return nvs_write(&store, 1, p, sizeof(*p)) == sizeof(*p) ? 0 : -EIO;
+	int n = nvs_write(&store, 1, p, sizeof(*p));
+	return !n || n == sizeof(*p) ? 0 : -EIO;
 }
 
 /* Record 1 stays readable by earlier firmware. Record 2 grants control
@@ -120,7 +121,7 @@ static int provision(const struct profile *p, const uint8_t *key)
 	memcpy(next.key, key, KEY_BYTES);
 	int n = nvs_write(&store, 2, &next, sizeof(next));
 	mbedtls_platform_zeroize(&next, sizeof(next));
-	return n == sizeof(next) ? save(p) : -EIO;
+	return !n || n == sizeof(next) ? save(p) : -EIO;
 }
 
 int pairing_load(struct profile *p)
@@ -166,6 +167,8 @@ int pairing_forget(void)
 	int rc = store.ready ? nvs_clear(&store) : -EIO;
 	if (!rc) {
 		pairing_changed = true;
+		has_control = false;
+		mbedtls_platform_zeroize(&control, sizeof(control));
 		fixture_install(0, (struct fixture){0});
 		fixture_install(1, (struct fixture){0});
 	}
@@ -198,15 +201,9 @@ static void receive_profile(const struct shell *sh, uint8_t *data, size_t len, v
 		    crc32_ieee(raw, payload) == sys_get_le32(raw + payload)) {
 			if (bridge_storage_begin()) {
 				pairing_changed = true;
-				for (unsigned j = 0; j < 2; j++) {
-					struct report state;
-					struct request query = {.channel = j};
-					if (!fixture_run(&query, false, &state) &&
-					    state.config.wireless) {
-						state.config.wireless = 0;
-						fixture_install(j, state.config);
-					}
-				}
+				fixture_revoke();
+				has_control = false;
+				mbedtls_platform_zeroize(&control, sizeof(control));
 				rc = provision((const struct profile *)raw,
 					       payload > sizeof(struct profile)
 						       ? raw + sizeof(struct profile)

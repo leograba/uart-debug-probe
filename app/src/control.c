@@ -28,7 +28,7 @@ void control_frame(const uint8_t *in, bool wireless, uint8_t *out)
 	out[20] = state.config.supply;
 	out[21] = state.config.strap;
 	out[22] = state.config.wireless;
-	out[23] = state.config.reset;
+	out[23] = state.config.buttons;
 	out[24] = state.outcome;
 	out[25] = state.applied;
 	out[26] = state.leased;

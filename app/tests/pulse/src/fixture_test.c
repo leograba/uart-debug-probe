@@ -167,3 +167,22 @@ ZTEST(fixture, test_frames)
 	zassert_equal(out[3], 0);
 	zassert_equal(out[25], 0);
 }
+
+ZTEST(fixture, test_safety_release_during_legacy_pulse)
+{
+	req.timing.sample = 5000;
+	zassert_ok(send_op(ARM));
+	zassert_ok(pulse_start(0));
+	zassert_ok(send_op(DISARM));
+	zassert_equal(high, BIT(12));
+	k_sleep(K_MSEC(200));
+}
+
+ZTEST(fixture, test_grants)
+{
+	zassert_equal(send_op(BUTTON_PULSE), -ENOTSUP);
+	req.channel = req.revision = 0;
+	req.owner[0] = 1;
+	req.op = CLAIM;
+	zassert_equal(fixture_run(&req, false, &result), -EINVAL);
+}
