@@ -78,22 +78,19 @@ def test_release_set(tmp_path, monkeypatch):
     meta = sample(tmp_path)
     with pytest.raises(ValueError):
         firmware.verify(tmp_path, "ff" * 20)
-    pins = {n: hashlib.sha256((tmp_path / n).read_bytes()).hexdigest() for n in firmware.FILES}
-    monkeypatch.setitem(release.BUNDLES, release.CARRIED, ("ff" * 20, pins))
+    monkeypatch.setenv("GITHUB_SHA", "ff" * 20)
     with pytest.raises(ValueError, match="Unexpected firmware commit"):
         release.manifest(tag)
-    monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], pins))
+    monkeypatch.setenv("GITHUB_SHA", meta["commit"])
     release.manifest(tag)
     data = json.loads((tmp_path / "release.json").read_text())
-    assert len(data["assets"]) == 11 and data["firmware"] is None
-    assert data["bundled_firmware"] == meta and data["firmware_source_tag"] == release.CARRIED
+    assert len(data["assets"]) == 11 and data["firmware"] == meta
+    assert "bundled_firmware" not in data
     assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 12
     image = tmp_path / firmware.FILES[0]
     image.write_bytes(image.read_bytes().replace(b"normal", b"danger"))
     with pytest.raises(ValueError):
         firmware.verify(tmp_path)
-    with pytest.raises(ValueError, match="Pinned"):
-        release.pinned()
 
 
 def test_site(tmp_path, monkeypatch):
@@ -131,23 +128,22 @@ def test_site(tmp_path, monkeypatch):
     manifest.write_text(json.dumps(wrong))
     with pytest.raises(ValueError, match="ambiguous"):
         release.guide(tag, tmp_path / "unknown", "test/repo")
-    wrong["firmware_source_tag"] = release.CARRIED
+    wrong["firmware_source_tag"] = "v3.6.0"
     manifest.write_text(json.dumps(wrong))
     with pytest.raises(ValueError, match="pinned"):
         release.guide(tag, tmp_path / "pinned", "test/repo")
     # A host-only manifest that carries exactly the pinned files builds the guide.
     carried = json.loads(original)
     carried["bundled_firmware"], carried["firmware"] = carried["firmware"], None
-    carried["firmware_source_tag"] = release.CARRIED
+    carried["firmware_source_tag"] = "v3.6.0"
     names = firmware.FILES
     pins = {n: hashlib.sha256((release.DIST / n).read_bytes()).hexdigest() for n in names}
-    monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], pins))
+    monkeypatch.setitem(release.BUNDLES, "v3.6.0", (meta["commit"], pins))
     manifest.write_text(json.dumps(carried))
-    for released in (False, True):
-        release.guide(tag, tmp_path / f"carried{released}", "test/repo", released=released)
+    release.guide(tag, tmp_path / "carried", "test/repo", released=True)
     # An earlier bundle serves only a published release, and only under its own tag.
     monkeypatch.setitem(release.BUNDLES, "v3.1.0", (meta["commit"], pins))
-    monkeypatch.setitem(release.BUNDLES, release.CARRIED, (meta["commit"], dict(pins, x="y")))
+    monkeypatch.setitem(release.BUNDLES, "v3.6.0", (meta["commit"], dict(pins, x="y")))
     carried["firmware_source_tag"] = "v3.1.0"
     manifest.write_text(json.dumps(carried))
     release.guide(tag, tmp_path / "earlier", "test/repo", released=True)
@@ -178,6 +174,8 @@ def test_site(tmp_path, monkeypatch):
     cover.write_text(old)
     release.guide(tag, site, "test/repo")
     page = (site / "index.html").read_text()
+    release.guide(tag, tmp_path / "live", "test/repo", released=True)
+    assert (tmp_path / "live/index.html").read_text() == page
     assert all(f"/releases/download/{tag}/{name}" in page for name in assets + firmware.FILES)
     assert 'id="download" href="#release-downloads"' in page
     assert 'class="download-note"' in page and "<!-- release-download" not in page
@@ -212,19 +210,13 @@ def test_site(tmp_path, monkeypatch):
     assert not (site / "README.md").exists()
 
 
-def test_carried_firmware_is_pinned_consistently():
+def test_legacy_bundle_pins_and_current_build():
     """The workflow, the release tool and the apps must name the same image."""
-    source, pins = release.BUNDLES[release.CARRIED]
-    assert set(pins) == set(firmware.FILES)
-    image = pins[firmware.FILES[0]]
     client = Path("crates/tznprobe-firmware/src/release.rs").read_text()
     for tag, (commit, files) in release.BUNDLES.items():
         uf2 = next(v for k, v in files.items() if k.endswith(".uf2"))
         entry = rf'"{re.escape(tag)}",\s*"{uf2}",\s*"{commit}"'
         assert re.search(entry, client), tag
     workflow = Path(".github/workflows/release.yml").read_text()
-    assert f"git diff --exit-code {source} HEAD -- app west.yml" in workflow
-    assert f"/releases/download/{release.CARRIED}/$file" in workflow
-    assert f"--source-ref refs/tags/{release.CARRIED} " in workflow
-    assert f"--source-digest {source} " in workflow
-    assert workflow.count(firmware.NAME + ".{uf2,json}") == 2 and len(image) == 64
+    assert 'python3 dev/release.py firmware "$TAG"' in workflow
+    assert "releases/download/" not in workflow

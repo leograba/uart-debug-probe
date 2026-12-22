@@ -38,6 +38,8 @@ def validate(tag, released=False):
         if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
             raise ValueError("Expected the tag of a stable release, v<major>.<minor>.<patch>")
         return True
+    if VERSION == "3.8.0" and firmware.VERSION != "2.3.0":
+        raise ValueError("Host 3.8.0 requires firmware 2.3.0 for publication")
     match = re.fullmatch(r"v(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.[1-9]\d*)?", tag)
     if not match or match[1] != VERSION:
         raise ValueError(
@@ -206,17 +208,6 @@ BUNDLES = {
         },
     ),
 }
-# The firmware release this host release carries. The workflow downloads
-# from the same tag and rejects firmware source changes since its commit.
-CARRIED = "v3.6.0"
-
-
-def pinned():
-    source, pins = BUNDLES[CARRIED]
-    for name in firmware.FILES:
-        if hashlib.sha256((DIST / name).read_bytes()).hexdigest() != pins.get(name):
-            raise ValueError("Pinned release asset mismatch")
-    return firmware.verify(DIST, source)
 
 
 def manifest(tag):
@@ -226,9 +217,7 @@ def manifest(tag):
     data = {
         "tag": tag,
         "commit": os.environ["GITHUB_SHA"],
-        "firmware": None,
-        "bundled_firmware": pinned(),
-        "firmware_source_tag": CARRIED,
+        "firmware": firmware.verify(DIST, os.environ["GITHUB_SHA"]),
         "assets": files,
     }
     (DIST / "release.json").write_text(json.dumps(data, indent=2) + "\n")
@@ -260,7 +249,7 @@ def guide(tag, site, repo, strict=True, released=False):
         if (
             not isinstance(meta, dict)
             or meta.get("sha256") not in [v for k, v in pins.items() if k.endswith(".uf2")]
-            or (not released and (origin != CARRIED or meta != pinned()))
+            or not released
         ):
             raise ValueError("invalid pinned firmware")
     extras = []
@@ -418,7 +407,7 @@ def main():
     if args.action == "package":
         package(args.tag, args.platform)
     elif args.action == "firmware":
-        pinned()
+        firmware.package(DIST)
     elif args.action == "manifest":
         manifest(args.tag)
     elif args.action in ("guide", "preview", "publish"):

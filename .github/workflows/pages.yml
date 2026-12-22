@@ -52,6 +52,8 @@ jobs:
           if [[ "$stable" == 0 ]]; then exit 0; fi
           tag=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
           [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          # This guide introduces physical control in 3.8. Keep the old site until publication.
+          if [[ $(printf '%s\n' v3.8.0 "$tag" | sort -V | head -1) != v3.8.0 ]]; then exit 0; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - if: steps.latest.outputs.ready == 'true'
