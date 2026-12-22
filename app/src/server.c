@@ -2,6 +2,7 @@
 #include <zephyr/net/socket.h>
 #include <zephyr/net/tls_credentials.h>
 #include "probe.h"
+#include "control.h"
 #include "rfc2217.h"
 #include "server.h"
 
@@ -231,7 +232,7 @@ static int service(struct client *c, unsigned int port, bool observer)
 	return 0;
 }
 
-/* One four-byte request per authenticated connection. Never take a UART
+/* One TP1 or TP2 request per authenticated connection. Never take a UART
  * lease. No retries of the physical operation on partial sends. */
 static int control_step(struct client *c)
 {
@@ -248,14 +249,32 @@ static int control_step(struct client *c)
 		if (c->end < 4) {
 			return 0;
 		}
-		if (c->end != 4 || memcmp(c->input, "TP1", 3) || c->input[3] >= 4) {
-			return -EPROTO;
+		if (!memcmp(c->input, "TP2", 3)) {
+			if (c->end < CONTROL_REQUEST) {
+				return 0;
+			}
+			if (c->end != CONTROL_REQUEST) {
+				return -EPROTO;
+			}
+			control_frame(c->input, true, c->output);
+			c->length = CONTROL_REPLY;
+		} else {
+			if (c->end != 4 || memcmp(c->input, "TP1", 3) || c->input[3] >= 4) {
+				return -EPROTO;
+			}
+			c->output[0] = pulse_start(c->input[3]) ? 1 : 0;
+			c->length = 1;
 		}
-		c->output[0] = pulse_start(c->input[3]) ? 1 : 0;
-		c->length = 1;
 	}
-	int n = zsock_send(c->fd, c->output, 1, ZSOCK_MSG_DONTWAIT);
-	return n < 0 && errno == EAGAIN ? 0 : -ECONNRESET;
+	int n = zsock_send(c->fd, c->output + c->pos, c->length - c->pos, ZSOCK_MSG_DONTWAIT);
+	if (n < 0 && errno == EAGAIN) {
+		return 0;
+	}
+	if (n <= 0) {
+		return -EIO;
+	}
+	c->pos += n;
+	return c->pos == c->length ? -ECONNRESET : 0;
 }
 
 void server_step(void)

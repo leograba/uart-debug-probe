@@ -8,6 +8,9 @@
 #include <mbedtls/private/hmac_drbg.h>
 #include "pairing.h"
 #include "probe.h"
+#include "fixture.h"
+static bool pairing_changed;
+static void load_fixtures(void);
 
 BUILD_ASSERT(sizeof(struct profile) == 274);
 BUILD_ASSERT(!IS_ENABLED(CONFIG_TEST_RANDOM_GENERATOR));
@@ -128,6 +131,9 @@ int pairing_load(struct profile *p)
 	}
 	int n = nvs_read(&store, 1, p, sizeof(*p));
 	if (n != sizeof(*p) || !valid(p)) {
+		if (n == -ENOENT) {
+			load_fixtures();
+		}
 		return n == -ENOENT ? -ENOENT : -EIO;
 	}
 	/* RP2040 lacks the RP2350 TRNG. Start from the host's independent OS
@@ -147,6 +153,7 @@ int pairing_load(struct profile *p)
 	if (!has_control) {
 		mbedtls_platform_zeroize(&control, sizeof(control));
 	}
+	load_fixtures();
 	atomic_set(&seeded, 1);
 	return 0;
 }
@@ -157,6 +164,11 @@ int pairing_forget(void)
 		return -EBUSY;
 	}
 	int rc = store.ready ? nvs_clear(&store) : -EIO;
+	if (!rc) {
+		pairing_changed = true;
+		fixture_install(0, (struct fixture){0});
+		fixture_install(1, (struct fixture){0});
+	}
 	bridge_storage_end();
 	return rc;
 }
@@ -185,6 +197,16 @@ static void receive_profile(const struct shell *sh, uint8_t *data, size_t len, v
 		    hex2bin(input, used, raw, sizeof(raw)) == payload + 4 &&
 		    crc32_ieee(raw, payload) == sys_get_le32(raw + payload)) {
 			if (bridge_storage_begin()) {
+				pairing_changed = true;
+				for (unsigned j = 0; j < 2; j++) {
+					struct report state;
+					struct request query = {.channel = j};
+					if (!fixture_run(&query, false, &state) &&
+					    state.config.wireless) {
+						state.config.wireless = 0;
+						fixture_install(j, state.config);
+					}
+				}
 				rc = provision((const struct profile *)raw,
 					       payload > sizeof(struct profile)
 						       ? raw + sizeof(struct profile)
@@ -218,3 +240,80 @@ static int pair(const struct shell *sh, size_t argc, char **argv)
 }
 SHELL_CMD_ARG_REGISTER(pair, NULL, "USB provisioning via ./probe pair (Enter cancels)", pair, 1, 0);
 SHELL_CMD_ARG_REGISTER(pair2, NULL, "USB provisioning with control key", pair, 1, 0);
+
+/* Fixed, independently CRC-protected NVS records 3 and 4. No copy of the
+ * control secret. A key change revokes wireless grants on both channels. */
+struct fixture_record {
+	struct fixture config;
+	uint8_t binding[32];
+};
+BUILD_ASSERT(sizeof(struct fixture_record) == 40);
+
+static bool fixture_binding(uint8_t *out)
+{
+	const mbedtls_md_info_t *md = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+	return has_control && md &&
+	       !mbedtls_md(md, (const uint8_t *)&control, sizeof(control), out);
+}
+
+static void load_fixtures(void)
+{
+	for (unsigned i = 0; i < 2; i++) {
+		struct fixture_record record;
+		uint8_t binding[32];
+		if (nvs_read(&store, 3 + i, &record, sizeof(record)) != sizeof(record) ||
+		    !fixture_valid(&record.config)) {
+			continue;
+		}
+		if (record.config.wireless && (!fixture_binding(binding) ||
+					       memcmp(binding, record.binding, sizeof(binding)))) {
+			record.config.wireless = 0;
+		}
+		fixture_install(i, record.config);
+	}
+}
+
+static int fixture_cmd(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	uint8_t wire[13];
+	if (strcmp(argv[2], "confirm") || strlen(argv[1]) != sizeof(wire) * 2 ||
+	    hex2bin(argv[1], sizeof(wire) * 2, wire, sizeof(wire)) != sizeof(wire) || wire[0] > 1) {
+		return -EINVAL;
+	}
+	unsigned channel = wire[0];
+	struct fixture_record next = {
+		.config = {sys_get_le32(wire + 5), wire[9], wire[10], wire[11], wire[12]}};
+	int rc = -EBUSY;
+	if (bridge_storage_begin()) {
+		struct report report;
+		struct request query = {.channel = channel};
+		if (!store.ready || pairing_changed) {
+			rc = -EIO;
+		} else if (fixture_run(&query, false, &report) ||
+			   report.config.revision != sys_get_le32(wire + 1)) {
+			rc = -ESTALE;
+		} else if (!memcmp(wire + 5, (uint8_t[8]){0}, 8)) {
+			rc = nvs_delete(&store, channel + 3);
+			if (rc == -ENOENT) {
+				rc = 0;
+			}
+		} else if (!fixture_valid(&next.config) ||
+			   next.config.revision == report.config.revision) {
+			rc = -EINVAL;
+		} else if (next.config.wireless && !fixture_binding(next.binding)) {
+			rc = -EACCES;
+		} else {
+			rc = nvs_write(&store, channel + 3, &next, sizeof(next)) == sizeof(next)
+				     ? 0
+				     : -EIO;
+		}
+		if (!rc) {
+			fixture_install(channel, next.config);
+		}
+		bridge_storage_end();
+	}
+	shell_print(sh, "fixture result=%d", rc);
+	return rc;
+}
+SHELL_CMD_ARG_REGISTER(fixture, NULL, "USB fixture provisioning (hex, confirm)", fixture_cmd, 3, 0);

@@ -145,3 +145,25 @@ ZTEST(fixture, test_lost_worker_releases_only_temporary_signals)
 	req.owner[1] = 0;
 	zassert_ok(send_op(OFF));
 }
+
+#include "control.h"
+ZTEST(fixture, test_frames)
+{
+	uint8_t in[CONTROL_REQUEST] = {'T', 'P', '2', 1, ON, 0, 42, 0, 0, 0, 1};
+	uint8_t out[CONTROL_REPLY];
+	control_frame(in, true, out);
+	zassert_equal(out[3], 0);
+	zassert_equal(out[25], BIT(SUPPLY_LINE));
+	zassert_equal(out[28], 1);
+	control_frame(in, false, out);
+	zassert_equal(out[3], EALREADY);
+	in[4] = OFF;
+	in[10] = 2;
+	in[5] = 1;
+	control_frame(in, false, out);
+	zassert_equal(out[3], EINVAL);
+	in[5] = 0;
+	control_frame(in, false, out);
+	zassert_equal(out[3], 0);
+	zassert_equal(out[25], 0);
+}

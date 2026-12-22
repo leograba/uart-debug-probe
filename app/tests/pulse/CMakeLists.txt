@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20.0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(pulse_tests)
-target_sources(app PRIVATE src/main.c ../../src/pulse.c ../../src/sequence.c ../../src/fixture.c src/fixture_test.c)
+target_sources(app PRIVATE src/main.c ../../src/pulse.c ../../src/sequence.c ../../src/fixture.c ../../src/control.c src/fixture_test.c)
 target_include_directories(app PRIVATE src ../../src)
