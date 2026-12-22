@@ -18,7 +18,13 @@ tznprobe-virtual.workspace = true
 tznprobe-transport.workspace = true
 rpassword = "7"
 crossterm = "0.29"
-ctrlc = "3"
+ctrlc = { version = "3", features = ["termination"] }
+axum = "0.8"
+tokio = { version="1", features=["rt-multi-thread","net","time"] }
+hyper = {version="1",features=["http1","server"]}
+hyper-util = {version="0.1",features=["tokio","service"]}
+openssl.workspace = true
+schemars = "1"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_Foundation"] }

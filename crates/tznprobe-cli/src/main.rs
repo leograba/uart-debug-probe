@@ -3,6 +3,8 @@ mod ask;
 mod control;
 mod firmware;
 mod history;
+mod lab;
+mod serve;
 mod target;
 mod workflow;
 use anyhow::{Context, Result, ensure};
@@ -61,6 +63,14 @@ struct Args {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Generate labgrid resources or check a target
+    #[command(subcommand)]
+    Labgrid(lab::Grid),
+    /// Generate LAVA worker dictionary commands
+    #[command(subcommand)]
+    Lava(lab::Lava),
+    /// Serve one target on authenticated loopback HTTP
+    Serve(serve::Service),
     /// Control an external supply relay
     #[command(subcommand)]
     Power(control::Power),
@@ -187,6 +197,14 @@ fn main() {
     }
 }
 fn run(args: &Args) -> Result<()> {
+    match &args.action {
+        Action::Labgrid(g) => return g.run(args.via),
+        Action::Lava(l) => return l.run(args.via),
+        _ => {}
+    }
+    if let Action::Serve(s) = &args.action {
+        return s.run(args.via);
+    }
     if matches!(
         args.action,
         Action::Power(_)

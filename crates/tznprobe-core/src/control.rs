@@ -574,46 +574,6 @@ impl Controller {
     }
 }
 
-#[cfg(test)]
-mod validation {
-    use super::*;
-    #[test]
-    fn both_description_and_hardware_required() {
-        let mut t = Target::parse(crate::analysis::EXAMPLE).unwrap();
-        let relay = Fixture {
-            supply: Polarity::Low,
-            ..Default::default()
-        };
-        assert!(Action::On.compile(&t, relay).is_err());
-        t.supply_connected = Some(true);
-        assert!(Action::On.compile(&t, Fixture::default()).is_err());
-        t.uart = 1;
-        assert_eq!(Action::On.compile(&t, relay).unwrap().2, [12]);
-        t.recovery_connected = Some(true);
-        t.recovery = Some(Recipe {
-            method: Method::ColdBoot,
-            discharge_ms: 1000,
-            setup_ms: 100,
-            sample_ms: 3000,
-        });
-        assert!(Action::Enter.compile(&t, relay).is_err());
-        let full = Fixture {
-            strap: Polarity::High,
-            ..relay
-        };
-        assert_eq!(
-            Action::Enter.compile(&t, full).unwrap(),
-            (10, [1000, 100, 3000], vec![12, 13])
-        );
-        assert!(Action::Assert { timeout_ms: 0 }.compile(&t, full).is_err());
-        assert!(
-            Action::Cycle { discharge_ms: 99 }
-                .compile(&t, full)
-                .is_err()
-        );
-    }
-}
-
 impl Preview {
     /// Render the same reviewed timings and effects on every interactive surface.
     pub fn summary(&self) -> String {
@@ -659,5 +619,45 @@ impl Preview {
             self.fixture.strap,
             self.id
         )
+    }
+}
+
+#[cfg(test)]
+mod validation {
+    use super::*;
+    #[test]
+    fn both_description_and_hardware_required() {
+        let mut t = Target::parse(crate::analysis::EXAMPLE).unwrap();
+        let relay = Fixture {
+            supply: Polarity::Low,
+            ..Default::default()
+        };
+        assert!(Action::On.compile(&t, relay).is_err());
+        t.supply_connected = Some(true);
+        assert!(Action::On.compile(&t, Fixture::default()).is_err());
+        t.uart = 1;
+        assert_eq!(Action::On.compile(&t, relay).unwrap().2, [12]);
+        t.recovery_connected = Some(true);
+        t.recovery = Some(Recipe {
+            method: Method::ColdBoot,
+            discharge_ms: 1000,
+            setup_ms: 100,
+            sample_ms: 3000,
+        });
+        assert!(Action::Enter.compile(&t, relay).is_err());
+        let full = Fixture {
+            strap: Polarity::High,
+            ..relay
+        };
+        assert_eq!(
+            Action::Enter.compile(&t, full).unwrap(),
+            (10, [1000, 100, 3000], vec![12, 13])
+        );
+        assert!(Action::Assert { timeout_ms: 0 }.compile(&t, full).is_err());
+        assert!(
+            Action::Cycle { discharge_ms: 99 }
+                .compile(&t, full)
+                .is_err()
+        );
     }
 }

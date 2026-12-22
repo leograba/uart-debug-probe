@@ -55,6 +55,10 @@ class Board:
                     self.levels |= 8
                 elif op == 5:
                     self.levels &= ~8
+                elif op == 6:
+                    self.levels |= 1
+                elif op == 7:
+                    self.levels &= ~1
                 elif op == 9:
                     self.lost = True
                     return None
