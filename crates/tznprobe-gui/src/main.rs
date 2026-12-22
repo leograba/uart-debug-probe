@@ -470,7 +470,7 @@ impl App {
         ui.separator();
         match self.view {
             View::Control => {
-                ui.label("The target selects the probe and UART. Review every physical action before applying it.");
+                ui.label("The target description picks the probe and the UART.");
                 return;
             }
             View::Recordings => {
