@@ -13,11 +13,14 @@ use tznprobe_core::{
     workflow::{EXAMPLE, Plan, Report, Run},
 };
 
+type Reviewed = (Run, Via, bool);
+
 #[derive(Default)]
 pub struct Panel {
     source: String,
     /// The reviewed run with the link and privacy it was prepared for.
-    prepared: Option<(Run, Via, bool)>,
+    prepared: Option<Reviewed>,
+    reviewing: Option<mpsc::Receiver<anyhow::Result<Reviewed>>>,
     error: String,
     /// The last run ended without a report.
     stopped: bool,
@@ -33,9 +36,21 @@ impl Drop for Panel {
 
 impl Panel {
     pub fn running(&self) -> bool {
-        self.worker.is_some()
+        self.worker.is_some() || self.reviewing.is_some()
     }
     pub fn poll(&mut self, ctx: &egui::Context) {
+        if let Some(rx) = &self.reviewing {
+            match rx.try_recv() {
+                Ok(Ok(review)) => self.prepared = Some(review),
+                Ok(Err(err)) => self.error = format!("{err:#}"),
+                Err(mpsc::TryRecvError::Empty) => {
+                    ctx.request_repaint_after(Duration::from_millis(100));
+                    return;
+                }
+                Err(_) => self.error = "Unable to prepare the review.".into(),
+            }
+            self.reviewing = None;
+        }
         if let Some(rx) = &self.worker {
             match rx.try_recv() {
                 Ok(r) => {
@@ -58,6 +73,16 @@ impl Panel {
             "Workflows",
             "Run a short, fixed list of steps on a target: send, wait for text, wait for ready, or one physical action.",
         );
+        if self.reviewing.is_some() {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label("Checking the target for review…");
+                if theme::secondary(ui, "Back to editing", true).clicked() {
+                    self.reviewing = None;
+                }
+            });
+            return;
+        }
         if self.worker.is_some() {
             theme::card(ui, |ui| {
                 ui.horizontal(|ui| {
@@ -182,10 +207,15 @@ impl Panel {
                         "Add a workflow first: paste one, open a file or insert the example."
                             .into();
                 } else {
-                    match Plan::parse(&self.source).and_then(|p| p.prepare(via, private)) {
-                        Ok(run) => self.prepared = Some((run, via, private)),
-                        Err(e) => self.error = format!("{e:#}"),
-                    }
+                    let source = self.source.clone();
+                    let (tx, rx) = mpsc::channel();
+                    self.reviewing = Some(rx);
+                    std::thread::spawn(move || {
+                        let review = Plan::parse(&source)
+                            .and_then(|plan| plan.prepare(via, private))
+                            .map(|run| (run, via, private));
+                        let _ = tx.send(review);
+                    });
                 }
             }
         });

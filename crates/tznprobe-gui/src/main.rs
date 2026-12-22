@@ -614,7 +614,11 @@ impl eframe::App for App {
         self.assistant.poll(ctx);
         self.workflow.poll(ctx);
         self.control.poll();
-        if let Some(id) = self.history.ask.take() {
+        if !self.control.busy()
+            && !self.workflow.running()
+            && !self.firmware.busy()
+            && let Some(id) = self.history.ask.take()
+        {
             self.assistant.record(&id);
             self.go(View::Ask);
         }
