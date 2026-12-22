@@ -34,6 +34,9 @@
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
           <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="control.html">Target control</a></li>
+          <li><a href="workers.html">Lab workers and HTTP</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
@@ -41,7 +44,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.2.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -91,7 +94,7 @@
 Recordings are plain local data. An agent can list and analyze existing recordings on a computer with no probe attached, which is a good way to try this before wiring anything.</div></div>
 
 <h2 id="tools">What the agent can do</h2>
-<p>The agent talks to <code>tznprobe agent mcp</code>, a local program that speaks the Model Context Protocol (MCP) over standard input and output. It offers six tools:</p>
+<p>The agent talks to <code>tznprobe agent mcp</code>, a local program that speaks the Model Context Protocol (MCP) over standard input and output. It offers eight tools:</p>
 <div class="table"><table>
   <thead><tr><th>Tool</th><th>What the agent gets</th><th>Asks you?</th></tr></thead>
   <tbody>
@@ -100,7 +103,9 @@ Recordings are plain local data. An agent can list and analyze existing recordin
     <tr><td><code>read_recording</code></td><td>Up to 16 blocks of one recording as filtered text.</td><td>Yes</td></tr>
     <tr><td><code>analyze_recording</code></td><td>Boots, stages, faults and timings found with a target description, optionally compared with a second recording. Your marker text, not the transcript.</td><td>Yes</td></tr>
     <tr><td><code>uart_exchange</code></td><td>Waits for a text on a <a href="workflows.html#session">scripted session</a> you started, optionally after sending a text once. Up to 15 seconds.</td><td>Yes</td></tr>
-    <tr><td><code>run_workflow</code></td><td>Runs a <a href="workflows.html#workflow">workflow</a> it wrote on one of your targets, which can include a reset or power-button pulse.</td><td>Yes</td></tr>
+    <tr><td><code>target_status</code></td><td>Reads applied outputs or previews a proposed operation after inspection approval.</td><td>Yes</td></tr>
+    <tr><td><code>target_control</code></td><td>Requests separate permission to change <a href="control.html">physical outputs</a>. Check the exact target, initial levels, operation and timing. Choose once for one action.</td><td>Yes</td></tr>
+    <tr><td><code>run_workflow</code></td><td>Runs a <a href="workflows.html#workflow">workflow</a> it wrote on one of your targets, which can include one physical action.</td><td>Yes</td></tr>
   </tbody>
 </table></div>
 <p>There is no tool to pair a probe, change firmware, open a shell or approve a request. Those stay with you.</p>
@@ -160,7 +165,7 @@ Type once to confirm
 
 <h2 id="limits">What this protects, and what it does not</h2>
 <div class="note danger"><span class="ico">!</span><div><strong>Approvals are not a sandbox</strong>
-The prompts cover the six tools above. An agent that can run shell commands as you can also run <code>tznprobe</code> directly, read the history database and read your keys, with no prompt from tznprobe. Set your agent's own permissions and sandbox to match what you want it to do, and give it shell access only on a computer and account where that is acceptable.</div></div>
+The prompts cover the eight tools above. An agent that can run shell commands as you can also run <code>tznprobe</code> directly, read the history database and read your keys, with no prompt from tznprobe. Set your agent's own permissions and sandbox to match what you want it to do, and give it shell access only on a computer and account where that is acceptable.</div></div>
 <ul>
   <li><b>Device output is untrusted.</b> A target can print text that looks like an instruction to the agent. The tools label what they return as untrusted, and a well-behaved agent treats it as data. Check what the agent proposes before you let it act.</li>
   <li><b>Filtering is a best effort.</b> Before sharing, tznprobe replaces lines that mention passwords, tokens, secrets or keys, long random-looking strings and PEM blocks with <code>[redacted]</code>. A secret split across blocks or in an unusual form can get through. Share only recordings you are comfortable sending to your model provider, and keep sensitive sessions <a href="recordings.html">private</a>.</li>

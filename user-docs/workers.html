@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab workers and HTTP · tznprobe</title>
+  <meta name="description" content="Generate stock labgrid configurations, adapt a LAVA device dictionary or call a local target service. Start with one isolated worker per target.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Lab workers and HTTP · tznprobe">
+  <meta property="og:description" content="Generate stock labgrid configurations, adapt a LAVA device dictionary or call a local target service. Start with one isolated worker per target.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="control.html">Target control</a></li>
+          <li><a href="workers.html" aria-current="page">Lab workers and HTTP</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
+          <li class="group">Reference</li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Automate</p>
+<h1>Lab workers and HTTP</h1>
+<p class="lede">Generate stock labgrid configurations, adapt a LAVA device dictionary or call a local target service. Start with one isolated worker per target.</p>
+
+<h2 id="labgrid">Use labgrid on the worker</h2>
+<p>For serial alone see <a href="automation.html#labgrid">labgrid over RFC 2217</a>. For physical control complete <a href="control.html">USB provisioning</a> first. Check the installed mapping against the live fixture. Export uses the saved description and does no hardware I/O. Output is JSON, also valid YAML.</p>
+<pre data-copy><code>tznprobe labgrid doctor linux-board --via usb
+tznprobe labgrid export linux-board --via usb &gt; lab.yaml
+tznprobe tunnel --probe bench --uart 0 --baud 115200 --local 2217 --via usb</code></pre>
+<p>Leave the tunnel open. Match its channel, probe, port and baud to the target. Change the generated port with <code>--serial-port</code>. The default local export uses SerialDriver and, where declared, ExternalPowerDriver. Running power methods invokes preapproved CLI commands. Treat the worker as privileged. Use a single scheduler to reserve serial and control together.</p>
+<h2 id="worker">Add digital signals</h2>
+<p>Stock HTTP drivers require a separate, deliberately unauthenticated listener. Enable it only inside a dedicated, isolated worker. Every process sharing that loopback can change outputs. Keep browsers, untrusted jobs and other users off the worker. Never expose this port to the LAN. Keep the serial tunnel above and run the following in separate shells.</p>
+<pre data-copy><code>tznprobe serve linux-board --via usb --token-file ~/.tznprobe/service.key --control --isolated-worker-port 8788</code></pre>
+<pre data-copy><code>tznprobe labgrid export linux-board --worker-port 8788 &gt; lab.yaml</code></pre>
+<p>The generated NetworkPowerPort uses model <code>rest</code>. Named HttpDigitalOutput drivers operate reset and recovery. DigitalOutputResetDriver pulses reset. A true signal expires after 10 seconds unless released sooner. Set <code>--hold-ms</code> on the service for 1–60000 ms. Ensure the interval covers the entire board sequence. For precise timing prefer a firmware recipe. A second assertion can fail while the line is held.</p>
+<pre data-copy><code>from labgrid import Environment
+
+env = Environment("lab.yaml")
+target = env.get_target("main")
+try:
+    power = target.get_driver("NetworkPowerDriver")
+    print("Supply requested", power.get())
+    strap = target.get_driver("HttpDigitalOutputDriver", name="recovery")
+    print("Recovery requested", strap.get())
+finally:
+    target.cleanup()</code></pre>
+<p>The worker owns one channel for 30 seconds and renews every 10 seconds. A direct CLI or agent write to that channel conflicts. Stop the service before running direct workflows. Losing a lease can leave supply enabled. Inspect before restarting. A reservation does not protect the UART or prevent someone unplugging the probe.</p>
+<h2 id="remote">Use a remote place</h2>
+<p>On the exporter, <a href="serial-apps.html">attach the UART</a> and use its resolved virtual device path. Replace the sample path. Keep it attached for the reservation. Start the exporter only in a protected lab network. Restrict coordinator and ser2net access, including dynamic ports.</p>
+<pre data-copy><code>tznprobe labgrid export linux-board --exporter /dev/pts/7 &gt; export.yaml
+labgrid-exporter -n lab export.yaml</code></pre>
+<p>On a client configured for that coordinator create and acquire a matching place. The client needs the same target description for generation.</p>
+<pre data-copy><code>labgrid-client -p linux-board create
+labgrid-client -p linux-board add-match 'lab/linux-board/*'
+labgrid-client -p linux-board acquire
+tznprobe labgrid export linux-board --remote &gt; client.yaml</code></pre>
+<p>Use <code>Environment("client.yaml")</code> and <code>get_target("main")</code>. Release with <code>labgrid-client -p linux-board release</code>. Remote export defaults to serial only. To add signals on a trusted isolated client, forward only for the reservation with <code>ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8788:127.0.0.1:8788 worker</code> and add <code>--worker-port 8788</code> to the remote export. Match both port numbers for Host validation. Close the forward before releasing the place. Prefer a managed authenticated gateway for shared labs.</p>
+<h2 id="http">Call the authenticated service</h2>
+<p>Without the worker option, only the bearer API listens, on 127.0.0.1 port 8787 by default. Start read-only and add <code>--control</code> only for trusted writers. Give each instance a fresh token file in a private directory. Delete the file to revoke access and stop both listeners. Remove leftover credentials before restarting. Use a private user directory with restricted ACLs on Windows.</p>
+<pre data-copy><code>tznprobe serve linux-board --token-file ~/.tznprobe/service.key</code></pre>
+<pre data-copy><code>from pathlib import Path
+import requests
+
+api = requests.Session()
+api.trust_env = False
+token = (Path.home() / ".tznprobe/service.key").read_text()
+api.headers["Authorization"] = "Bearer " + token
+url = "http://127.0.0.1:8787/v1/targets/linux-board"
+response = api.get(url, timeout=15, allow_redirects=False)
+response.raise_for_status()
+print(response.json()["state"])</code></pre>
+<p>Use the literal loopback address. Browser origins are refused. For remote use forward the authenticated port over SSH with the same port at both ends. Keep tokens out of shell arguments, repositories and logs. The service checks target identity on every operation. Restart after any mapping or credential change.</p>
+<div class="table"><table><thead><tr><th>Under /v1</th><th>Contract</th></tr></thead><tbody>
+<tr><td>GET /health, /targets, /targets/NAME</td><td>Service, configured target list, live state and target details.</td></tr>
+<tr><td>GET /actions, /openapi.json</td><td>JSON Schema for the shared physical actions and the OpenAPI 3.1 contract.</td></tr>
+<tr><td>POST /targets/NAME/preview</td><td>Send JSON such as <code>{"action":"enter"}</code>. Review target, levels, timing and pins.</td></tr>
+<tr><td>POST /targets/NAME/operations</td><td>Send the returned preview.id as a JSON integer once within 120 seconds. Only the latest preview is retained.</td></tr>
+<tr><td>GET /operations/ID</td><td>Read the current operation. An older ID may already be unavailable.</td></tr>
+<tr><td>POST /operations/ID/cancel</td><td>Cancel a running operation. Check supply afterwards.</td></tr>
+<tr><td>GET or PUT /targets/NAME/power, /targets/NAME/signals/reset, /targets/NAME/signals/recovery</td><td>Exact text 0 or 1. PUT writes directly. These are the only routes available on the isolated worker port.</td></tr>
+</tbody></table></div>
+<p>401 or 403 indicates missing access. On 409 or 423 recheck state and ownership. A timeout, dropped response or unknown outcome requires manual reconciliation. Never repeat a physical action automatically. A successful submission may still be running. This API does not expose pairing, firmware installation, USB provisioning, shell execution or recording data.</p>
+<h2 id="lava">Use a LAVA dispatcher</h2>
+<pre data-copy><code>tznprobe lava export linux-board --via usb --recovery</code></pre>
+<p>Merge the generated Jinja assignments into your existing device dictionary. Keep the device type and connection command. Check for name collisions and ensure the worker account has the correct profile, CLI and device access. Review the rendered dictionary before scheduling jobs. Hard reset uses a supply cycle where available, otherwise a reset pulse. The optional recovery user command asserts the strap for up to ten seconds. Arrange its undo on every exit. The job controls when to switch power, verify boot mode and deploy. Do not run a competing HTTP worker lease.</p>
+<h2>Validation scope</h2>
+<p>On Linux, synthetic fixtures exercised labgrid 26.1 power, reset and digital outputs. A real local coordinator, exporter and client exchanged bytes through a synthetic PTY with ser2net 4.6.2 and gensio 2.8.6. The 4.6.0 and 2.8.2 combination timed out during RFC 2217 purge. LAVA 2026.10 rendered and validated an example dictionary, and the generated commands ran against a simulator. No physical relay, target recovery, image deployment or production scheduler was tested.</p>
+        <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

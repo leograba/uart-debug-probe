@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Target control · tznprobe</title>
+  <meta name="description" content="Switch an external supply, press a button or hold a recovery strap while recording a boot. Use tznprobe 3.8 and Pico W firmware 2.3.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="tznprobe">
+  <meta property="og:title" content="Target control · tznprobe">
+  <meta property="og:description" content="Switch an external supply, press a button or hold a recovery strap while recording a boot. Use tznprobe 3.8 and Pico W firmware 2.3.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="side">
+      <a class="brand" href="index.html"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#1f7a4d"/><path d="M7 12h9c4 0 4 10 8 10h3M7 22h9c4 0 4-10 8-10h3" fill="none" stroke-width="2.6" stroke-linecap="round" stroke="#fff"/></svg><span>tznprobe<small>User guide</small></span></a>
+      <nav aria-label="Guide">
+        <ol>
+          <li><a href="index.html">Overview</a></li>
+          <li class="group">Set up</li>
+          <li><a href="install.html">Install tznprobe</a></li>
+          <li><a href="get-started.html">Set up the probe</a></li>
+          <li><a href="wiring.html">Wiring</a></li>
+          <li class="group">Serial</li>
+          <li><a href="usage.html">Terminal</a></li>
+          <li><a href="recordings.html">Recordings</a></li>
+          <li><a href="serial-apps.html">Existing serial apps</a></li>
+          <li class="group">AI</li>
+          <li><a href="agents.html">Coding agents</a></li>
+          <li><a href="ask.html">Ask about a recording</a></li>
+          <li class="group">Automate</li>
+          <li><a href="targets.html">Targets and boot analysis</a></li>
+          <li><a href="workflows.html">Workflows and scripts</a></li>
+          <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="control.html" aria-current="page">Target control</a></li>
+          <li><a href="workers.html">Lab workers and HTTP</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
+          <li class="group">Reference</li>
+          <li><a href="wireless.html">Wi-Fi</a></li>
+          <li><a href="console.html">Console</a></li>
+          <li><a href="diagnostics.html">Diagnostics</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+        </ol>
+      </nav>
+      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+        <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
+    </header>
+    <main>
+      <article class="content">
+<p class="eyebrow">Automate</p>
+<h1>Target control</h1>
+<p class="lede">Switch an external supply, press a button or hold a recovery strap while recording a boot. Use tznprobe 3.8 and Pico W firmware 2.3.</p>
+
+<h2>Choose the action</h2>
+<p>A power button press lasts 250 ms. The target decides how to react. Switching the supply drives a separate relay input until another command or a probe restart. Cutting power can corrupt storage. Reset pulses last 100 ms. A recovery strap selects a boot mode on boards that sample it at start-up.</p>
+<p><b>Start disconnected.</b> Use a protected fixture with isolation, independent current limits and a hardware default that keeps outputs inactive during boot, USB disconnect, firmware updates and faults. Never drive a relay coil, supply rail or target pin directly from these outputs. Check for back-power through the UART. Verify logic levels and timing with a dummy load before attaching a target. See the <a href="wiring.html">UART wiring rules</a> and <a href="https://datasheets.raspberrypi.com/picow/PicoW-A4-Pinout.pdf">Pico W pinout</a>.</p>
+<div class="table"><table><thead><tr><th>Channel</th><th>Reset</th><th>Button</th><th>Supply</th><th>Recovery</th></tr></thead><tbody>
+<tr><td>UART0</td><td>GP2</td><td>GP3</td><td>GP4</td><td>GP5</td></tr>
+<tr><td>UART1</td><td>GP10</td><td>GP11</td><td>GP12</td><td>GP13</td></tr></tbody></table></div>
+<p>Buttons and low-active recovery pull low and float when released. High-active recovery drives high and idles low. Supply drives both levels with the selected polarity. An unconfigured supply or strap floats. Provide external bias. A watchdog reset can interrupt supply. A lost host connection can leave supply on.</p>
+<h2 id="recipe">Describe your fixture</h2>
+<p>Start with <a href="targets.html#describe">board.toml</a>. Change <code>schema</code> to 2. Set existing reset and button fields to true only where wired. Append these example fields after all top-level fields. Omit the recovery table to use individual signals only.</p>
+<pre data-copy><code>supply_connected = true
+recovery_connected = true
+
+[recovery]
+method = "cold_boot"
+discharge_ms = 1000
+setup_ms = 100
+sample_ms = 3000</code></pre>
+<p><b>cold_boot</b> turns supply off for 100–10000 ms, asserts the strap for 1–5000 ms before switching on, waits 1–30000 ms and releases the strap. For <b>reset</b>, set discharge to 0 and declare reset connected. The probe asserts the strap, waits for setup, pulses reset, waits for sampling and releases the strap. Choose values from your board documentation. These examples cannot verify recovery. Your controller must check the board and run the appropriate installer.</p>
+<h2>Enable over USB</h2>
+<p>In the desktop app open <b>Target control</b>, import the description, select USB and read state. Review the fixture settings and confirm. Or use the CLI. The example assumes a high-active isolated switch and a low-active strap. Configuration replaces all prior selections for this channel. Add <code>--reset</code> and <code>--button</code> only for declared, connected lines.</p>
+<pre data-copy><code>tznprobe target import board.toml
+tznprobe control configure linux-board --via usb --supply high --strap low --preview</code></pre>
+<p>Remove <code>--preview</code> to review and confirm interactively. For wireless control, explicitly add <code>--wireless</code> to the full USB configuration. This gives every holder of the paired <code>control.key</code> the extended rights for this channel. Existing UART keys keep working. Earlier pairings without the fifth key require a new pairing for wireless control. Legacy button pulses retain their existing permissions.</p>
+<h2>Review a physical action</h2>
+<pre data-copy><code>tznprobe target capabilities linux-board
+tznprobe power on linux-board --preview
+tznprobe power off linux-board --preview
+tznprobe power cycle linux-board --preview
+tznprobe button press linux-board --preview
+tznprobe reset linux-board --hold 5s --preview
+tznprobe reset linux-board --release --preview
+tznprobe recovery assert linux-board --timeout 10s --preview
+tznprobe recovery release linux-board --preview
+tznprobe recovery enter linux-board --preview</code></pre>
+<p>Use <code>--via usb</code> or <code>--via wifi</code> to pin a link. Holds expire within 60 seconds. For unattended use, <code>--yes</code> authorizes a fresh invocation. The desktop confirmation rechecks the original preview. In a <a href="workflows.html">workflow</a> add one physical step and a wait to capture UART output throughout.</p>
+<pre data-copy><code>target = "linux-board"
+
+[[steps]]
+action = "control"
+operation = { action = "enter" }
+
+[[steps]]
+action = "ready"
+seconds = 60</code></pre>
+<h2 id="status">After a timeout</h2>
+<p>Never retry automatically. A submitted sequence can finish after disconnect or after you stop watching. Read <code>tznprobe control status linux-board --json</code>. Append the operation ID after the target to reconcile a recent request. Exit 4 indicates an unknown outcome. Applied levels describe firmware output. Observed levels are unavailable. Verify voltage and boot separately. To stop an active sequence use <code>tznprobe control cancel linux-board ID</code>. Cancellation releases temporary lines and preserves the current supply level.</p>
+<h2>Prepare for maintenance</h2>
+<p>Drain jobs, stop worker services and close UART sessions. Release holds and check both channels. Shut down the target cleanly and explicitly turn off any active supply before clearing a fixture or restarting. Use <code>tznprobe control clear linux-board --via usb</code> to forget extended settings. For a stranded reservation wait 30 seconds or use <code>control break-lease</code> over USB, which also disables extended Wi-Fi access until reboot. Disconnect targets before updating firmware.</p>
+<p>Continue to <a href="workers.html">lab workers</a> or explore the <a href="carrier.html">carrier concept</a>.</p>
+        <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
+      </article>
+    </main>
+  </div>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

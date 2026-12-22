@@ -8,6 +8,7 @@ The Rust workspace builds the **tznprobe** CLI and **tznprobe-gui** desktop
 app for Linux, macOS and Windows. They share profiles, virtual serial ports
 and a local RFC 2217 endpoint tested with labgrid, pySerial, Miniterm and
 gensio. See [host development and release checks](docs-dev/tznprobe.md).
+With an isolated fixture, [target control](https://leograba.github.io/uart-debug-probe/control.html) adds supply switching, buttons and recovery recipes. See the [engineering contract](docs-dev/target-control.md) for worker access and test limits.
 The Linux-only `./probe` and browser terminal below are developer tools.
 
 Read the illustrated [user guide](https://leograba.github.io/uart-debug-probe/)

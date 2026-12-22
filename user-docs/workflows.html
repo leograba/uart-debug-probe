@@ -34,6 +34,9 @@
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html" aria-current="page">Workflows and scripts</a></li>
           <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="control.html">Target control</a></li>
+          <li><a href="workers.html">Lab workers and HTTP</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
@@ -41,7 +44,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.2.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -55,11 +58,12 @@
   <tbody>
     <tr><td>Send a command and wait for a reply from a shell script, several times</td><td>A <a href="#session">scripted session</a></td></tr>
     <tr><td>Run the same short check again and again, in CI or from an agent</td><td>A <a href="#workflow">workflow</a></td></tr>
-    <tr><td>Reset or power-cycle the target as part of that check</td><td>A workflow with a <a href="#pulse">fixture pulse</a></td></tr>
+    <tr><td>Reset or press the power button during a check</td><td>A workflow with a <a href="#pulse">fixture pulse</a></td></tr>
     <tr><td>Hand the UART to labgrid, pySerial or another program</td><td>The <a href="automation.html">tunnel</a></td></tr>
   </tbody>
 </table></div>
 
+<p>Using a supply switch or recovery strap? See <a href="control.html">target control with firmware 2.3</a> for wiring, USB configuration, Wi-Fi permissions and maintenance.</p>
 <h2 id="session">Keep a UART open between commands</h2>
 <p>A scripted session opens the UART as its writer and keeps it open in the background, after the command returns and even after you close the desktop app. Other commands then send bytes through it and wait for text.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
@@ -129,6 +133,7 @@ seconds = 30</code></pre></div>
     <tr><td><code>send</code></td><td><code>text</code>, 1 to 4096 bytes</td><td>Waits for the UART to go quiet for a moment, then sends the text exactly. Write line endings yourself, as <code>\r</code> or <code>\n</code>.</td></tr>
     <tr><td><code>expect</code></td><td><code>text</code>, 1 to 1024 bytes, and <code>seconds</code></td><td>Waits for the exact text in new output.</td></tr>
     <tr><td><code>ready</code></td><td><code>seconds</code></td><td>Waits for any of the target's <code>ready</code> markers.</td></tr>
+    <tr><td><code>control</code></td><td><code>operation</code></td><td>One <a href="control.html">protected action or recipe</a>. A workflow may contain only one physical action in total.</td></tr>
     <tr><td><code>reset</code>, <code>power_button</code></td><td>None</td><td>One <a href="#pulse">fixture pulse</a>. At most one per workflow.</td></tr>
   </tbody>
 </table></div>
@@ -204,7 +209,7 @@ tznprobe: workflow stopped after 1 steps</code></pre></div>
 <p>A connected <a href="agents.html">coding agent</a> can propose a workflow as text with the <code>run_workflow</code> tool. The request shows the same numbered lines as the review. Read all of them, and look for a <code>PULSE</code> step. <b>Allow for 1 hour</b> lets that agent connection run the identical workflow again for up to one hour, pulses included, so prefer <b>Allow once</b> for anything that touches hardware.</p>
 
 <h2 id="pulse">Reset and power-button pulses</h2>
-<p>With firmware 2.2, the probe can pull one of four spare pins low for a moment, to press a reset or power button through a fixture you build. This is optional. Nothing happens on these pins unless a target description says a fixture is connected and you run a pulse.</p>
+<p>From firmware 2.2, the probe can pull one of four spare pins low for a moment, to press a reset or power button through a fixture you build. This is optional. Nothing happens on these pins unless a target description says a fixture is connected and you run a pulse.</p>
 
 <div class="note danger"><span class="ico">!</span><div><strong>Use an isolated, protected fixture. This has not been tested on real hardware</strong>
 Never wire these pins straight to a board, and never power anything from them. Put them behind a fixture that isolates the target, limits the current, has its own pull-ups, starts up in a safe state and releases the line by itself after a fixed time, even if the probe hangs. A fault in the probe could hold a line low. A power-button press can shut equipment down. Disconnect the fixture before you update the probe's firmware. The project has checked that the probe accepts pulse requests, not the voltage, timing or effect on a target.</div></div>

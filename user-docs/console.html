@@ -34,6 +34,9 @@
           <li><a href="targets.html">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
           <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="control.html">Target control</a></li>
+          <li><a href="workers.html">Lab workers and HTTP</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html" aria-current="page">Console</a></li>
@@ -41,7 +44,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.2.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -50,6 +53,7 @@
 <h1>Console</h1>
 <p class="lede">The first of the three ports is a small command shell. Use it to see what the probe is doing, read the byte counters and run diagnostics. The bridges work whether or not it is open.</p>
 
+<p>Using a supply switch or recovery strap? See <a href="control.html">target control with firmware 2.3</a> for wiring, USB configuration, Wi-Fi permissions and maintenance.</p>
 <h2 id="open">Open the console</h2>
 <p>The console is always on USB. There are three ways in:</p>
 <ul>

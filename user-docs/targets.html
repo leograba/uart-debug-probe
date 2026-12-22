@@ -34,6 +34,9 @@
           <li><a href="targets.html" aria-current="page">Targets and boot analysis</a></li>
           <li><a href="workflows.html">Workflows and scripts</a></li>
           <li><a href="automation.html">Lab automation</a></li>
+          <li><a href="control.html">Target control</a></li>
+          <li><a href="workers.html">Lab workers and HTTP</a></li>
+          <li><a href="carrier.html">Carrier concept</a></li>
           <li class="group">Reference</li>
           <li><a href="wireless.html">Wi-Fi</a></li>
           <li><a href="console.html">Console</a></li>
@@ -41,7 +44,7 @@
           <li><a href="troubleshooting.html">Troubleshooting</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.2.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -50,6 +53,7 @@
 <h1>Targets and boot analysis</h1>
 <p class="lede">Tell tznprobe which lines mark a boot, a stage, a ready system and a fault on your board. It then finds every boot in a recording, times it, and compares one boot with another, without you or an agent reading the whole log.</p>
 
+<p>Using a supply switch or recovery strap? See <a href="control.html">target control with firmware 2.3</a> for wiring, USB configuration, Wi-Fi permissions and maintenance.</p>
 <h2 id="describe">Describe your target</h2>
 <p>A target description is a small text file. It names a probe and a UART, and lists the pieces of text to look for. It is only data: it cannot run a command, change the line settings or grant any permission.</p>
 <ol class="steps">
@@ -63,7 +67,7 @@ uart = 0
 baud = 115200
 role = "system console"
 wiring = "UART A"
-<span class="c"># Informational only. Set these if your board has the corresponding fixture.</span>
+<span class="c"># Wiring declarations. Set these if your board has the corresponding fixture.</span>
 reset_connected = false
 power_button_connected = false
 boot = ["U-Boot 20"]

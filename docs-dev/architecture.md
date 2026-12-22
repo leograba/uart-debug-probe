@@ -173,3 +173,6 @@ caches its output, so reading that value cannot confirm light emission.
 - Update the application VERSION for a firmware release. The CLI also
   embeds the Git revision and a dirty marker for changes under app, dev or west.yml.
   Validate from a clean checkout and repeat guarded hardware verification.
+
+For firmware 2.3 see [target control](target-control.md) for the shared
+control protocol, fixture leases and maintenance interlocks.

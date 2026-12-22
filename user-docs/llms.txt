@@ -17,7 +17,7 @@ Rules for agents that operate a probe:
 
 ## AI
 
-- [Coding agents](agents.html): register Claude Code, Codex, Hermes, Pi, Command Code or Cline with `tznprobe agent setup`, the six MCP tools, approvals, their limits, and the portable skill from `tznprobe agent skill`.
+- [Coding agents](agents.html): register Claude Code, Codex, Hermes, Pi, Command Code or Cline with `tznprobe agent setup`, the eight MCP tools, approvals, their limits, and the portable skill from `tznprobe agent skill`.
 - [Ask about a recording](ask.html): `tznprobe ask` sends a question and a reviewed excerpt to a local model, a provider or an ACP agent program.
 
 ## Serial
@@ -27,6 +27,10 @@ Rules for agents that operate a probe:
 - [Existing serial apps](serial-apps.html): `tznprobe attach` creates a virtual serial port for picocom, tio, Minicom and similar tools.
 
 ## Automate
+
+- [Target control](control.html): target_status and target_control, firmware 2.3, protected fixture, consent, bounded holds, recovery recipes, uncertain outcomes and cleanup. Never infer physical voltage or successful recovery from output state.
+- [Lab workers and HTTP](workers.html): generated labgrid and LAVA configuration, authenticated service, isolated worker access and reservations.
+- [Carrier concept](carrier.html): early hardware concept only.
 
 - [Targets and boot analysis](targets.html): the target description file and `tznprobe target analyze|compare|watch|correlate` with paging and field meanings.
 - [Workflows and scripts](workflows.html): `tznprobe session start|send|expect|stop`, workflow files, `tznprobe workflow run|pulse`, the report fields, and reset and power-button pulses through an isolated fixture.

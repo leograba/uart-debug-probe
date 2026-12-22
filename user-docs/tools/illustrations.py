@@ -1138,7 +1138,24 @@ def fixture_pins():
     return 960, 320, parts
 
 
+def carrier():
+    parts = [
+        rect(28, 32, 904, 306, "panel", 24),
+        board(425, 49, 0.87),
+        text(480, 327, "Pico W", "b", "middle"),
+        text(480, 21, "USB · BOOTSEL", "b", "middle"),
+    ]
+    for i, x in enumerate((65, 639)):
+        parts.append(box(x, 62, 256, 72, f"Target {i + 1}", [f"UART{i} · TX / RX"]))
+        parts.append(box(x, 151, 256, 80, "Protected control", ["Reset · button · recovery"]))
+        parts.append(box(x, 248, 256, 60, "External supply switch"))
+        for y in (98, 191, 278):
+            parts.append(arrow(f"M{321 if i == 0 else 545} {y} h94", both=True))
+    return 960, 370, parts
+
+
 FIGURES = {
+    "carrier": carrier,
     "overview": overview,
     "pinout": pinout,
     "crossover": crossover,
