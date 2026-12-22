@@ -143,14 +143,9 @@ and retain support for reading older bundles.
 Host 3.7 carries the three firmware 2.2.0 files of v3.6.0 the same way,
 because a rebuild at a new revision would make every updated probe report
 "same version, different build". `BUNDLES` in `dev/release.py` and in
-the firmware crate list both carried images; `CARRIED` names the one a
-new release publishes, and a test keeps the tool, the workflow and the
-apps on the same tag, commit and digest. 3.1 to 3.6 apps skip the 3.7
-manifest and find v3.6.0. `release.py firmware` verifies downloaded files
-and does not build. For the next firmware change: return `manifest()`
-and the `firmware` action to `firmware.package` and `firmware.verify`
-with `GITHUB_SHA`, drop the diff guard, the download and the provenance
-step from the workflow, and keep `BUNDLES` for published releases.
+the firmware crate list both carried images. The 3.7 workflow used
+`CARRIED` to select a pinned tag, commit and digest. 3.1 to 3.6 apps skip the 3.7
+manifest and find v3.6.0. The 3.7 release tool verified downloaded files.
 
 Claude Fable 5.2 (`claude-fable-5-2`) reviewed this change once and found
 no blocking defect. Added after it: tests for an earlier bundle, a known
@@ -172,3 +167,22 @@ for commit mismatch and pinned manifests on new builds, plus a digest
 and sidecar check for Pages. Reproduced acceptance of a mismatched digest
 before correcting it. Verified the 3.2 release against the new guide.
 The client suite invokes the workflow tests using a synthetic server.
+
+## Firmware 2.3 distribution
+
+Host 3.8 packages the validated normal image built by `./probe check`
+at the same commit as the apps. Set GITHUB_SHA to the full commit when
+rehearsing locally. The firmware action prepares the UF2, JSON metadata
+and notices. Assembly expects these and eight host archives, then adds
+release.json and SHA256SUMS. Earlier bundles remain readable only for
+released guides and clients. The pinned historical hashes are independent
+of the digest of a newly built UF2. The release workflow checks for an
+application version change when firmware inputs change. Pages waits until
+at least 3.8.0 is stable before deploying the guide with target controls.
+
+Firmware status now includes fixture_busy. The host checks it before
+software BOOTSEL. The device checks again while reserving storage. Release
+worker leases, finish temporary actions and turn off supplies explicitly.
+No updater should automatically switch target power. Hardware BOOTSEL
+bypasses these checks. Disconnect targets before entering ROM. See
+[target control](target-control.md) for the new NVS records and review.

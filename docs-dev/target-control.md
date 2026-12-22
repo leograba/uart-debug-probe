@@ -59,7 +59,8 @@ Electrical observations remain null.
   normal listener uses a private, exclusive bearer file and rejects browser
   origins. GET /v1/openapi.json and /v1/actions expose the contract. Review
   [worker deployment](../user-docs/workers.html) before enabling direct
-  writes. The isolated port trusts **all processes on its loopback**. An
+  writes. Use --reserve with --control for authenticated ownership without a
+  second listener. The isolated port trusts **all processes on its loopback**. An
   external scheduler must reserve UART and control together. Never rely on
   the channel lease to enforce access to the entire host or network.
   Stop service, drain both channels and verify idle before maintenance.

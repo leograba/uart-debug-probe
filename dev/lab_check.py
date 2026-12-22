@@ -137,6 +137,33 @@ def checks(board):
             secret.unlink()
             assert service.wait(timeout=5) == 0
             assert not any(board.lease)
+            for extra in [[], ["--control", "--reserve"]]:
+                with subprocess.Popen(cmd[:-3] + extra) as private:
+                    try:
+                        for _ in range(80):
+                            assert private.poll() is None
+                            if (
+                                secret.exists()
+                                and secret.stat().st_size == 64
+                                and bool(extra) == any(board.lease)
+                            ):
+                                break
+                            time.sleep(0.05)
+                        assert bool(extra) == any(board.lease)
+                        time.sleep(0.2)
+                        call("health", 401, headers=auth)
+                        credential = {"Authorization": "Bearer " + secret.read_text()}
+                        call("health", headers=credential)
+                        if not extra:
+                            call(root + "power", 403, "PUT", b"1", credential)
+                        else:
+                            call(root + "power", 200, "PUT", b"0", credential)
+                    finally:
+                        private.terminate()
+                        assert private.wait(timeout=6) == 0
+                        assert not any(board.lease)
+                        secret.unlink()
+            print("Read-only default, bearer-only reservation, rotation and SIGTERM passed")
             target = grid(folder)
             target.get_driver("ExternalPowerDriver").cycle()
             assert board.frames[-1] == 3

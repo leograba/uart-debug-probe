@@ -36,6 +36,9 @@ pub struct Service {
     /// Allow authenticated physical writes
     #[arg(long)]
     control: bool,
+    /// Reserve this channel for the service until shutdown
+    #[arg(long, requires = "control")]
+    reserve: bool,
     /// Reserve the fixture for an isolated local labgrid worker (no bearer on this port)
     #[arg(long, requires = "control")]
     isolated_worker_port: Option<u16>,
@@ -103,12 +106,13 @@ impl Service {
             eprintln!(
                 "Isolated worker enabled. Every local process can operate power and signals."
             );
-            if let Err(err) = device.controller.claim() {
-                if err.is::<Unknown>() {
-                    let _ = device.controller.relinquish();
-                }
-                return Err(err);
+        }
+        let reserved = self.reserve || worker.is_some();
+        if reserved && let Err(err) = device.controller.claim() {
+            if err.is::<Unknown>() {
+                let _ = device.controller.relinquish();
             }
+            return Err(err);
         }
         let device = Arc::new(Mutex::new(device));
         let base = Listener {
@@ -160,8 +164,7 @@ impl Service {
             let mut tick = std::time::Instant::now();
             while !stop.load(Ordering::Acquire) && base.valid() {
                 tokio::time::sleep(Duration::from_millis(250)).await;
-                if self.isolated_worker_port.is_some() && tick.elapsed() >= Duration::from_secs(10)
-                {
+                if reserved && tick.elapsed() >= Duration::from_secs(10) {
                     let d = device.clone();
                     tokio::task::spawn_blocking(move || {
                         let mut d = d.blocking_lock();
@@ -178,9 +181,7 @@ impl Service {
             Ok(())
         });
         stop.store(true, Ordering::Release);
-        if self.isolated_worker_port.is_some()
-            && let Err(e) = device.blocking_lock().controller.relinquish()
-        {
+        if reserved && let Err(e) = device.blocking_lock().controller.relinquish() {
             eprintln!("Lease release unconfirmed. Allow 30 seconds for expiry.");
             result?;
             return Err(e);
