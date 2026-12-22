@@ -234,3 +234,30 @@ and mixed USB and Wi-Fi writers passed. USB and Wi-Fi client suites passed.
 Two earlier Wi-Fi runs failed at the piped terminal immediately after
 terminating the prior writer. The unchanged suite passed on a subsequent
 run and again after pairing. Immediate reopen reliability remains uncertain.
+
+## Target control in firmware 2.3.0
+
+On 2026-12-22 an unwired RP2040 Pico W ran guarded and normal images from
+`5f74987e15d1`. The guarded image returned to ROM. Delayed USB reads matched
+86,528 bytes per UART. Two mixed USB and Wi-Fi runs passed without framing
+errors or overflows. The Linux client suite passed on each transport using
+internal loopback. Network provisioning over USB preserved all five keys.
+
+Temporary fixture records exercised both channels over USB and Wi-Fi,
+including wireless authorization, hold expiry and cancellation, cold boot,
+reset with a strap and the maintenance interlock. An exclusive USB worker
+blocked a competing wireless request on its channel while the other channel
+remained available. After revocation and shutdown we removed both records.
+The final check found both UARTs idle, no extended fixture configuration
+and all five authenticated endpoints reachable. No external relay, voltage,
+target boot, image deployment or recovery result was measured.
+
+The [rehearsal](https://github.com/leograba/uart-debug-probe/actions/runs/51047798215)
+and [v3.8.0 release](https://github.com/leograba/uart-debug-probe/actions/runs/51050146944)
+used the same commit. All 13 asset attestations verified. Checksums passed
+and the public UF2 matched the normal bench image byte for byte. The
+downloaded Linux x86-64 GUI read the installed version and checked for
+updates. The CLI downloaded the same image and passed online and offline
+flash dry runs. Synthetic client, control, lab and assistant checks passed
+with the published CLI. All 19 [deployed guide](https://github.com/leograba/uart-debug-probe/actions/runs/51052225634)
+pages matched the release render.
