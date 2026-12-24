@@ -64,7 +64,31 @@ def doctor():
         print("ok" if path.exists() else "setup needed", path.relative_to(ROOT))
 
 
-def setup():
+ESP_TOOLCHAIN = "toolchain_gnu_linux-x86_64_xtensa-espressif_esp32s3_zephyr-elf.tar.xz"
+ESP_HASH = "904d42b75e4d819c58b0db640783911e508b9ee2a627eb5daffb907465a34be1"
+ESP_BIN = CACHE / "esp/bin"
+
+
+def sdk_archive(name, expected):
+    path = CACHE / name
+    if not path.exists() or digest(path) != expected:
+        run(
+            "curl",
+            "-fsSL",
+            "--retry",
+            "3",
+            "-o",
+            path,
+            f"https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1/{name}",
+        )
+    if digest(path) != expected:
+        raise SystemExit(f"Checksum mismatch: {name}")
+    dest = CACHE if name.startswith("zephyr") else SDK / "gnu"
+    dest.mkdir(exist_ok=True)
+    run("tar", "-xf", path, "-C", dest)
+
+
+def setup(esp=False):
     import assets
 
     doctor()
@@ -85,7 +109,18 @@ def setup():
     (WS / ".west").mkdir(parents=True, exist_ok=True)
     (WS / "manifest").mkdir(exist_ok=True)
     (WS / ".west/config").write_text("[manifest]\npath = manifest\n")
-    shutil.copyfile("west.yml", WS / "manifest/west.yml")
+    manifest = Path("west.yml").read_text()
+    esp = esp or (SDK / ".esp-installed").exists()
+    if esp:
+        import yaml
+
+        spec = yaml.safe_load(manifest)
+        projects = spec["manifest"]["projects"]
+        zephyr = next(item for item in projects if item["name"] == "zephyr")
+        allow = zephyr["import"]["name-allowlist"]
+        allow.extend(name for name in ("hal_espressif", "hal_xtensa") if name not in allow)
+        manifest = yaml.safe_dump(spec, sort_keys=False)
+    (WS / "manifest/west.yml").write_text(manifest)
     run("west", "update", "--narrow", "-o=--depth=1", cwd=WS)
     # The Pico W uses the CYW43439 firmware and Murata 1YN regulatory data.
     run(
@@ -103,24 +138,32 @@ def setup():
         or not (SDK / "gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc").exists()
     ):
         for name, expected in ARCHIVES.items():
-            path = CACHE / name
-            if not path.exists() or digest(path) != expected:
-                run(
-                    "curl",
-                    "-fsSL",
-                    "--retry",
-                    "3",
-                    "-o",
-                    path,
-                    f"https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v1.0.1/{name}",
-                )
-            if digest(path) != expected:
-                raise SystemExit(f"Checksum mismatch: {name}")
-            dest = CACHE if name.startswith("zephyr") else SDK / "gnu"
-            dest.mkdir(exist_ok=True)
-            run("tar", "-xf", path, "-C", dest)
+            sdk_archive(name, expected)
         run("./setup.sh", "-h", cwd=SDK)
         (SDK / ".installed").touch()
+    if esp:
+        marker = SDK / ".esp-installed"
+        target = "xtensa-espressif_esp32s3_zephyr-elf"
+        if not (
+            marker.exists()
+            and marker.read_text() == ESP_HASH
+            and (SDK / "gnu" / target / "bin" / f"{target}-gcc").is_file()
+        ):
+            marker.unlink(missing_ok=True)
+            sdk_archive(ESP_TOOLCHAIN, ESP_HASH)
+            marker.write_text(ESP_HASH)
+        if not (ESP_BIN / "python").exists():
+            run(uv, "venv", "--python", "3.12", ESP_BIN.parent)
+        run(uv, "pip", "sync", "--require-hashes", "--python", ESP_BIN / "python", "dev/esp.lock")
+        run(
+            "west",
+            "blobs",
+            "fetch",
+            "hal_espressif",
+            "--allow-regex",
+            r"lib/esp32s3/lib(core|espnow|net80211|pp|mesh|phy|btbb|coexist)\.a$",
+            cwd=WS,
+        )
     doctor()
 
 
@@ -215,6 +258,8 @@ def main():
         "test-hardware": "Exercise the running probe (transmits UART data)",
     }.items():
         sub = commands.add_parser(name, help=help_text)
+        if name == "setup":
+            sub.add_argument("--esp", action="store_true", help="Also provision ESP32-S3 builds")
         if name in ("build", "flash"):
             sub.add_argument(
                 "--guarded", action="store_true", help="Auto-return to BOOTSEL after 60 s"
@@ -229,9 +274,19 @@ def main():
         import wireless
 
         wireless.arguments(commands)
+    import s3_lab
+
+    lab = commands.add_parser(
+        "s3-lab", help="Build an isolated S3 USB experiment or test an installed one"
+    )
+    lab.add_argument("variant", choices=s3_lab.BUILDS)
+    lab.add_argument(
+        "--port", help="Test an unwired lab device on this physical USB path instead of building"
+    )
+    lab.add_argument("--raw-usb", action="store_true", help="Also test vendor control requests")
     args = parser.parse_args()
     os.environ.update(
-        PATH=f"{BIN}:{os.environ['PATH']}",
+        PATH=f"{BIN}:{ESP_BIN}:{os.environ['PATH']}",
         VIRTUAL_ENV=str(BIN.parent),
         ZEPHYR_BASE=str(WS / "zephyr"),
         ZEPHYR_SDK_INSTALL_DIR=str(SDK),
@@ -243,7 +298,7 @@ def main():
     if args.cmd == "doctor":
         doctor()
     elif args.cmd == "setup":
-        setup()
+        setup(args.esp)
     elif args.cmd == "clean":
         if OUT.exists():
             shutil.rmtree(OUT)
@@ -251,6 +306,19 @@ def main():
         parser.error("Run ./probe setup first")
     elif args.cmd in ("pair", "tunnel", "terminal", "test-wireless"):
         wireless.dispatch(args)
+    elif args.cmd == "s3-lab":
+        if not (ESP_BIN / "esptool").exists():
+            parser.error("Run ./probe setup --esp first")
+        if args.port:
+            run(
+                ESP_BIN / "python",
+                ROOT / "dev/s3_lab.py",
+                args.variant,
+                args.port,
+                str(int(args.raw_usb)),
+            )
+        else:
+            s3_lab.build(run, ROOT, WS, args.variant)
     elif args.cmd == "lock":
         run(
             "uv",

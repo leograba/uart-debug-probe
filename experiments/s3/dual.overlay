@@ -1,0 +1,4 @@
+&zephyr_udc0 {
+    cdc_a: cdc_a { compatible = "zephyr,cdc-acm-uart"; label = "A"; };
+    cdc_b: cdc_b { compatible = "zephyr,cdc-acm-uart"; label = "B"; };
+};
