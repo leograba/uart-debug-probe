@@ -339,3 +339,23 @@ def test_private_usb_id_cannot_ship(tmp_path, monkeypatch):
     p.write_text(p.read_text() + "CONFIG_PROBE_PID=0x2222\n")
     with pytest.raises(ValueError, match="ambiguous"):
         firmware.esp_identity(publish=True)
+
+
+@pytest.mark.parametrize("pid", [0x0002, 0x0FFF, 0x1000, 0x1FFF])
+def test_reserved_pid_codes_ranges_cannot_ship(tmp_path, monkeypatch, pid):
+    monkeypatch.chdir(tmp_path)
+    board = Path("app/boards/esp32s3_devkitc_esp32s3_procpu.conf")
+    board.parent.mkdir(parents=True)
+    board.write_text(f"CONFIG_PROBE_VID=0x1209\nCONFIG_PROBE_PID={pid:#06x}\n")
+    assert firmware.esp_identity() == (0x1209, pid)
+    with pytest.raises(ValueError, match="reserved"):
+        firmware.esp_identity(publish=True)
+
+
+@pytest.mark.parametrize(("vid", "pid"), [(0x1209, 0x2000), (0xABCD, 1)])
+def test_reserved_range_is_specific_to_pid_codes(tmp_path, monkeypatch, vid, pid):
+    monkeypatch.chdir(tmp_path)
+    board = Path("app/boards/esp32s3_devkitc_esp32s3_procpu.conf")
+    board.parent.mkdir(parents=True)
+    board.write_text(f"CONFIG_PROBE_VID={vid:#06x}\nCONFIG_PROBE_PID={pid:#06x}\n")
+    assert firmware.esp_identity(publish=True) == (vid, pid)

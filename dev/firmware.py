@@ -182,8 +182,9 @@ def usb_ids(path):
 
 def esp_identity(publish=False):
     actual = usb_ids(Path("app/boards/esp32s3_devkitc_esp32s3_procpu.conf"))
-    if publish and actual == (0x1209, 1):
-        raise ValueError("Private USB test identity cannot be published")
+    # https://pid.codes/1209/ reserves common functions and InterBiometrics IDs.
+    if publish and actual[0] == 0x1209 and actual[1] < 0x2000:
+        raise ValueError("Private USB test or reserved identity cannot be published")
     return actual
 
 
