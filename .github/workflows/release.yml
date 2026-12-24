@@ -320,11 +320,11 @@ jobs:
             gh release create "$TAG" --verify-tag --draft --generate-notes --title "tznprobe $TAG" \
               --notes 'Download **tznprobe** for the command line or **tznprobe-gui** for the desktop. Both support USB, Wi-Fi, labgrid through RFC 2217 and virtual serial ports.
 
-          This release regroups the Target control view of the desktop app: one row per output, and a confirm button that names the action. The command line is unchanged. Firmware 2.3.0 is the same file as in v3.8.0, so probes need no update. Read the [fixture guide](https://leograba.github.io/uart-debug-probe/control.html) before connecting hardware.
+          Use two UART channels on Pico W or three on ESP32-S3 N16R8. Connect the ESP through its native USB port and use tznprobe to expose virtual serial ports. Windows virtual COM pairs require a separate driver. Read the [fixture guide](https://leograba.github.io/uart-debug-probe/control.html) before connecting hardware.
 
           Choose the archive matching your operating system and CPU. Check it against **SHA256SUMS**. See the [user guide](https://leograba.github.io/uart-debug-probe/) for installation and pairing.
 
-          The **UF2** is for the original Raspberry Pi Pico W (RP2040) only. The **BIN** is for ESP32-S3 N16R8 via native USB. Disconnect targets and use the Firmware panel or tznprobe firmware to install over USB. See **FIRMWARE-NOTICES.txt** for third-party terms. This unofficial build uses a prototype USB identity. The apps also work with firmware 2.0.x. Windows builds are unsigned and macOS builds are ad hoc signed.'
+          The **UF2** is for the original Raspberry Pi Pico W (RP2040) only. The **BIN** is for ESP32-S3 N16R8 via native USB. Disconnect targets and use the Firmware panel or tznprobe firmware to install over USB. See **FIRMWARE-NOTICES.txt** for third-party terms. The Pico W build uses a shared prototype USB identity. Windows builds are unsigned and macOS builds are ad hoc signed.'
           fi
           find dist -type f -printf '%f\n' | sort > expected-assets
           gh release view "$TAG" --json assets --jq '.assets[].name' | sort > current-assets

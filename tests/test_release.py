@@ -312,6 +312,9 @@ def test_legacy_bundle_pins_and_current_build():
         entry = rf'"{re.escape(tag)}",\s*"{uf2}",\s*"{commit}"'
         assert re.search(entry, client), tag
     workflow = Path(".github/workflows/release.yml").read_text()
+    notes = workflow.split("--notes ", 1)[1].split("\n          fi", 1)[0]
+    assert "Pico W" in notes and "ESP32-S3 N16R8" in notes
+    assert not re.search(r"\b[Ff]irmware v?\d+\.\d+\.\d+", notes)
     assert set(release.BUNDLES[release.CARRIED][1]) >= {"FIRMWARE-NOTICES.txt"}
     assert 'python3 dev/release.py firmware "$TAG"' in workflow
     assert workflow.count('python3 dev/release.py source "$TAG"') == 1
