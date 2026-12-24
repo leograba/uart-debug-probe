@@ -500,9 +500,9 @@ impl App {
         }
         if self.profiles.is_empty() {
             ui.label(if self.view == View::Firmware {
-                "Connect a Pico W over USB or refresh recovery drives."
+                "Connect a Pico W or ESP32-S3 N16R8 over USB and refresh devices."
             } else {
-                "Connect a Pico W over USB, or import Wi-Fi keys in the Wi-Fi view."
+                "Connect a probe over USB, or import Wi-Fi keys in the Wi-Fi view."
             });
         }
         for (p, states) in self.profiles.iter().zip(&self.sessions) {

@@ -1,6 +1,6 @@
 # Working on tznprobe
 
-This repository contains a Zephyr application for the RP2040 Pico W and
+This repository contains a Zephyr application for the RP2040 Pico W and ESP32-S3 N16R8, plus
 the native Rust CLI and desktop apps. Read the
 [quick start](README.md) and [firmware contracts](docs-dev/architecture.md)
 before changing the data path. Keep ordinary edits small. For cross-cutting
@@ -36,7 +36,8 @@ Update it as evidence comes in.
 
 ## Device boundary
 
-- Flash only with authorization and a positively identified RP2040 target.
+- Flash only with authorization and a positively identified supported board.
+  Use native USB on ESP32-S3. Leave unidentified COM bridges untouched.
   Recheck the USB topology on each re-enumeration. Never guess a tty index,
   probe arbitrary serial ports, or copy to an unverified mount directory.
 - Read [hardware validation](docs-dev/hardware.md) first. Check wiring before
