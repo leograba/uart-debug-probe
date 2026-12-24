@@ -243,11 +243,16 @@ def source_tag():
     return None
 
 
+def carried_files():
+    pins = BUNDLES[CARRIED][1]
+    return firmware.FILES + (firmware.ESP_FILES if any(k.endswith(".bin") for k in pins) else [])
+
+
 def pinned():
     source, pins = BUNDLES[CARRIED]
-    if sorted(pins) != sorted(firmware.FILES):
+    if sorted(pins) != sorted(carried_files()):
         raise ValueError("Carried firmware does not match this firmware version")
-    for name in firmware.FILES:
+    for name in carried_files():
         if hashlib.sha256((DIST / name).read_bytes()).hexdigest() != pins.get(name):
             raise ValueError("Pinned release asset mismatch")
     return firmware.verify(DIST, source)
@@ -255,7 +260,7 @@ def pinned():
 
 def manifest(tag):
     files = [filename(tag, t, p) for t in TOOLS for p in PLATFORMS] + firmware.FILES
-    if not source_tag():
+    if not source_tag() or len(carried_files()) > len(firmware.FILES):
         files += firmware.ESP_FILES
     if sorted(p.name for p in DIST.iterdir()) != sorted(files):
         raise ValueError("incomplete release or unexpected files")
@@ -269,6 +274,8 @@ def manifest(tag):
         data["firmware"] = None
         data["bundled_firmware"] = pinned()
         data["firmware_source_tag"] = CARRIED
+        if firmware.ESP_FILES[0] in files:
+            data["esp_firmware"] = firmware.verify_esp(DIST, BUNDLES[CARRIED][0])
     else:
         data["firmware"] = firmware.verify(DIST, os.environ["GITHUB_SHA"])
         data["esp_firmware"] = firmware.verify_esp(DIST, os.environ["GITHUB_SHA"])
@@ -498,7 +505,7 @@ def main():
     elif args.action == "source":
         # Empty when the firmware is built at this commit.
         if tag := source_tag():
-            print(tag, BUNDLES[tag][0], *firmware.FILES)
+            print(tag, BUNDLES[tag][0], *carried_files())
     elif args.action == "firmware":
         if source_tag():
             pinned()

@@ -222,3 +222,33 @@ worker leases, finish temporary actions and turn off supplies explicitly.
 No updater should automatically switch target power. Hardware BOOTSEL
 bypasses these checks. Disconnect targets before entering ROM. See
 [target control](target-control.md) for the new NVS records and review.
+
+## Host 4 and two firmware images
+
+The host selects the board before acquisition. A normal Pico W image is
+a UF2 with layout 1. An ESP32-S3 N16R8 image is a BIN with layout 2 and
+offset zero. The build checks its flash boundary against the generated
+storage partition. The manifest keeps the original firmware entry and
+adds esp_firmware. Each image has a separate sidecar, digest and embedded
+descriptor. The guide reads the release manifest to select its downloads.
+
+Use native USB only for S3 recovery. A USB Serial/JTAG entry is a candidate
+until loader sync, chip, flash size and MAC checks complete. The operator
+confirms the module variant for manual recovery. The Rust writer uses
+espflash with no initial reset, verification enabled and watchdog reset
+after writing. A successful return requires the matching runtime identity,
+location, uptime and descriptor. Keep the target harness disconnected.
+
+Linux dry runs accepted each board's own image and rejected both crossed
+pairs. Real writes to date used esptool on the S3. End-to-end espflash
+qualification is outstanding. Private IDs block tag publication.
+
+Two tools-disabled review passes by Claude Fable 5.2 covered maintenance
+and release assembly. The host derives its USB IDs from the board config.
+A tag requires a production identity and the build checks the resolved
+Kconfig and storage boundary. A manual rehearsal does not publish a
+release. The S3 writer stays locked through reset. In espflash 4.7.0,
+write_bins_to_flash calls finish with reboot enabled and the ESP target
+calls reset_after. Each app creates fresh progress state per operation.
+Local packaging with both firmware images and synthetic host archives
+verified the 13 manifest entries and both guide-generation paths.

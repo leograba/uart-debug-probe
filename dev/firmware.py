@@ -169,21 +169,28 @@ def verify_esp(folder, commit):
     return meta
 
 
-def check_esp_identity(build, publish=False):
-    """Check what Kconfig and devicetree actually selected for the ROM image."""
+def usb_ids(path):
+    config = path.read_text()
+    result = []
+    for key in ("VID", "PID"):
+        values = re.findall(rf"^CONFIG_PROBE_{key}=(0x[0-9a-fA-F]+)$", config, re.M)
+        if len(values) != 1 or not 0 < int(values[0], 16) <= 65535:
+            raise ValueError("Missing or ambiguous USB identity")
+        result.append(int(values[0], 16))
+    return tuple(result)
 
-    def ids(path):
-        config = path.read_text()
-        return tuple(
-            int(re.search(rf"^CONFIG_PROBE_{key}=(0x[0-9a-fA-F]+)$", config, re.M)[1], 16)
-            for key in ("VID", "PID")
-        )
 
-    actual = ids(build / ".config")
-    if actual != ids(Path("app/boards/esp32s3_devkitc_esp32s3_procpu.conf")):
-        raise ValueError("Host and ESP firmware USB identities differ")
+def esp_identity(publish=False):
+    actual = usb_ids(Path("app/boards/esp32s3_devkitc_esp32s3_procpu.conf"))
     if publish and actual == (0x1209, 1):
         raise ValueError("Private USB test identity cannot be published")
+    return actual
+
+
+def check_esp_identity(build, publish=False):
+    """Check what Kconfig and devicetree actually selected for the ROM image."""
+    if usb_ids(build / ".config") != esp_identity(publish):
+        raise ValueError("Host and ESP firmware USB identities differ")
     dts = (build / "zephyr.dts").read_text()
     storage = re.search(
         r"storage_partition:\s*partition@[a-f0-9]+\s*\{[^}]*?reg\s*=\s*<\s*(0x[0-9a-f]+)", dts

@@ -323,3 +323,16 @@ def test_legacy_bundle_pins_and_current_build():
     assert "attestations: read" in workflow
     assert '--signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"' in workflow
     assert "Name the last firmware release in BUNDLES and CARRIED" in workflow
+
+
+def test_private_usb_id_cannot_ship(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    p = Path("app/boards/esp32s3_devkitc_esp32s3_procpu.conf")
+    p.parent.mkdir(parents=True)
+    p.write_bytes(b"CONFIG_PROBE_VID=0x1209\r\nCONFIG_PROBE_PID=0x01\r\n")
+    assert firmware.esp_identity() == (0x1209, 1)
+    with pytest.raises(ValueError, match="Private USB"):
+        firmware.esp_identity(publish=True)
+    p.write_text(p.read_text() + "CONFIG_PROBE_PID=0x2222\n")
+    with pytest.raises(ValueError, match="ambiguous"):
+        firmware.esp_identity(publish=True)

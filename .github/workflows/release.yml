@@ -31,12 +31,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             git merge-base --is-ancestor HEAD refs/remotes/origin/main
             tag="$GITHUB_REF_NAME"
-            config=app/boards/esp32s3_devkitc_esp32s3_procpu.conf
-            test -s "$config"
-            if grep -Ei '^CONFIG_PROBE_PID=0x0*1$' "$config"; then
-              echo "Private USB test identity cannot be published"
-              exit 1
-            fi
+            PYTHONPATH=dev python3 -c 'import firmware; firmware.esp_identity(publish=True)'
           else
             tag=v$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])')-rc.1
           fi

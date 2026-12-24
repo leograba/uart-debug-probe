@@ -1,8 +1,12 @@
 # tznprobe
 
-Turn one Raspberry Pi Pico W (RP2040) into two independent UART bridges
-and a USB management console. Use USB, Wi-Fi or one of each. Watch either
-target with a separate read-only connection. The console can stay closed.
+Use one USB cable or Wi-Fi to open independent target consoles, capture
+boot logs and control a wired test fixture. Each UART can have a writer
+and a read-only observer. The management console stays separate.
+
+The stable release supports two targets on the original Raspberry Pi Pico W.
+The [three-target ESP32-S3 N16R8 port](docs-dev/esp32s3.md) is undergoing
+qualification. Its USB identity is for private testing only.
 
 The Rust workspace builds the **tznprobe** CLI and **tznprobe-gui** desktop
 app for Linux, macOS and Windows. They share profiles, virtual serial ports
@@ -14,6 +18,8 @@ The Linux-only `./probe` and browser terminal below are developer tools.
 Read the illustrated [user guide](https://leograba.github.io/uart-debug-probe/)
 for wiring, terminals, Wi-Fi and troubleshooting.
 
+## Pico W wiring
+
 | USB interface | Linux interface label | Pico TX | Pico RX |
 | --- | --- | --- | --- |
 | 00 | Probe console | — | — |
@@ -22,7 +28,7 @@ for wiring, terminals, Wi-Fi and troubleshooting.
 
 See the [Pico W pinout](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html).
 Connect each TX to the other device's RX and share ground. Use 3.3 V UART
-logic. Keep 5 V and RS-232 voltage levels off the GPIOs. This firmware targets
+logic. Keep 5 V and RS-232 voltage levels off the GPIOs. The UF2 targets
 the original [Pico W](https://docs.zephyrproject.org/latest/boards/raspberrypi/rpi_pico/doc/index.html)
 only. Its onboard LED is wired to the CYW43439. The probe initializes the
 AIROC driver for GPIO access. Wi-Fi joins only after USB pairing.

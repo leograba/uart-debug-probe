@@ -49,3 +49,25 @@ A reviewed schematic and failure analysis, documented default states,
 measured isolation and timing, two-channel load and thermal results,
 repeatable maintenance drill, connector drawings and fixture-specific
 qualification records are required before advertising supported hardware.
+
+## Two probe implementations
+
+Prototype the same keyed target connector on two interchangeable adapter
+cards. Each card routes console TX/RX, reset, button, supply control and
+strap by logical channel. See the [S3 mapping](esp32s3.md). Mark direction
+from the probe. Keep A and B in identical positions and leave C electrically
+open on the two-channel adapter. Prevent reversal and wrong-card insertion.
+Require the operator to confirm the board and wiring before enabling outputs.
+
+| Approach | Benefit | Cost to validate |
+| --- | --- | --- |
+| Separate passive adapters on one protected base | Common fixture harness, independent controller pinouts | More contacts, adapter identification and insertion tests |
+| Two dedicated boards | Shorter routing, simpler bring-up | Duplicated protection, assembly and qualification |
+| Integrated radio module | Predictable USB routing and LED placement | RF layout, antenna clearance, programming fixture and manufacturing qualification |
+
+Start with passive adapters. Keep native USB, BOOT and RST accessible on
+the S3. Leave the bridge connector outside the operating path. Confirm the
+RGB pin on each module revision. Scope all TX pins during ROM startup,
+self-test, watchdog and firmware replacement. Repeat supply, recovery and
+cross-channel isolation tests with three independent dummy loads. A single
+USB disconnect must never join the power domains of adjacent targets.

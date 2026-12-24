@@ -288,7 +288,7 @@ impl Target {
         // Keep the disruptive phase locked until the serial writer has
         // finished, including erase, verification and the reset command.
         let sync_error = if v.esp() {
-            platform::write(&v, &image)?
+            platform::write(&v, &image).context("ESP installation unconfirmed. Image may be incomplete. Check USB recovery before retrying")?
         } else {
             let (tx, rx) = std::sync::mpsc::channel();
             thread::spawn(move || {
@@ -297,6 +297,9 @@ impl Target {
             rx.recv_timeout(Duration::from_secs(60))
                 .context("write status unknown. Do not retry automatically")??
         };
+        if meta.esp() {
+            p.report("If the board stays in download mode, release BOOT and tap RST once");
+        }
         p.report("Waiting for the USB console and checking the running image");
         wait(if cfg!(windows) { 75 } else { 45 }, || {
             verify(&port, expected.as_deref(), &meta, started)
