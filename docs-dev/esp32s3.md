@@ -112,3 +112,19 @@ reserved worker channel. The worker uses the data handshake independently
 of the console. On Linux, killing the first CLI left the other two channels
 active. A replacement client reopened its channel and all three returned
 distinct random payloads with the diagnostics console held open.
+
+### Idle Wi-Fi qualification
+
+On the USB-powered S3, keep the station awake and request a 500 mA USB
+configuration. This trades higher idle current for continuous reception.
+Check the merged guarded and normal configurations for disabled Bluetooth
+and station power saving. After association and again after USB
+`wifi reconnect`, require `modem_awake_at_join=1` from `wifi status`.
+The flag reports the driver readback at association. It does not measure
+current or establish continued network reachability.
+
+With minimum modem sleep, two idle tests ended on a failed host neighbor
+lookup while USB reported online. Both recovered without rebooting. Host
+Wi-Fi reassociations also occurred, so attribution remains uncertain.
+For the idle change Claude Fable 5.2 review pass one identified coexistence
+and silent driver fallback risks, prompting the checks above.

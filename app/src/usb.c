@@ -10,7 +10,9 @@ USBD_DESC_MANUFACTURER_DEFINE(manufacturer, CONFIG_PROBE_MANUFACTURER);
 USBD_DESC_PRODUCT_DEFINE(product, CONFIG_PROBE_PRODUCT);
 USBD_DESC_SERIAL_NUMBER_DEFINE(serial);
 USBD_DESC_CONFIG_DEFINE(description, "Probe console and target UARTs");
-USBD_CONFIGURATION_DEFINE(config, 0, 50, &description);
+/* bMaxPower is in 2 mA units. Budget for the always-awake S3 radio. */
+USBD_CONFIGURATION_DEFINE(config, 0, IS_ENABLED(CONFIG_SOC_ESP32S3_PROCPU) ? 250 : 50,
+			  &description);
 static atomic_t configured, usb_seen;
 
 bool probe_usb_seen(void)

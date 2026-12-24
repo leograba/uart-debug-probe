@@ -14,6 +14,9 @@
 #ifndef CONFIG_SOC_ESP32S3_PROCPU
 #include <whd_wifi_api.h>
 #include <hardware/structs/watchdog.h>
+#else
+#include <esp_wifi.h>
+static atomic_t modem_awake;
 #endif
 
 /* Only this worker touches sockets and credentials. The USB shell stays
@@ -100,6 +103,12 @@ static int serve(struct net_if *iface)
 			if (rc) {
 				return rc;
 			}
+#ifdef CONFIG_SOC_ESP32S3_PROCPU
+			wifi_ps_type_t ps;
+
+			atomic_set(&modem_awake,
+				   esp_wifi_get_ps(&ps) == ESP_OK && ps == WIFI_PS_NONE);
+#endif
 			publish(ONLINE, 0, addr);
 			while (running() && !net_if_is_dormant(iface)) {
 				addr = net_if_ipv4_get_global_addr(iface, NET_ADDR_PREFERRED);
@@ -251,6 +260,11 @@ static int wifi_cmd(const struct shell *sh, size_t argc, char **argv)
 			    net_addr_ntop(NET_AF_INET, &addr, text, sizeof(text)),
 			    net_hostname_get(), stalled ? -EIO : error, radio_notifications(),
 			    failed);
+#ifdef CONFIG_SOC_ESP32S3_PROCPU
+		if (now == ONLINE) {
+			shell_print(sh, "modem_awake_at_join=%d", (int)atomic_get(&modem_awake));
+		}
+#endif
 		return 0;
 	}
 	if (!strcmp(cmd, "forget")) {
