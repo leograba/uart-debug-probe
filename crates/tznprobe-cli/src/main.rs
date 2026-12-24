@@ -38,7 +38,7 @@ struct Args {
     /// auto, usb or wifi
     #[arg(long, global = true, default_value = "auto")]
     via: Via,
-    #[arg(long,global=true,default_value="0", value_parser=clap::value_parser!(u8).range(0..=1))]
+    #[arg(long,global=true,default_value="0", value_parser=clap::value_parser!(u8).range(0..=2))]
     uart: u8,
     #[arg(long, global = true, default_value = "115200")]
     baud: u32,
@@ -160,6 +160,9 @@ enum SessionCommand {
     Stop,
 }
 fn main() {
+    if core::mux_worker() {
+        return;
+    }
     if std::env::args_os().nth(1).as_deref() == Some(tznprobe_virtual::WORKER.as_ref()) {
         return tznprobe_virtual::worker();
     }
@@ -266,20 +269,26 @@ fn run(args: &Args) -> Result<()> {
                 .as_ref()
                 .is_none_or(|s| *s == p.alias || *s == p.serial)
         }) {
-            let sessions = [0, 1].map(|i| core::status(&p.serial, i));
+            let sessions = (0..p.channels())
+                .map(|i| core::status(&p.serial, i))
+                .collect::<Vec<_>>();
             let mut report = p.info();
             report["sessions"] = json!(sessions);
             if !args.json {
                 println!(
-                    "{}  USB {}  Wi-Fi {}  UART0 {}  UART1 {}",
+                    "{}  USB {}  Wi-Fi {}  {}",
                     p.alias,
                     p.usb
                         .as_ref()
                         .map(|u| u.ports.join(" "))
                         .unwrap_or_else(|| "offline".into()),
                     p.host.as_deref().unwrap_or("unconfigured"),
-                    sessions[0].as_deref().unwrap_or("-"),
-                    sessions[1].as_deref().unwrap_or("-")
+                    sessions
+                        .iter()
+                        .enumerate()
+                        .map(|(i, s)| format!("UART{i} {}", s.as_deref().unwrap_or("-")))
+                        .collect::<Vec<_>>()
+                        .join("  ")
                 )
             }
             if matches!(args.action, Action::Doctor) {
@@ -306,7 +315,7 @@ fn run(args: &Args) -> Result<()> {
             } else {
                 "remote".into()
             },
-            version: 1,
+            version: core::import_version(args.keys.as_deref().context("missing keys")?)?,
             ..Default::default()
         }
     } else {
@@ -320,7 +329,7 @@ fn run(args: &Args) -> Result<()> {
         if let Some(usb) = &p.usb {
             let (mut console, status) = usb.console()?;
             report["status"] = json!(status);
-            report["sessions"] = json!(shell(&mut *console, "sessions", "UART1 owner=")?);
+            report["sessions"] = json!(shell(&mut *console, "sessions", usb.sessions_marker())?);
             report["wifi"] = json!(shell(&mut *console, "wifi status", "wifi=")?);
         }
         show(report.clone(), serde_json::to_string_pretty(&report)?);

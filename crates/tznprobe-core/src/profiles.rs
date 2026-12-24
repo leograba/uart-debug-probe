@@ -63,12 +63,14 @@ fn save_new(path: &Path, bytes: &[u8]) -> Result<()> {
     f.sync_all()?;
     Ok(())
 }
-const KEYS: [&str; 5] = [
+const KEYS: [&str; 7] = [
     "uart0.key",
     "uart1.key",
     "monitor0.key",
     "monitor1.key",
     "control.key",
+    "uart2.key",
+    "monitor2.key",
 ];
 pub fn key(dir: &Path, n: usize) -> Result<[u8; 32]> {
     let path = dir.join(KEYS[n]);
@@ -98,13 +100,35 @@ pub struct Profile {
     #[serde(skip)]
     pub usb: Option<Usb>,
 }
+pub fn endpoint(uart: u8, monitor: bool) -> Result<usize> {
+    match uart {
+        0 | 1 => Ok(uart as usize + 2 * monitor as usize),
+        2 => Ok(5 + monitor as usize),
+        _ => bail!("unknown UART"),
+    }
+}
 impl Profile {
+    /// Reset, button, supply and recovery in firmware fixture order.
+    pub fn pins(&self, uart: u8) -> Result<[u8; 4]> {
+        let pins: &[[u8; 4]] = if self.version == 2 {
+            &[[4, 5, 6, 7], [8, 9, 10, 11], [12, 1, 2, 21]]
+        } else {
+            &[[2, 3, 4, 5], [10, 11, 12, 13]]
+        };
+        pins.get(uart as usize)
+            .copied()
+            .context("UART unavailable on this probe")
+    }
+    pub fn channels(&self) -> u8 {
+        if self.version == 2 { 3 } else { 2 }
+    }
+
     pub fn dir(&self) -> Result<PathBuf> {
         ensure!(valid_name(&self.alias), "invalid alias");
         Ok(home()?.join(&self.alias))
     }
     pub fn info(&self) -> serde_json::Value {
-        serde_json::json!({"alias":self.alias,"serial":self.serial,"host":self.host,"usb":self.usb,"uarts":[0,1]})
+        serde_json::json!({"alias":self.alias,"serial":self.serial,"host":self.host,"usb":self.usb,"uarts":(0..self.channels()).collect::<Vec<_>>()})
     }
 }
 pub fn list() -> Result<Vec<Profile>> {
@@ -126,7 +150,7 @@ pub fn list() -> Result<Vec<Profile>> {
             eprintln!("Skipping unreadable profile");
             continue;
         };
-        if p.version != 1
+        if !matches!(p.version, 1 | 2)
             || !valid_name(&p.alias)
             || p.dir()? != item.path()
             || !valid_name(&p.serial)
@@ -137,16 +161,22 @@ pub fn list() -> Result<Vec<Profile>> {
         result.push(p);
     }
     for device in discover()? {
-        if result.iter().any(|p| p.serial == device.serial) {
+        let version = if device.multiplexed() { 2 } else { 1 };
+        if result
+            .iter()
+            .any(|p| p.serial == device.serial && p.version == version)
+        {
             for p in result.iter_mut().filter(|p| p.serial == device.serial) {
-                p.usb = Some(device.clone())
+                if p.version == version {
+                    p.usb = Some(device.clone())
+                }
             }
         } else {
             result.push(Profile {
                 alias: device.serial.clone(),
                 serial: device.serial.clone(),
                 usb: Some(device),
-                version: 1,
+                version,
                 host: None,
             });
         }
@@ -165,6 +195,29 @@ pub fn select(alias: Option<&str>) -> Result<Profile> {
     Ok(p)
 }
 
+/// A v2 export may contain only a subset of the seven endpoint keys.
+/// Keep the board identity independent of which roles have been delegated.
+pub fn import_version(dir: &Path) -> Result<u8> {
+    let metadata = dir.join("profile.toml");
+    let third = dir.join(KEYS[5]).try_exists()? || dir.join(KEYS[6]).try_exists()?;
+    if metadata.try_exists()? {
+        let profile: Profile = toml::from_str(&fs::read_to_string(metadata)?)?;
+        ensure!(
+            matches!(profile.version, 1 | 2) && (!third || profile.version == 2),
+            "inconsistent key directory"
+        );
+        return Ok(profile.version);
+    }
+    if third {
+        return Ok(2);
+    }
+    ensure!(
+        !dir.join(KEYS[4]).try_exists()?,
+        "include profile.toml when importing a control key without USB"
+    );
+    Ok(1)
+}
+
 pub enum Setup<'a> {
     Import(&'a Path),
     Pair(&'a str, &'a str),
@@ -178,7 +231,18 @@ pub fn setup(mut p: Profile, alias: &str, mode: Setup) -> Result<Profile> {
         "invalid alias or identity"
     );
     ensure!(alias != "ports", "reserved profile name");
-    p.version = 1;
+    p.version = match (&p.usb, &mode) {
+        (Some(usb), _) => {
+            if usb.multiplexed() {
+                2
+            } else {
+                1
+            }
+        }
+        (None, Setup::Import(dir)) => import_version(dir)?,
+        _ => p.version,
+    };
+    ensure!(matches!(p.version, 1 | 2), "invalid profile version");
     p.alias = alias.to_string();
     let root = home()?;
     let lock = fs::File::create(root.join(".configure"))?;
@@ -200,8 +264,8 @@ pub fn setup(mut p: Profile, alias: &str, mode: Setup) -> Result<Profile> {
             .split_whitespace()
             .find_map(|v| v.strip_prefix("host=").map(String::from));
     }
-    let mut keys = [[0; 32]; 5];
-    let mut present = [false; 5];
+    let mut keys = [[0; 32]; 7];
+    let mut present = [false; 7];
     match mode {
         Setup::Import(from) => {
             for (i, file) in KEYS.iter().enumerate() {
@@ -221,7 +285,11 @@ pub fn setup(mut p: Profile, alias: &str, mode: Setup) -> Result<Profile> {
             }
             let (_, status) = p.usb.as_ref().context("pairing requires USB")?.console()?;
             present[..4].fill(true);
-            present[4] = status.split_whitespace().any(|s| s == "pair=2");
+            if p.version == 2 {
+                present.fill(true);
+            } else {
+                present[4] = status.split_whitespace().any(|s| s == "pair=2");
+            }
         }
         Setup::UsbOnly => {}
     }
@@ -236,23 +304,30 @@ pub fn setup(mut p: Profile, alias: &str, mode: Setup) -> Result<Profile> {
         let usb = p.usb.as_ref().context("pairing requires USB")?;
         let mut seed = [0; 48];
         rand_bytes(&mut seed)?;
+        let ordered = [0, 1, 5, 2, 3, 6, 4].map(|i| keys[i]);
         let frame = tznprobe_protocol::pair_frame(
             ssid.as_bytes(),
             password.as_bytes(),
-            &keys[..if present[4] { 5 } else { 4 }],
+            if p.version == 2 {
+                &ordered
+            } else {
+                &keys[..if present[4] { 5 } else { 4 }]
+            },
             &seed,
         )?;
         let (mut c, status) = usb.console()?;
         ensure!(
             status.contains("mode=live")
-                && status.matches("dtr=0 active=0").count() == 2
-                && shell(&mut *c, "sessions", "UART1 owner=")?
+                && status.matches("dtr=0 active=0").count() == usize::from(p.channels())
+                && shell(&mut *c, "sessions", usb.sessions_marker())?
                     .matches("owner=none monitor=0")
                     .count()
-                    == 2,
+                    == usize::from(p.channels()),
             "close sessions and diagnostics"
         );
-        if present[4] {
+        if p.version == 2 {
+            shell(&mut *c, "pair3", "pair ready v3")?;
+        } else if present[4] {
             ensure!(
                 status.split_whitespace().any(|s| s == "pair=2"),
                 "probe capabilities changed"
@@ -317,4 +392,29 @@ impl Drop for Pending {
             let _ = fs::remove_dir(path);
         }
     }
+}
+
+#[test]
+fn capabilities_and_key_roles() {
+    let mut profile = Profile {
+        version: 1,
+        ..Default::default()
+    };
+    assert_eq!(profile.channels(), 2);
+    assert_eq!(profile.pins(1).unwrap(), [10, 11, 12, 13]);
+    assert!(profile.pins(2).is_err());
+    profile.version = 2;
+    assert_eq!(profile.channels(), 3);
+    assert_eq!(profile.pins(2).unwrap(), [12, 1, 2, 21]);
+    for uart in 0..3 {
+        for monitor in [false, true] {
+            let role = if monitor { "monitor" } else { "uart" };
+            assert_eq!(
+                KEYS[endpoint(uart, monitor).unwrap()],
+                format!("{role}{uart}.key")
+            );
+        }
+    }
+    assert!(endpoint(3, false).is_err());
+    assert_eq!(KEYS[4], "control.key");
 }

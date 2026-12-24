@@ -24,6 +24,9 @@ use terminal::Tab;
 use tznprobe_core::{self as core, Line, Options, Profile, Setup, Via};
 
 fn main() -> eframe::Result<()> {
+    if core::mux_worker() {
+        return Ok(());
+    }
     if std::env::args_os().nth(1).as_deref() == Some(tznprobe_virtual::WORKER.as_ref()) {
         tznprobe_virtual::worker();
         return Ok(());
@@ -64,7 +67,7 @@ enum View {
     Firmware,
 }
 enum Update {
-    Devices(Vec<Profile>, Vec<[Option<String>; 2]>),
+    Devices(Vec<Profile>, Vec<Vec<Option<String>>>),
     Notice(String),
 }
 struct App {
@@ -76,7 +79,7 @@ struct App {
     history: history::Timeline,
     firmware: firmware::Panel,
     profiles: Vec<Profile>,
-    sessions: Vec<[Option<String>; 2]>,
+    sessions: Vec<Vec<Option<String>>>,
     chosen: String,
     uart: u8,
     via: Via,
@@ -113,7 +116,11 @@ impl App {
                     Ok(p) => {
                         let sessions = p
                             .iter()
-                            .map(|p| [0, 1].map(|i| core::status(&p.serial, i)))
+                            .map(|p| {
+                                (0..p.channels())
+                                    .map(|i| core::status(&p.serial, i))
+                                    .collect()
+                            })
                             .collect();
                         Update::Devices(p, sessions)
                     }
@@ -510,6 +517,7 @@ impl App {
                     .clicked()
                 {
                     self.chosen = p.alias.clone();
+                    self.uart = 0;
                     self.host.clear();
                     self.confirm = false;
                 }
@@ -517,7 +525,7 @@ impl App {
                     if let Some(h) = &p.host {
                         ui.small(h);
                     }
-                    for i in 0..2 {
+                    for i in 0..p.channels() {
                         let state = states[i as usize].as_deref().unwrap_or("–");
                         ui.selectable_value(&mut self.uart, i, format!("UART{i}    {state}"));
                     }
@@ -756,8 +764,13 @@ impl eframe::App for App {
                     }
                     ui.add_space(12.);
                     ui.horizontal(|ui| {
-                        ui.add_space((ui.available_width() / 2. - 124.).max(0.));
-                        for i in 0..2 {
+                        let count = self
+                            .profiles
+                            .iter()
+                            .find(|p| p.alias == self.chosen)
+                            .map_or(0, Profile::channels);
+                        ui.add_space((ui.available_width() / 2. - 62. * f32::from(count)).max(0.));
+                        for i in 0..count {
                             if ui
                                 .add_sized(
                                     [120., theme::CONTROL_MD],

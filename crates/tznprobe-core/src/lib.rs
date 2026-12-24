@@ -3,6 +3,8 @@ mod automation;
 pub mod control;
 pub mod history;
 mod local;
+mod mux;
+pub use mux::worker as mux_worker;
 mod profiles;
 mod recorder;
 pub mod workflow;
@@ -71,7 +73,10 @@ impl Options {
         bail!("detach timeout")
     }
     pub fn open(&self, kind: &str) -> Result<Session> {
-        ensure!(self.uart < 2, "UART must be 0 or 1");
+        ensure!(
+            self.uart < self.profile.channels(),
+            "UART unavailable on this probe"
+        );
         let p = &self.profile;
         let i = self.uart as usize;
         let via = self.via();
@@ -111,23 +116,27 @@ impl Options {
             }
             let usb = p.usb.as_ref().context("USB unavailable")?;
             usb.verify()?;
-            // An exclusive console may already be running diagnostics. Never
-            // steal it or drop its DTR. Firmware always enforces ownership.
-            let console = serial(&usb.ports[0], 115200).ok();
-            let port = serial(&usb.ports[i + 1], self.line.0[0])?;
-            thread::sleep(Duration::from_millis(60));
-            if let Some(mut console) = console {
-                let sessions = shell(&mut *console, "sessions", "UART1 owner=")?;
-                ensure!(
-                    sessions.contains(&format!("UART{i} owner=usb")),
-                    "UART busy or not granted"
-                );
+            if usb.multiplexed() {
+                mux::open(usb, self.uart)?
+            } else {
+                // An exclusive console may already be running diagnostics. Never
+                // steal it or drop its DTR. Firmware always enforces ownership.
+                let console = serial(&usb.ports[0], 115200).ok();
+                let port = serial(&usb.ports[i + 1], self.line.0[0])?;
+                thread::sleep(Duration::from_millis(60));
+                if let Some(mut console) = console {
+                    let sessions = shell(&mut *console, "sessions", "UART1 owner=")?;
+                    ensure!(
+                        sessions.contains(&format!("UART{i} owner=usb")),
+                        "UART busy or not granted"
+                    );
+                }
+                Port::Usb(port)
             }
-            Port::Usb(port)
         } else {
             let k = key(
                 &self.keys.clone().unwrap_or(p.dir()?),
-                i + 2 * self.monitor as usize,
+                endpoint(self.uart, self.monitor)?,
             )?;
             let number = (if self.monitor { 4100 } else { 4000 }) + i as u16;
             Port::Wifi(Wifi::connect(

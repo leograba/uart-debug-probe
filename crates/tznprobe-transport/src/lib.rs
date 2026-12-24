@@ -13,31 +13,47 @@ use tznprobe_protocol::{Event, OFFER, Parser, command, escape};
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Usb {
     pub serial: String,
-    pub ports: [String; 3],
+    pub ports: Vec<String>,
 }
 pub fn discover() -> Result<Vec<Usb>> {
-    let mut found = BTreeMap::<String, [Vec<String>; 3]>::new();
+    let mut found = BTreeMap::<String, Vec<Vec<String>>>::new();
     for port in serialport::available_ports()? {
         let SerialPortType::UsbPort(info) = port.port_type else {
             continue;
         };
-        if (info.vid, info.pid) != (0x2e8a, 4) || port.port_name.starts_with("/dev/tty.") {
+        let s3 = match (info.vid, info.pid) {
+            (0x2e8a, 4) => false,
+            (0x1209, 1)
+                if matches!(info.product.as_deref(), Some("tznprobe S3" | "tznprobe_S3")) =>
+            {
+                true
+            }
+            _ => continue,
+        };
+        if port.port_name.starts_with("/dev/tty.") {
             continue;
         }
         #[cfg(not(windows))]
-        if !matches!(
-            info.product.as_deref(),
-            Some("UART Debug Probe" | "UART_Debug_Probe" | "tznprobe")
-        ) {
+        if !s3
+            && !matches!(
+                info.product.as_deref(),
+                Some("UART Debug Probe" | "UART_Debug_Probe" | "tznprobe")
+            )
+        {
             continue;
         }
         let (Some(id), Some(interface @ (0 | 2 | 4))) = (info.serial_number, info.interface) else {
             continue;
         };
-        if id.len() != 16 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        if (s3 && interface == 4)
+            || id.len() != (if s3 { 12 } else { 16 })
+            || !id.bytes().all(|b| b.is_ascii_hexdigit())
+        {
             continue;
         }
-        found.entry(id.to_ascii_lowercase()).or_default()[interface as usize / 2]
+        found
+            .entry(id.to_ascii_lowercase())
+            .or_insert_with(|| vec![vec![]; if s3 { 2 } else { 3 }])[interface as usize / 2]
             .push(port.port_name);
     }
     Ok(found
@@ -45,7 +61,7 @@ pub fn discover() -> Result<Vec<Usb>> {
         .filter(|(_, p)| p.iter().all(|v| v.len() == 1))
         .map(|(serial, p)| Usb {
             serial,
-            ports: p.map(|mut v| v.remove(0)),
+            ports: p.into_iter().map(|mut v| v.remove(0)).collect(),
         })
         .collect())
 }
@@ -88,6 +104,16 @@ pub fn wait_for(p: &mut dyn SerialPort, expected: &str) -> Result<String> {
     bail!("USB console response timed out")
 }
 impl Usb {
+    pub fn multiplexed(&self) -> bool {
+        self.ports.len() == 2
+    }
+    pub fn sessions_marker(&self) -> &'static str {
+        if self.multiplexed() {
+            "UART2 owner="
+        } else {
+            "UART1 owner="
+        }
+    }
     /// A desktop selection can outlive the original USB enumeration.
     pub fn verify(&self) -> Result<()> {
         ensure!(
@@ -102,10 +128,19 @@ impl Usb {
         self.verify()?;
         let mut p = serial(&self.ports[0], 115200)?;
         std::thread::sleep(Duration::from_millis(100));
-        let s = shell(&mut *p, "status", "UART1 dtr=")?;
+        let s = shell(
+            &mut *p,
+            "status",
+            if self.multiplexed() {
+                "UART2 dtr="
+            } else {
+                "UART1 dtr="
+            },
+        )?;
         ensure!(
             (s.contains("UART Debug Probe ") || s.contains("tznprobe "))
-                && s.contains("usb=configured"),
+                && s.contains("usb=configured")
+                && (!self.multiplexed() || (s.contains("channels=3") && s.contains("pair=3"))),
             "unexpected console identity"
         );
         Ok((p, s))
@@ -288,7 +323,13 @@ impl Wifi {
     }
 }
 
+pub trait Multiplexed: Send {
+    fn control(&mut self, cmd: u8, value: u32) -> Result<u32>;
+    fn read(&mut self, data: &mut [u8]) -> Result<usize>;
+    fn write(&mut self, data: &[u8]) -> Result<()>;
+}
 pub enum Port {
+    Mux(Box<dyn Multiplexed>),
     Usb(Box<dyn SerialPort>),
     Wifi(Wifi),
 }
@@ -303,6 +344,9 @@ impl Port {
         let Self::Usb(p) = self else {
             if let Self::Wifi(w) = self {
                 return w.control(cmd, v);
+            }
+            if let Self::Mux(m) = self {
+                return m.control(cmd, v);
             }
             unreachable!()
         };
@@ -356,6 +400,7 @@ impl Port {
     }
     pub fn read(&mut self, b: &mut [u8]) -> Result<usize> {
         match self {
+            Self::Mux(m) => m.read(b),
             Self::Usb(p) => read_some(&mut **p, b),
             Self::Wifi(w) => {
                 if w.pending.is_empty() {
@@ -370,6 +415,7 @@ impl Port {
     }
     pub fn write(&mut self, data: &[u8]) -> Result<()> {
         match self {
+            Self::Mux(m) => return m.write(data),
             Self::Usb(p) => {
                 p.set_timeout(Duration::from_secs(4))?;
                 p.write_all(data)?;

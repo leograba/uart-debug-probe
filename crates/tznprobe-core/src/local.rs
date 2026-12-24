@@ -13,7 +13,10 @@ use std::{
     time::Duration,
 };
 fn path(serial: &str, uart: u8) -> Result<PathBuf> {
-    ensure!(valid_name(serial) && uart < 2, "invalid session identity");
+    ensure!(
+        valid_name(serial) && (uart < 3 || uart == 255),
+        "invalid session identity"
+    );
     Ok(home()?.join(format!(".{serial}-{uart}.lease")))
 }
 #[derive(Serialize, Deserialize)]
@@ -45,9 +48,13 @@ fn record(serial: &str, uart: u8) -> Result<Record> {
     Ok(serde_json::from_reader(fs::File::open(path)?)?)
 }
 pub fn status(serial: &str, uart: u8) -> Option<String> {
+    if uart >= 3 {
+        return None;
+    }
     record(serial, uart).ok().map(|r| r.status)
 }
 pub fn subscribe(serial: &str, uart: u8, detach: bool) -> Result<Stream> {
+    ensure!(uart < 3, "invalid session channel");
     let r = record(serial, uart)?;
     let mut conn = Stream::connect(r.endpoint()?)?;
     conn.write_all(&r.secret)?;
@@ -291,6 +298,29 @@ pub fn lock_writer(file: &fs::File) -> Result<()> {
             }
             Err(fs::TryLockError::WouldBlock) => anyhow::bail!("UART already in use"),
             Err(fs::TryLockError::Error(e)) => return Err(e.into()),
+        }
+    }
+}
+
+// Separate namespace from UART leases. No observer or detach commands here.
+pub(crate) fn mux_connect(serial: &str, channel: u8) -> Result<Stream> {
+    let r = record(serial, 255)?;
+    ensure!(r.status == "mux-v1", "unexpected worker");
+    let mut stream = Stream::connect(r.endpoint()?)?;
+    stream.write_all(&r.secret)?;
+    stream.write_all(&[channel])?;
+    stream.set_nonblocking(true)?;
+    Ok(stream)
+}
+impl Lease {
+    pub(crate) fn mux_accept(&self) -> Result<Option<(Stream, [u8; 32])>> {
+        match self.listener.accept() {
+            Ok(s) => {
+                s.set_nonblocking(true)?;
+                Ok(Some((s, self.record.secret)))
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(None),
+            Err(e) => Err(e.into()),
         }
     }
 }

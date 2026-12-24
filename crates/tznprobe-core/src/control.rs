@@ -170,7 +170,7 @@ impl Action {
         let strap = t.recovery_connected == Some(true) && f.strap != Polarity::Absent;
         let reset = t.reset_connected && f.reset;
         let button = t.power_button_connected && f.button;
-        let base = 2 + 8 * t.uart;
+        let [reset_pin, button_pin, supply_pin, strap_pin] = [0, 1, 2, 3];
         let mut delay = [0; 3];
         let (code, pins) = match self {
             On {} | Off {} | Cycle { .. } => {
@@ -191,7 +191,7 @@ impl Action {
                     }
                     _ => unreachable!(),
                 };
-                (code, vec![base + 2])
+                (code, vec![supply_pin])
             }
             Assert { .. } | Release {} | Hold { .. } | ReleaseReset {} | Reset {} | Button {} => {
                 if let Assert { timeout_ms } | Hold { timeout_ms } = self {
@@ -206,12 +206,12 @@ impl Action {
                         ensure!(strap, "recovery signal unavailable");
                         (
                             if matches!(self, Release {}) { 5 } else { 4 },
-                            vec![base + 3],
+                            vec![strap_pin],
                         )
                     }
                     Button {} => {
                         ensure!(button, "power button unavailable");
-                        (9, vec![base + 1])
+                        (9, vec![button_pin])
                     }
                     _ => {
                         ensure!(reset, "reset unavailable");
@@ -221,7 +221,7 @@ impl Action {
                                 ReleaseReset {} => 7,
                                 _ => 6,
                             },
-                            vec![base],
+                            vec![reset_pin],
                         )
                     }
                 }
@@ -231,8 +231,8 @@ impl Action {
                 recipe.validate(supply, strap, reset)?;
                 delay = [recipe.discharge_ms, recipe.setup_ms, recipe.sample_ms];
                 match recipe.method {
-                    Method::ColdBoot => (10, vec![base + 2, base + 3]),
-                    Method::Reset => (11, vec![base, base + 3]),
+                    Method::ColdBoot => (10, vec![supply_pin, strap_pin]),
+                    Method::Reset => (11, vec![reset_pin, strap_pin]),
                 }
             }
             Cancel { id } => {
@@ -257,6 +257,7 @@ impl Controller {
         let target = Target::named(name)?;
         ensure!(target.name == name, "target identity changed");
         let profile = select(Some(&target.probe))?;
+        profile.pins(target.uart)?;
         let mut options = Options {
             profile,
             uart: target.uart,
@@ -369,6 +370,8 @@ impl Controller {
             "target reserved or worker lease lost"
         );
         let (_, timing_ms, pins) = action.compile(&self.target, state.fixture)?;
+        let wiring = self.options.profile.pins(self.target.uart)?;
+        let pins = pins.into_iter().map(|pin| wiring[pin as usize]).collect();
         let id = match action {
             Action::Cancel { id } => {
                 ensure!(
@@ -647,7 +650,7 @@ mod validation {
         t.supply_connected = Some(true);
         assert!(Action::On {}.compile(&t, Fixture::default()).is_err());
         t.uart = 1;
-        assert_eq!(Action::On {}.compile(&t, relay).unwrap().2, [12]);
+        assert_eq!(Action::On {}.compile(&t, relay).unwrap().2, [2]);
         t.recovery_connected = Some(true);
         t.recovery = Some(Recipe {
             method: Method::ColdBoot,
@@ -662,7 +665,7 @@ mod validation {
         };
         assert_eq!(
             Action::Enter {}.compile(&t, full).unwrap(),
-            (10, [1000, 100, 3000], vec![12, 13])
+            (10, [1000, 100, 3000], vec![2, 3])
         );
         assert!(Action::Assert { timeout_ms: 0 }.compile(&t, full).is_err());
         assert!(

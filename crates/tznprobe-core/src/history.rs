@@ -130,7 +130,7 @@ impl History {
 
     pub fn start(&self, id: &str, probe: &str, uart: u8, transport: &str) -> Result<()> {
         ensure!(
-            uart < 2
+            uart < 3
                 && crate::valid_name(probe)
                 && crate::valid_name(id)
                 && matches!(transport, "usb" | "wifi"),

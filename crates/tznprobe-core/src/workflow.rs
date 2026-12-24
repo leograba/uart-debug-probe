@@ -104,6 +104,7 @@ impl Plan {
             private,
             ..Default::default()
         };
+        options.profile.pins(t.uart)?;
         options.via = options.via();
         if options.via == Via::Wifi {
             ensure!(
@@ -204,9 +205,12 @@ impl Run {
             .iter()
             .any(|s| matches!(s, Step::Reset {} | Step::PowerButton {}))
     }
-    /// The probe pin a fixture pulse drives: GP2/GP3 for UART0, GP10/GP11 for UART1.
+    /// Physical pin validated during preparation.
     fn gpio(&self, button: bool) -> u8 {
-        2 + u8::from(button) + 8 * self.options.uart
+        self.options
+            .profile
+            .pins(self.options.uart)
+            .expect("validated target")[usize::from(button)]
     }
     pub fn preview(&self) -> String {
         let o = &self.options;
@@ -288,7 +292,7 @@ impl Run {
             digest.update(&k);
         }
         if self.uart && o.via == Via::Wifi {
-            digest.update(&key(&o.profile.dir()?, o.uart as usize)?);
+            digest.update(&key(&o.profile.dir()?, crate::endpoint(o.uart, false)?)?);
         }
         let hash = digest
             .finish()

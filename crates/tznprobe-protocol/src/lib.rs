@@ -1,4 +1,5 @@
 //! Shared, incremental Telnet COM-PORT codec and firmware v1/v2 pairing ABI.
+pub mod mux;
 use anyhow::{Result, bail, ensure};
 
 pub fn pair_frame(
@@ -15,15 +16,23 @@ pub fn pair_frame(
         (8..=63).contains(&password.len()) && !password.contains(&0),
         "invalid WPA2 passphrase"
     );
-    let mut bytes = vec![1, ssid.len() as u8, password.len() as u8];
+    let roles = match keys.len() {
+        4 | 5 => 4,
+        7 => 6,
+        _ => bail!("expected four, five or seven keys"),
+    };
+    let mut bytes = vec![
+        if roles == 6 { 2 } else { 1 },
+        ssid.len() as u8,
+        password.len() as u8,
+    ];
     bytes.extend(ssid);
     bytes.resize(35, 0);
     bytes.extend(password);
     bytes.resize(98, 0);
-    ensure!(matches!(keys.len(), 4 | 5), "expected four or five keys");
-    bytes.extend(keys[..4].as_flattened());
+    bytes.extend(keys[..roles].as_flattened());
     bytes.extend(seed);
-    bytes.extend(keys[4..].as_flattened());
+    bytes.extend(keys[roles..].as_flattened());
     bytes.extend(crc32fast::hash(&bytes).to_le_bytes());
     let mut frame = Vec::with_capacity(bytes.len() * 2 + 1);
     for b in bytes {
@@ -209,6 +218,10 @@ mod tests {
         let frame = pair_frame(b"a", b"password", &[[7; 32]; 5], &[6; 48]).unwrap();
         assert_eq!(frame.len(), 621);
         assert_eq!(&frame[548..612], b"07".repeat(32));
+        let frame = pair_frame(b"a", b"password", &[[7; 32]; 7], &[6; 48]).unwrap();
+        assert_eq!(frame.len(), 749);
+        assert_eq!(&frame[..8], b"02010861");
+        assert_eq!(&frame[580..676], b"06".repeat(48));
         assert!(pair_frame(b"", b"password", &[[0; 32]; 4], &[0; 48]).is_err());
     }
 }

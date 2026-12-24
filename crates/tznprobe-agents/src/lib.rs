@@ -252,7 +252,7 @@ impl Server {
 
     async fn live(&self, p: Live, ctx: RequestContext<RoleServer>) -> Result<Value> {
         ensure!(
-            core::valid_name(&p.probe) && p.uart < 2,
+            core::valid_name(&p.probe) && p.uart < 3,
             "invalid probe or UART"
         );
         let timeout = p.timeout.unwrap_or(10);

@@ -61,3 +61,54 @@ recovery, host ownership, hardware watchdog coverage and setup idempotency.
 The pinned vendor request API does return a net_buf pointer for IN. The OUT
 stall remains unresolved. No shipping protocol depends on vendor requests.
 The lab now checks private serial identity and descriptor patch applicability.
+
+## Integrated firmware and host qualification
+
+Use `./probe setup --esp`, then `./probe build --esp --guarded`. The guard
+requests ROM download after 90 seconds. Check the ROM identity again before
+using `./probe build --esp`. The flash image is a single S3 ROM binary at
+offset zero. Preserve the storage partition beginning at 0x3b0000.
+
+**Private lab builds only.** The temporary [1209:0001](https://pid.codes/1209/0001/)
+identifier is shared with other experiments. Do not redistribute devices
+with it. A production allocation is required for release.
+
+The console is interface 0. Interface 2 carries framed traffic for all
+three channels. The native host worker owns interface 2 and each client
+owns one channel. A failed exchange ends the session. Writes of unknown
+outcome are never replayed. The USB console remains available during data
+transfer. Closing the diagnostics console ends internal loopback.
+
+| Channel | UART | TX | RX | Reset | Button | Supply | Strap |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A | 1 | 17 | 18 | 4 | 5 | 6 | 7 |
+| B | 2 | 15 | 16 | 8 | 9 | 10 | 11 |
+| C | 0 | 13 | 14 | 12 | 1 | 2 | 21 |
+
+Linux tests returned distinct random 1024-byte streams on all three
+channels concurrently via separate CLI processes on USB and again via
+TLS. Six simultaneous TLS connections plus repeated control requests
+returned the expected permission error for unprovisioned physical control.
+Association is asynchronous. Wait for the interface to leave dormancy
+before checking DHCP. The same stored credentials survived reflashing.
+These tests used internal UART loopback. Physical pin behavior, RGB
+placement, wired fault injection and other host OSes remain unverified.
+
+Firmware review by Claude Fable 5.2, pass 1. Enabled error interrupts after
+confirming the pinned Zephyr ISR already latches and maps the error bits.
+Isolated TX pads in self-test, corrected the TP1 bound for channel C,
+bounded receive processing per IRQ lock and distinguished normal watchdog
+restarts from guarded recovery. The existing ownership check rejects a
+network writer while USB owns a channel. Retain fail-closed behavior for
+lost replies. A hung device before watchdog initialization may still need
+manual recovery.
+
+Host review by Claude Fable 5.2, pass 1. Profile imports use the source
+profile version when supplied. Include profile.toml with a delegated
+control key to avoid ambiguous pin previews. A worker startup lock now
+precedes negotiation and the per-user address appears only after HELLO.
+Incomplete local frames expire. Public status and detach reject the
+reserved worker channel. The worker uses the data handshake independently
+of the console. On Linux, killing the first CLI left the other two channels
+active. A replacement client reopened its channel and all three returned
+distinct random payloads with the diagnostics console held open.

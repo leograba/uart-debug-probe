@@ -73,7 +73,7 @@ fn run() -> Result<()> {
         serde_json::from_reader(std::io::stdin().lock())?;
     let p = &mut options.profile;
     ensure!(
-        tznprobe_core::valid_name(&p.alias) && options.uart < 2 && !options.monitor,
+        tznprobe_core::valid_name(&p.alias) && options.uart < p.channels() && !options.monitor,
         "invalid attachment"
     );
     p.usb = list()?
@@ -200,7 +200,7 @@ pub fn cleanup() -> Result<()> {
             if !entry.file_type()?.is_dir() {
                 continue;
             }
-            for i in 0..2 {
+            for i in 0..3 {
                 let link = entry.path().join(format!("uart{i}"));
                 if let Ok(lock) = std::fs::File::open(link.with_extension("owner"))
                     && lock.try_lock().is_ok()

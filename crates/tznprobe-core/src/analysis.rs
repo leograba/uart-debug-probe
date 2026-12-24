@@ -59,7 +59,7 @@ impl Target {
             matches!(t.schema, 1 | 2)
                 && crate::valid_name(&t.name)
                 && crate::valid_name(&t.probe)
-                && t.uart < 2,
+                && t.uart < 3,
             "invalid target identity"
         );
         ensure!(
