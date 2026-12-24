@@ -240,8 +240,10 @@ after writing. A successful return requires the matching runtime identity,
 location, uptime and descriptor. Keep the target harness disconnected.
 
 Linux dry runs accepted each board's own image and rejected both crossed
-pairs. Real writes to date used esptool on the S3. End-to-end espflash
-qualification is outstanding. Private IDs block tag publication.
+pairs. A Rust write left the S3 in software-forced ROM. Independent
+esptool verification confirmed the digest before a watchdog reset. The
+corrected Rust CLI reinstalled the image from a running S3 and confirmed
+re-enumeration and firmware identity. Private IDs block tag publication.
 
 Two tools-disabled review passes by Claude Fable 5.2 covered maintenance
 and release assembly. The host derives its USB IDs from the board config.
@@ -249,6 +251,8 @@ A tag requires a production identity and the build checks the resolved
 Kconfig and storage boundary. A manual rehearsal does not publish a
 release. The S3 writer stays locked through reset. In espflash 4.7.0,
 write_bins_to_flash calls finish with reboot enabled and the ESP target
-calls reset_after. Each app creates fresh progress state per operation.
+calls reset_after. Its automatic watchdog policy can skip forced recovery.
+Use NoResetNoStub and explicitly call the S3 RTC watchdog reset after a
+successful write. Each app creates fresh progress state per operation.
 Local packaging with both firmware images and synthetic host archives
 verified the 13 manifest entries and both guide-generation paths.

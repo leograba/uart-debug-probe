@@ -165,6 +165,9 @@ def build(guarded=False, esp=False):
 
     from firmware import ESP_BOARD, check_esp_identity, describe, describe_esp
 
+    board = ESP_BOARD if esp else BOARD
+    # Cached west builds can retain a pre-port CONF_FILE containing only prj.conf.
+    config = ROOT / "app/boards" / (board.replace("/", "_") + ".conf")
     variant = "guarded" if guarded else "normal"
     dest = OUT / (f"s3-{variant}" if esp else variant)
     image = dest / ("zephyr/zephyr.bin" if esp else "zephyr/zephyr.uf2")
@@ -180,11 +183,12 @@ def build(guarded=False, esp=False):
         "west",
         "build",
         "-b",
-        ESP_BOARD if esp else BOARD,
+        board,
         "-d",
         dest,
         ROOT / "app",
         "--",
+        f"-DCONF_FILE={ROOT / 'app/prj.conf'};{config}",
         f"-DPROBE_REVISION={revision}",
         f"-DAPP_BUILD_VERSION={revision}",
         f"-DCONFIG_PROBE_GUARDED={'y' if guarded else 'n'}",

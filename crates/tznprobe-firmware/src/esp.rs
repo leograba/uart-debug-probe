@@ -41,7 +41,7 @@ pub(super) fn write(v: &Recovery, id: &str, bytes: &[u8]) -> Result<()> {
     let conn = Connection::new(
         port,
         info,
-        ResetAfterOperation::WatchdogReset,
+        ResetAfterOperation::NoResetNoStub,
         ResetBeforeOperation::NoReset,
         115200,
     );
@@ -56,5 +56,8 @@ pub(super) fn write(v: &Recovery, id: &str, bytes: &[u8]) -> Result<()> {
         "expected the selected 16 MiB ESP32-S3"
     );
     flasher.write_bin_to_flash(0, bytes, &mut DefaultProgressCallback)?;
+    // The automatic watchdog policy skips software-forced ROM entry.
+    // Explicitly reset the verified S3 after completing the stub write.
+    Chip::Esp32s3.rtc_wdt_reset(flasher.connection())?;
     Ok(())
 }

@@ -20,6 +20,9 @@ struct endpoint {
 	struct client client;
 };
 
+/* A listener and client per role, plus one socket for rejecting a busy client. */
+BUILD_ASSERT(CONFIG_TLS_MAX_CREDENTIALS_NUMBER >= 2 * (ENDPOINTS + 1));
+BUILD_ASSERT(CONFIG_NET_SOCKETS_TLS_MAX_CONTEXTS >= 2 * (ENDPOINTS + 1) + 1);
 static struct endpoint endpoints[ENDPOINTS + 1];
 static int count;
 static const uint8_t identity[] = "probe";
