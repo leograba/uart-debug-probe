@@ -255,6 +255,8 @@ def pinned():
 
 def manifest(tag):
     files = [filename(tag, t, p) for t in TOOLS for p in PLATFORMS] + firmware.FILES
+    if not source_tag():
+        files += firmware.ESP_FILES
     if sorted(p.name for p in DIST.iterdir()) != sorted(files):
         raise ValueError("incomplete release or unexpected files")
     data = {
@@ -269,6 +271,7 @@ def manifest(tag):
         data["firmware_source_tag"] = CARRIED
     else:
         data["firmware"] = firmware.verify(DIST, os.environ["GITHUB_SHA"])
+        data["esp_firmware"] = firmware.verify_esp(DIST, os.environ["GITHUB_SHA"])
     (DIST / "release.json").write_text(json.dumps(data, indent=2) + "\n")
     sums = []
     for name in files + ["release.json"]:
@@ -330,6 +333,28 @@ def guide(tag, site, repo, strict=True, released=False):
             raise ValueError("firmware metadata mismatch")
     elif not released:
         raise ValueError("missing firmware manifest")
+    esp = data.get("esp_firmware")
+    if esp is not None:
+        if (
+            not isinstance(meta, dict)
+            or not isinstance(esp, dict)
+            or esp.get("board") != firmware.ESP_BOARD
+            or esp.get("version") != version
+            or esp.get("variant") != "normal"
+            or esp.get("commit") != source
+        ):
+            raise ValueError("invalid ESP firmware manifest")
+        base = f"tznprobe-firmware-v{version}-esp32s3-n16r8"
+        binary, side = base + ".bin", base + ".json"
+        if (
+            any(data["assets"].count(a) != 1 for a in (binary, side))
+            or hashlib.sha256((DIST / binary).read_bytes()).hexdigest() != esp.get("sha256")
+            or json.loads((DIST / side).read_text()) != esp
+        ):
+            raise ValueError("ESP firmware digest or sidecar mismatch")
+        if not released and esp != firmware.verify_esp(DIST, source):
+            raise ValueError("ESP firmware metadata mismatch")
+        extras.extend([binary, side])
     archives = [a for a in data["assets"] if a not in extras]
     found = [name.fullmatch(asset) for asset in archives]
     expected = sorted(filename(tag, t, p) for t in TOOLS for p in PLATFORMS)
@@ -392,6 +417,12 @@ def guide(tag, site, repo, strict=True, released=False):
         else "<p>Firmware downloads and the Firmware panel start with tznprobe 3.1. "
         'For this release <a href="get-started.html#build">build from source</a>.</p>'
     )
+    if esp is not None:
+        fw_links += (
+            f"<h3>ESP32-S3 N16R8 firmware {version}</h3>"
+            f'<p>Use the native USB connector. <a href="{url}/{binary}">{binary}</a> · '
+            f'<a href="{url}/{side}">metadata</a> · <a href="{url}/{extras[2]}">notices</a></p>'
+        )
     downloads = (
         f'<section class="content" id="release-downloads"><h2>Downloads · {tag}</h2>'
         '<div class="table"><table><thead><tr><th>Platform</th><th>Desktop app</th>'

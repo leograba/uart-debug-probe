@@ -31,6 +31,12 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             git merge-base --is-ancestor HEAD refs/remotes/origin/main
             tag="$GITHUB_REF_NAME"
+            config=app/boards/esp32s3_devkitc_esp32s3_procpu.conf
+            test -s "$config"
+            if grep -Ei '^CONFIG_PROBE_PID=0x0*1$' "$config"; then
+              echo "Private USB test identity cannot be published"
+              exit 1
+            fi
           else
             tag=v$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])')-rc.1
           fi
@@ -44,9 +50,11 @@ jobs:
           if [[ -z "$source" ]] && git diff --quiet "$previous" HEAD -- app west.yml requirements.lock dev/firmware.py; then
             echo "Name the last firmware release in BUNDLES and CARRIED before a host-only release"; exit 1
           fi
-          echo "firmware_source=${source%% *}" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if [[ $tag == *-* ]]; then echo stable=false; else echo stable=true; fi >> "$GITHUB_OUTPUT"
+          {
+            echo "firmware_source=${source%% *}"
+            echo "tag=$tag"
+            if [[ $tag == *-* ]]; then echo stable=false; else echo stable=true; fi
+          } >> "$GITHUB_OUTPUT"
 
   # Lint and tests run beside the release build, not before it: a platform
   # takes the longer of the two jobs. Nothing from this job is shipped.
@@ -204,7 +212,9 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y python3-venv libudev-dev gensio-bin picocom tio minicom
-          ./probe setup
+          ./probe setup --esp
+          ./probe build --esp
+          ./probe build --esp --guarded
           ./probe check
       - name: Build the firmware, or carry it from the release that built it
         env:
@@ -239,6 +249,8 @@ jobs:
           path: |
             dist/tznprobe-firmware-*-pico-w.uf2
             dist/tznprobe-firmware-*-pico-w.json
+            dist/tznprobe-firmware-*-esp32s3-n16r8.bin
+            dist/tznprobe-firmware-*-esp32s3-n16r8.json
             dist/FIRMWARE-NOTICES.txt
           if-no-files-found: error
           retention-days: 5
@@ -317,7 +329,7 @@ jobs:
 
           Choose the archive matching your operating system and CPU. Check it against **SHA256SUMS**. See the [user guide](https://leograba.github.io/uart-debug-probe/) for installation and pairing.
 
-          The **UF2** is for the original Raspberry Pi Pico W (RP2040) only. Disconnect targets and use the Firmware panel or tznprobe firmware to install over USB. See **FIRMWARE-NOTICES.txt** for third-party terms. This unofficial build uses a prototype USB identity. The apps also work with firmware 2.0.x. Windows builds are unsigned and macOS builds are ad hoc signed.'
+          The **UF2** is for the original Raspberry Pi Pico W (RP2040) only. The **BIN** is for ESP32-S3 N16R8 via native USB. Disconnect targets and use the Firmware panel or tznprobe firmware to install over USB. See **FIRMWARE-NOTICES.txt** for third-party terms. This unofficial build uses a prototype USB identity. The apps also work with firmware 2.0.x. Windows builds are unsigned and macOS builds are ad hoc signed.'
           fi
           find dist -type f -printf '%f\n' | sort > expected-assets
           gh release view "$TAG" --json assets --jq '.assets[].name' | sort > current-assets

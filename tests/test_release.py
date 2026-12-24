@@ -61,6 +61,20 @@ def sample(folder):
     return meta
 
 
+def sample_esp(folder):
+    data = bytearray(512)
+    data[0], data[3], data[12] = 0xE9, 0x4F, 9
+    commit = "ab" * 20
+    marker = (
+        f"TZNPROBE-ESP/1|{firmware.ESP_BOARD}|normal|{firmware.VERSION}|{commit[:12]}|2|END"
+    ).encode()
+    data[32 : 32 + len(marker)] = marker
+    meta = firmware.describe_esp(data, "normal", commit, commit[:12])
+    (folder / firmware.ESP_FILES[0]).write_bytes(data)
+    (folder / firmware.ESP_FILES[1]).write_text(json.dumps(meta))
+    return meta
+
+
 def test_release_set(tmp_path, monkeypatch):
     monkeypatch.setattr(release, "DIST", tmp_path)
     monkeypatch.setenv("GITHUB_SHA", "ab" * 20)
@@ -98,6 +112,7 @@ def test_release_set(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="unknown firmware source"):
         release.manifest(tag)
     # Firmware built at the release commit.
+    esp = sample_esp(tmp_path)
     monkeypatch.setenv("FIRMWARE_SOURCE", "")
     monkeypatch.setenv("GITHUB_SHA", "ff" * 20)
     with pytest.raises(ValueError, match="Unexpected firmware commit"):
@@ -105,9 +120,10 @@ def test_release_set(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_SHA", meta["commit"])
     release.manifest(tag)
     data = json.loads((tmp_path / "release.json").read_text())
-    assert len(data["assets"]) == 11 and data["firmware"] == meta
+    assert len(data["assets"]) == 13 and data["firmware"] == meta
+    assert data["esp_firmware"] == esp
     assert "bundled_firmware" not in data
-    assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 12
+    assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 14
     image = tmp_path / firmware.FILES[0]
     image.write_bytes(image.read_bytes().replace(b"normal", b"danger"))
     with pytest.raises(ValueError):
@@ -133,6 +149,7 @@ def test_firmware_source_follows_the_inputs(monkeypatch):
     source = release.BUNDLES[release.CARRIED][0]
     assert calls[-1] == ["git", "diff", "--quiet", source, "HEAD", "--", *release.INPUTS]
     monkeypatch.setattr(release.subprocess, "run", run(1))
+    monkeypatch.setattr(release.firmware, "NAME", "tznprobe-firmware-v2.3.0-pico-w")
     with pytest.raises(ValueError, match="bump the firmware version"):
         release.source_tag()
     monkeypatch.setattr(release.firmware, "NAME", "tznprobe-firmware-v9.9.9-pico-w")

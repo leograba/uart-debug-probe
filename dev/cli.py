@@ -163,7 +163,7 @@ def setup(esp=False):
 def build(guarded=False, esp=False):
     import json
 
-    from firmware import ESP_BOARD, describe, describe_esp
+    from firmware import ESP_BOARD, check_esp_identity, describe, describe_esp
 
     variant = "guarded" if guarded else "normal"
     dest = OUT / (f"s3-{variant}" if esp else variant)
@@ -192,6 +192,8 @@ def build(guarded=False, esp=False):
         f"-DWEST_TOPDIR={WS}",
         cwd=WS,
     )
+    if esp:
+        check_esp_identity(image.parent)
     meta = (describe_esp if esp else describe)(image.read_bytes(), variant, commit, revision)
     image.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n")
     (dest / "revision").write_text(revision + "\n")

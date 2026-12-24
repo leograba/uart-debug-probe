@@ -62,7 +62,7 @@ def describe(data, variant, commit, revision):
         "end_exclusive": BASE + len(payload),
         "pairing_layout": 1,
         "sha256": hashlib.sha256(data).hexdigest(),
-        "hosts": ">=3.1.0, <4.0.0",
+        "hosts": ">=4.0.0, <5.0.0",
     }
 
 
@@ -85,12 +85,20 @@ def package(folder):
     folder.mkdir(exist_ok=True)
     for ext, name in zip(("uf2", "json"), FILES[:2], strict=True):
         shutil.copyfile(built / f"zephyr.{ext}", folder / name)
+    s3 = Path("out/s3-normal/zephyr")
+    check_esp_identity(s3, publish=os.environ.get("GITHUB_EVENT_NAME") == "push")
+    for ext, name in zip(("bin", "json"), ESP_FILES, strict=True):
+        shutil.copyfile(s3 / f"zephyr.{ext}", folder / name)
+    verify_esp(folder, os.environ["GITHUB_SHA"])
     ws = Path(".probe/ws")
     texts = [
-        "tznprobe firmware for the original Raspberry Pi Pico W (RP2040)",
+        "tznprobe firmware for the original Raspberry Pi Pico W (RP2040) and ESP32-S3 N16R8",
         "Third-party notices and license texts for this firmware build.",
     ]
     for label, file in [
+        ("Espressif HAL", "modules/hal/espressif/LICENSE"),
+        ("Espressif radio libraries", "modules/hal/espressif/zephyr/blobs/license.txt"),
+        ("Xtensa HAL", "modules/hal/xtensa/LICENSE"),
         ("Zephyr RTOS", "zephyr/LICENSE"),
         ("Arm CMSIS", "modules/hal/cmsis_6/LICENSE"),
         ("Raspberry Pi Pico SDK", "modules/hal/rpi_pico/LICENSE.TXT"),
@@ -134,6 +142,7 @@ def describe_esp(data, variant, commit, revision):
     return dict(
         schema=1,
         board=ESP_BOARD,
+        family=9,
         version=VERSION,
         variant=variant,
         revision=revision,
@@ -145,3 +154,39 @@ def describe_esp(data, variant, commit, revision):
         sha256=hashlib.sha256(data).hexdigest(),
         hosts=">=4.0.0, <5.0.0",
     )
+
+
+ESP_FILES = [ESP_NAME + ".bin", ESP_NAME + ".json"]
+
+
+def verify_esp(folder, commit):
+    if not re.fullmatch("[0-9a-f]{40}", commit):
+        raise ValueError("Unexpected ESP firmware commit")
+    data = (folder / ESP_FILES[0]).read_bytes()
+    meta = describe_esp(data, "normal", commit, commit[:12])
+    if json.loads((folder / ESP_FILES[1]).read_text()) != meta:
+        raise ValueError("Wrong ESP firmware metadata or checksum")
+    return meta
+
+
+def check_esp_identity(build, publish=False):
+    """Check what Kconfig and devicetree actually selected for the ROM image."""
+
+    def ids(path):
+        config = path.read_text()
+        return tuple(
+            int(re.search(rf"^CONFIG_PROBE_{key}=(0x[0-9a-fA-F]+)$", config, re.M)[1], 16)
+            for key in ("VID", "PID")
+        )
+
+    actual = ids(build / ".config")
+    if actual != ids(Path("app/boards/esp32s3_devkitc_esp32s3_procpu.conf")):
+        raise ValueError("Host and ESP firmware USB identities differ")
+    if publish and actual == (0x1209, 1):
+        raise ValueError("Private USB test identity cannot be published")
+    dts = (build / "zephyr.dts").read_text()
+    storage = re.search(
+        r"storage_partition:\s*partition@[a-f0-9]+\s*\{[^}]*?reg\s*=\s*<\s*(0x[0-9a-f]+)", dts
+    )
+    if not storage or int(storage[1], 16) != ESP_LIMIT:
+        raise ValueError("Unexpected ESP storage partition offset")
