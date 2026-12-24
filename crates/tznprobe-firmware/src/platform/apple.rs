@@ -38,8 +38,14 @@ fn devices(pid: u64) -> Result<Vec<(String, Dictionary)>> {
         .filter_map(Value::as_dictionary)
     {
         let number = |k: &str| node.get(k).and_then(Value::as_unsigned_integer);
-        if number("idVendor") == Some(0x2e8a)
-            && number("idProduct") == Some(pid)
+        if (matches!(
+            (pid, number("idVendor"), number("idProduct")),
+            (3, Some(0x2e8a), Some(3))
+                | (4, Some(0x2e8a), Some(4))
+                | (4, Some(0x303a), Some(0x1001))
+        ) || (pid == 4
+            && number("idVendor") == Some(tznprobe_transport::S3_USB.0.into())
+            && number("idProduct") == Some(tznprobe_transport::S3_USB.1.into())))
             && let Some(port) = number("locationID").filter(|p| *p != 0)
         {
             out.push((format!("{port:08x}"), node.clone()));

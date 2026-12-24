@@ -10,6 +10,7 @@ use std::{
 };
 use tznprobe_protocol::{Event, OFFER, Parser, command, escape};
 
+include!(concat!(env!("OUT_DIR"), "/usb.rs"));
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Usb {
     pub serial: String,
@@ -23,8 +24,9 @@ pub fn discover() -> Result<Vec<Usb>> {
         };
         let s3 = match (info.vid, info.pid) {
             (0x2e8a, 4) => false,
-            (0x1209, 1)
-                if matches!(info.product.as_deref(), Some("tznprobe S3" | "tznprobe_S3")) =>
+            S3_USB
+                if (cfg!(windows) && S3_USB != (0x1209, 1))
+                    || matches!(info.product.as_deref(), Some("tznprobe S3" | "tznprobe_S3")) =>
             {
                 true
             }

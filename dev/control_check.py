@@ -147,6 +147,7 @@ async def exercise(folder, check=checks):
     wireless.activate_keys(
         wireless.stage_keys(folder / "keys", [*[os.urandom(32) for _ in range(4)], key])
     )
+    (folder / "keys/profile.toml").write_text('version=1\nalias="fixture"\nserial="fixture"\n')
     invoke("--host", "127.0.0.1", "--keys", folder / "keys", "import", "--alias", "fixture")
     spec = invoke("target", "example")["toml"]
     spec = (

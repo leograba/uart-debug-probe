@@ -1,4 +1,5 @@
 //! User-initiated, USB-only firmware management shared by both host apps.
+mod esp;
 mod image;
 mod platform;
 mod release;
@@ -6,7 +7,7 @@ mod release;
 use anyhow::{Context, Result, bail, ensure};
 pub use image::{Image, Metadata};
 pub use platform::{Recovery, recovery, select_recovery};
-pub use release::{Release, latest};
+pub use release::{Release, latest, latest_for};
 use semver::Version;
 use serde::Serialize;
 use std::{
@@ -19,6 +20,11 @@ use std::{
 };
 use tznprobe_transport::{Usb, discover, shell};
 
+pub const ESP_STEPS: [&str; 3] = [
+    "Disconnect targets. Use the native USB port on the ESP32-S3 N16R8. Leave COM disconnected.",
+    "Hold BOOT, tap RST, then release BOOT. Refresh recovery devices and confirm the USB location.",
+    "Keep USB connected through verification. Tap RST without BOOT to exit download mode.",
+];
 pub const STEPS: [&str; 4] = [
     "Use the original Raspberry Pi Pico W (RP2040). Disconnect targets, close UART and Wi-Fi sessions and unplug USB.",
     "Hold the white BOOTSEL button near the USB connector while plugging in a USB data cable. Release the button.",
@@ -75,10 +81,15 @@ pub struct Installed {
     pub version: Version,
     pub revision: String,
     pub variant: String,
+    pub channels: u8,
     pub serial: String,
     pub location: String,
 }
 impl Installed {
+    pub fn esp(&self) -> bool {
+        self.channels == 3
+    }
+
     fn parse(status: &str, serial: String, location: String) -> Result<Self> {
         let line = status
             .lines()
@@ -107,6 +118,11 @@ impl Installed {
             version,
             revision,
             variant,
+            channels: if status.split_whitespace().any(|v| v == "channels=3") {
+                3
+            } else {
+                2
+            },
             serial,
             location,
         })
@@ -137,9 +153,14 @@ impl Installed {
             )? == self,
             "USB location or firmware changed"
         );
-        idle(&status, &shell(&mut *c, "sessions", "UART1 owner=")?)?;
+        idle(
+            &status,
+            &shell(&mut *c, "sessions", usb.sessions_marker())?,
+            self.channels,
+        )?;
         ensure!(
-            (0..2).all(|i| tznprobe_core::status(&usb.serial, i).is_none()),
+            (0..if self.esp() { 3 } else { 2 })
+                .all(|i| tznprobe_core::status(&usb.serial, i).is_none()),
             "detach local sessions first"
         );
         usb.verify()?;
@@ -148,7 +169,7 @@ impl Installed {
     fn enter(&self, p: &Progress) -> Result<Recovery> {
         let mut c = self.console()?;
         p.begin()?;
-        p.report("Entering BOOTSEL over USB");
+        p.report("Entering recovery over USB");
         c.write_all(b"bootsel\r")?;
         let end = Instant::now() + Duration::from_millis(500);
         let mut reply = Vec::new();
@@ -163,28 +184,39 @@ impl Installed {
                 "device busy, close UART sessions, diagnostics and fixtures"
             );
         }
-        wait(if cfg!(windows){60}else{35},||select_recovery(&self.location))
-            .context("BOOTSEL not confirmed. Check for busy sessions or mount RPI-RP2 and refresh recovery drives")
+        drop(c);
+        wait(if cfg!(windows) { 60 } else { 35 }, || {
+            let rom = select_recovery(&self.location)?;
+            ensure!(
+                rom.esp() == self.esp()
+                    && rom
+                        .identity()
+                        .is_none_or(|id| id.eq_ignore_ascii_case(&self.serial)),
+                "unexpected recovery identity"
+            );
+            Ok(rom)
+        })
+        .context("recovery not confirmed. Check for busy sessions and refresh USB devices")
     }
     pub fn bootsel(&self, p: &Progress) -> Result<Recovery> {
         self.enter(p)
     }
 }
 
-fn idle(status: &str, sessions: &str) -> Result<()> {
+fn idle(status: &str, sessions: &str, channels: u8) -> Result<()> {
     ensure!(
         !status.split_whitespace().any(|v| v == "fixture_busy=1"),
-        "fixture active. Drain workers, release timed signals and safely switch off supplies on both channels before maintenance"
+        "fixture active. Drain workers, release timed signals and safely switch off supplies on all channels before maintenance"
     );
     ensure!(
         status.lines().any(|s| s.ends_with(" mode=live"))
-            && (0..2).all(|i| status
+            && (0..channels).all(|i| status
                 .lines()
                 .any(|s| s.starts_with(&format!("UART{i} dtr=0 active=0 ")))
                 && sessions
                     .lines()
                     .any(|s| s.starts_with(&format!("UART{i} owner=none monitor=0 ")))),
-        "close both UARTs, monitors and diagnostics first"
+        "close all UARTs, monitors and diagnostics first"
     );
     Ok(())
 }
@@ -203,11 +235,23 @@ pub enum Target {
     Manual(Recovery),
 }
 impl Target {
+    pub fn esp(&self) -> bool {
+        match self {
+            Self::Running(i) => i.esp(),
+            Self::Manual(v) => v.esp(),
+        }
+    }
+
     pub fn description(&self) -> String {
         match self {
             Self::Running(i) => format!(
                 "USB {} at {} · {} {} ({})",
                 i.serial, i.location, i.variant, i.version, i.revision
+            ),
+            Self::Manual(v) if v.esp() => format!(
+                "ESP native USB candidate at {} · {} · verify N16R8",
+                v.location,
+                v.root.display()
             ),
             Self::Manual(v) => format!(
                 "RP2040 at {} · {} · model and installed version unknown",
@@ -237,19 +281,25 @@ impl Target {
             }
         };
         let meta = image.metadata().clone();
-        p.report("Writing verified UF2. Keep USB connected");
+        p.report("Writing verified firmware. Keep USB connected");
+        let expected = serial.or(v.identity()).map(str::to_owned);
         let port = v.location.clone();
         let started = Instant::now();
-        let (tx, rx) = std::sync::mpsc::channel();
-        thread::spawn(move || {
-            let _ = tx.send(platform::write(&v, &image));
-        });
-        let sync_error = rx
-            .recv_timeout(Duration::from_secs(60))
-            .context("write status unknown. Do not retry automatically")??;
+        // Keep the disruptive phase locked until the serial writer has
+        // finished, including erase, verification and the reset command.
+        let sync_error = if v.esp() {
+            platform::write(&v, &image)?
+        } else {
+            let (tx, rx) = std::sync::mpsc::channel();
+            thread::spawn(move || {
+                let _ = tx.send(platform::write(&v, &image));
+            });
+            rx.recv_timeout(Duration::from_secs(60))
+                .context("write status unknown. Do not retry automatically")??
+        };
         p.report("Waiting for the USB console and checking the running image");
         wait(if cfg!(windows) { 75 } else { 45 }, || {
-            verify(&port, serial, &meta, started)
+            verify(&port, expected.as_deref(), &meta, started)
         })
         .with_context(|| match sync_error {
             Some(e) => format!(
@@ -263,18 +313,26 @@ impl Target {
 #[derive(Default, Clone, Copy)]
 pub struct Approval {
     pub pico_w: bool,
+    pub esp32s3: bool,
     pub reinstall: bool,
     pub downgrade: bool,
 }
 impl Approval {
     pub fn validate(&self, target: &Target, meta: &Metadata) -> Result<()> {
+        ensure!(target.esp() == meta.esp(), "firmware board mismatch");
         match target {
+            Target::Manual(v) if v.esp() => {
+                ensure!(self.esp32s3 && !self.pico_w, "confirm ESP32-S3 N16R8")
+            }
             Target::Manual(_) => ensure!(
-                self.pico_w,
+                self.pico_w && !self.esp32s3,
                 "confirm the original RP2040 Pico W. The ROM cannot identify the W model"
             ),
             Target::Running(i) => {
-                ensure!(i.version.major == 2, "unknown installed pairing layout");
+                ensure!(
+                    matches!(i.version.major, 2 | 3),
+                    "unknown installed pairing layout"
+                );
                 ensure!(
                     meta.version != i.version || self.reinstall,
                     "same version, confirm reinstallation"
@@ -296,7 +354,7 @@ fn verify(
     started: Instant,
 ) -> Result<Installed> {
     for usb in discover()? {
-        if serial.is_some_and(|s| s != usb.serial)
+        if serial.is_some_and(|s| !s.eq_ignore_ascii_case(&usb.serial))
             || platform::location(&usb.serial).as_deref().ok() != Some(port)
         {
             continue;
@@ -315,7 +373,15 @@ fn verify(
             i.comparison(meta) == "current" && status.lines().any(|s| s.ends_with(" mode=live")),
             "unexpected running firmware"
         );
-        let report = shell(&mut *c, "firmware", "TZNPROBE-UF2/")?;
+        let report = shell(
+            &mut *c,
+            "firmware",
+            if meta.esp() {
+                "TZNPROBE-ESP/"
+            } else {
+                "TZNPROBE-UF2/"
+            },
+        )?;
         ensure!(
             report.lines().any(|s| s == meta.descriptor()),
             "firmware descriptor mismatch"

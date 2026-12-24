@@ -23,6 +23,7 @@ struct Plan {
 #[derive(Default)]
 pub struct Panel {
     pub visible: bool,
+    esp: bool,
     job: Option<(Progress, mpsc::Receiver<Result<Event>>)>,
     serial: String,
     installed: Option<Installed>,
@@ -79,9 +80,9 @@ impl Panel {
                         self.drives = drives;
                         self.manual = None;
                         if self.drives.is_empty() {
-                            "No mounted RP2040 recovery drives found".into()
+                            "No recovery devices found".into()
                         } else {
-                            "Select the recovery drive for your Pico W".into()
+                            "Select the recovery device for your probe".into()
                         }
                     }
                     Ok(Event::Probe(i)) => {
@@ -104,19 +105,19 @@ impl Panel {
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui, serial: &str) {
+    pub fn show(&mut self, ui: &mut Ui, serial: &str, is_s3: bool) {
         if self.serial != serial && !self.busy() {
             self.serial = serial.into();
+            self.esp = is_s3;
+            self.release = None;
+            self.file = None;
             self.installed = None;
             self.manual = None;
         }
         let t = theme::of(ui);
         ui.add_space(14.);
-        ui.heading(theme::strong("Pico W firmware").size(24.));
-        ui.label(
-            RichText::new("Original Raspberry Pi Pico W  ·  RP2040  ·  USB only")
-                .color(t.text_secondary),
-        );
+        ui.heading(theme::strong("Probe firmware").size(24.));
+        ui.label(RichText::new("Pico W  ·  ESP32-S3 N16R8  ·  USB only").color(t.text_secondary));
         ui.add_space(8.);
         if let Some((p, _)) = &self.job {
             ui.horizontal(|ui| {
@@ -160,9 +161,28 @@ impl Panel {
             });
             ui.add_space(10.);
             theme::section(ui, "Latest compatible release");
+            if let Some(v) = &self.manual {
+                self.esp = v.esp()
+            } else if serial.is_empty() {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut self.esp, false, "Pico W");
+                    ui.selectable_value(&mut self.esp, true, "ESP32-S3 N16R8");
+                });
+            } else {
+                self.esp = is_s3;
+            }
+            let esp = self.esp;
+            if self
+                .release
+                .as_ref()
+                .is_some_and(|r| r.firmware.esp() != esp)
+            {
+                self.release = None;
+            }
+
             ui.horizontal_wrapped(|ui| {
                 if ui.button("Check for updates").clicked() {
-                    self.start(|p| Ok(Event::Release(Box::new(fw::latest(p)?))));
+                    self.start(move |p| Ok(Event::Release(Box::new(fw::latest_for(p, esp)?))));
                 }
                 if let Some(r) = self.release.clone() {
                     ui.strong(r.firmware.version.to_string());
@@ -196,9 +216,9 @@ impl Panel {
                     self.file = None;
                     self.custom = false;
                 }
-                if ui.button("Choose UF2…").clicked()
+                if ui.button("Choose firmware…").clicked()
                     && let Some(f) = rfd::FileDialog::new()
-                        .add_filter("Firmware", &["uf2"])
+                        .add_filter("Firmware", &["uf2", "bin"])
                         .pick_file()
                 {
                     self.file = Some(f);
@@ -233,7 +253,7 @@ impl Panel {
                 if ui
                     .add_enabled(
                         self.manual.is_none() && !serial.is_empty(),
-                        egui::Button::new("Enter BOOTSEL…"),
+                        egui::Button::new("Enter recovery…"),
                     )
                     .clicked()
                 {
@@ -244,14 +264,17 @@ impl Panel {
             ui.separator();
             theme::section(ui, "Manual recovery");
             ui.horizontal_top(|ui| {
-                board(ui);
+                if !esp {
+                    board(ui);
+                }
                 ui.vertical(|ui| {
-                    for (n, s) in fw::STEPS.iter().enumerate() {
+                    let steps: &[&str] = if esp { &fw::ESP_STEPS } else { &fw::STEPS };
+                    for (n, s) in steps.iter().enumerate() {
                         ui.label(format!("{}. {s}", n + 1));
                     }
                 });
             });
-            if ui.button("Refresh recovery drives").clicked() {
+            if ui.button("Refresh recovery devices").clicked() {
                 self.manual = None;
                 self.drives.clear();
                 self.start(|_| Ok(Event::Drives(fw::recovery()?)));
@@ -284,8 +307,8 @@ impl Panel {
                 Some(Image::load(&path, custom, p)?)
             } else {
                 let r = match release {
-                    Some(r) => r,
-                    None => fw::latest(p)?,
+                    Some(r) if r.firmware.esp() == target.esp() => r,
+                    _ => fw::latest_for(p, target.esp())?,
                 };
                 Some(r.download(None, p)?.0)
             };
@@ -302,13 +325,15 @@ impl Panel {
         ui.add_space(18.);
         ui.strong(plan.target.description());
         let t = theme::of(ui);
-        ui.colored_label(t.warning_text,"Verify the board is a Pico W (RP2040). Disconnect targets first. All USB and Wi-Fi sessions will stop. Keep USB connected throughout the operation.");
+        ui.colored_label(t.warning_text,"Check the board model and USB location. Disconnect targets first. All USB and Wi-Fi sessions will stop. Keep USB connected throughout the operation.");
         let mut ready = true;
         let label = if let Some(image) = &plan.image {
             let m = image.metadata();
             ui.heading(format!(
-                "Install Pico W firmware {} · {}",
-                m.version, m.revision
+                "Install {} firmware {} · {}",
+                m.label(),
+                m.version,
+                m.revision
             ));
             if image.custom() {
                 ui.colored_label(
@@ -318,6 +343,13 @@ impl Panel {
             }
             ui.monospace(format!("SHA-256 {}", m.sha256));
             match &plan.target {
+                Target::Manual(v) if v.esp() => {
+                    theme::checkbox(
+                        ui,
+                        &mut plan.approval.esp32s3,
+                        "I verified the ESP32-S3 N16R8 on native USB. Installed version unknown.",
+                    );
+                }
                 Target::Manual(_) => {
                     theme::checkbox(
                         ui,
@@ -347,7 +379,7 @@ impl Panel {
             }
             "Flash device"
         } else {
-            "Restart in BOOTSEL"
+            "Restart in recovery"
         };
         ui.horizontal(|ui| {
             if theme::danger(ui, label, ready).clicked() {

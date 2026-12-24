@@ -16,7 +16,7 @@ pub(super) fn fixture() -> (Metadata, Vec<u8>) {
         end_exclusive: 0x10000200,
         pairing_layout: 1,
         sha256: String::new(),
-        hosts: ">=3.1, <4".parse().unwrap(),
+        hosts: ">=3.1, <5".parse().unwrap(),
     };
     let mut data = vec![0u8; 1024];
     let mut payload = vec![0u8; 512];
@@ -94,20 +94,20 @@ fn disruptive_phase_is_exclusive() {
 fn idle_and_legacy_and_confirmation() {
     let s = "UART Debug Probe 2.0.0 rev=abc image=normal\r\nusb=configured mode=live\r\nUART0 dtr=0 active=0 baud=115200\r\nUART1 dtr=0 active=0 baud=115200";
     let sessions = "UART0 owner=none monitor=0 drops=0\nUART1 owner=none monitor=0 drops=0";
-    idle(s, sessions).unwrap();
-    assert!(idle(&format!("fixture_busy=1\n{s}"), sessions).is_err());
+    idle(s, sessions, 2).unwrap();
+    assert!(idle(&format!("fixture_busy=1\n{s}"), sessions, 2).is_err());
     for bad in [
         s.replace("live", "internal"),
         s.replace("dtr=0", "dtr=1"),
         s.replace("UART1", "UART0"),
     ] {
-        assert!(idle(&bad, sessions).is_err());
+        assert!(idle(&bad, sessions, 2).is_err());
     }
     for bad in [
         sessions.replace("none", "usb"),
         sessions.replace("monitor=0", "monitor=1"),
     ] {
-        assert!(idle(s, &bad).is_err());
+        assert!(idle(s, &bad, 2).is_err());
     }
     let (m, _) = fixture();
     let mut i = Installed::parse(s, "test".into(), "1-2".into()).unwrap();
@@ -117,4 +117,42 @@ fn idle_and_legacy_and_confirmation() {
         i.version.minor = minor;
         assert!(a.validate(&Target::Running(i.clone()), &m).is_err());
     }
+}
+
+#[test]
+fn s3_identity_board_binding_and_storage_boundary() {
+    let (pico, _) = fixture();
+    let mut s3 = pico.clone();
+    s3.board = crate::image::ESP_BOARD.into();
+    s3.start = 0;
+    s3.family = 9;
+    s3.pairing_layout = 2;
+    s3.end_exclusive = s3.size as u32;
+    let mut bytes = vec![0; s3.size];
+    bytes[0] = 0xe9;
+    bytes[3] = 0x4f;
+    bytes[12] = 9;
+    let marker = s3.descriptor();
+    bytes[32..32 + marker.len()].copy_from_slice(marker.as_bytes());
+    s3.sha256 = digest(&bytes);
+    Image::new(s3.clone(), bytes.clone(), false).unwrap();
+    let running = Target::Running(Installed {
+        serial: "123456abcdef".into(),
+        channels: 3,
+        location: "port".into(),
+        version: Version::new(2, 0, 0),
+        revision: "sample".into(),
+        variant: "normal".into(),
+    });
+    Approval::default().validate(&running, &s3).unwrap();
+    assert!(Approval::default().validate(&running, &pico).is_err());
+    for offset in [0, 3, 12, 32] {
+        let mut bad = bytes.clone();
+        bad[offset] = 0;
+        s3.sha256 = digest(&bad);
+        assert!(Image::new(s3.clone(), bad, false).is_err());
+    }
+    s3.size = 0x3b0001;
+    s3.end_exclusive = s3.size as u32;
+    assert!(s3.validate(true).is_err());
 }

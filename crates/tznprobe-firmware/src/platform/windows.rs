@@ -34,12 +34,12 @@ pub(super) fn runtime() -> Result<Vec<(String, String)>> {
         port: String,
     }
     let rows: Vec<Device> = serde_json::from_slice(&scan(
-        r#"
+        &r#"
     foreach ($d in Get-PnpDevice -PresentOnly -Class USB) {
-        if ($d.InstanceId -match '^USB\\VID_2E8A&PID_0004\\([a-f0-9]{16})$') {
+        if ($d.InstanceId -match '^USB\\(?:VID_2E8A&PID_0004|S3_ID|VID_303A&PID_1001)\\([a-f0-9:]{12,17})$') {
             @{serial=$Matches[1];port=(Location $d.InstanceId)}
         }
-    }"#,
+    }"#.replace("S3_ID",&format!("VID_{:04X}&PID_{:04X}",tznprobe_transport::S3_USB.0,tznprobe_transport::S3_USB.1)),
     )?)?;
     Ok(rows.into_iter().map(|r| (r.serial, r.port)).collect())
 }

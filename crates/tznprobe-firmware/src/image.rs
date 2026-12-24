@@ -11,6 +11,7 @@ use std::{
 pub(crate) const MAX: usize = 2 * 0x1fc000;
 const BASE: u32 = 0x10000000;
 const FAMILY: u32 = 0xe48bff56;
+pub const ESP_BOARD: &str = "esp32s3_devkitc/esp32s3/procpu";
 pub(crate) const BOARD: &str = "rpi_pico/rp2040/w";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -38,32 +39,73 @@ pub(crate) fn digest(data: &[u8]) -> String {
         .collect()
 }
 impl Metadata {
+    pub fn esp(&self) -> bool {
+        self.board == ESP_BOARD
+    }
+    pub fn label(&self) -> &'static str {
+        if self.esp() {
+            "ESP32-S3 N16R8"
+        } else {
+            "Pico W"
+        }
+    }
+    fn extension(&self) -> &'static str {
+        if self.esp() { "bin" } else { "uf2" }
+    }
+
     pub fn filename(&self) -> String {
-        format!("tznprobe-firmware-v{}-pico-w.uf2", self.version)
+        if self.esp() {
+            format!("tznprobe-firmware-v{}-esp32s3-n16r8.bin", self.version)
+        } else {
+            format!("tznprobe-firmware-v{}-pico-w.uf2", self.version)
+        }
     }
     pub(crate) fn descriptor(&self) -> String {
+        if self.esp() {
+            return format!(
+                "TZNPROBE-ESP/1|{ESP_BOARD}|normal|{}|{}|2|END",
+                self.version, self.revision
+            );
+        }
         format!(
             "TZNPROBE-UF2/1|{BOARD}|normal|{}|{}|1|END",
             self.version, self.revision
         )
     }
     pub(crate) fn validate(&self, custom: bool) -> Result<()> {
-        ensure!(
-            self.schema == 1
-                && self.board == BOARD
-                && self.family == FAMILY
-                && self.variant == "normal"
-                && self.pairing_layout == 1,
-            "expected a normal tznprobe RP2040 Pico W image with pairing layout 1"
-        );
-        ensure!(
-            self.size > 0
-                && self.size <= MAX
-                && self.size.is_multiple_of(512)
-                && self.start == BASE
-                && self.end_exclusive == BASE + (self.size / 2) as u32,
-            "unsafe flash range"
-        );
+        if self.esp() {
+            ensure!(
+                self.schema == 1
+                    && self.variant == "normal"
+                    && self.family == 9
+                    && self.pairing_layout == 2,
+                "invalid S3 metadata"
+            );
+            ensure!(
+                self.size > 24
+                    && self.size <= 0x3b0000
+                    && self.start == 0
+                    && self.end_exclusive as usize == self.size,
+                "unsafe S3 flash range"
+            );
+        } else {
+            ensure!(
+                self.schema == 1
+                    && self.board == BOARD
+                    && self.family == FAMILY
+                    && self.variant == "normal"
+                    && self.pairing_layout == 1,
+                "expected a normal tznprobe RP2040 Pico W image with pairing layout 1"
+            );
+            ensure!(
+                self.size > 0
+                    && self.size <= MAX
+                    && self.size.is_multiple_of(512)
+                    && self.start == BASE
+                    && self.end_exclusive == BASE + (self.size / 2) as u32,
+                "unsafe flash range"
+            );
+        }
         ensure!(
             self.version.pre.is_empty()
                 && self.version.build.is_empty()
@@ -113,31 +155,43 @@ impl Image {
         );
         ensure!(
             bytes.len() == meta.size && digest(&bytes) == meta.sha256,
-            "UF2 size or SHA-256 mismatch"
+            "firmware size or SHA-256 mismatch"
         );
         let mut payload = Vec::with_capacity(bytes.len() / 2);
-        for (i, b) in bytes.chunks_exact(512).enumerate() {
-            let header = [
-                0x0a324655,
-                0x9e5d5157,
-                0x2000,
-                BASE + i as u32 * 256,
-                256,
-                i as u32,
-                (bytes.len() / 512) as u32,
-                FAMILY,
-            ];
+        if meta.esp() {
             ensure!(
-                header
-                    .iter()
-                    .zip(b.chunks_exact(4))
-                    .all(|(word, chunk)| word.to_le_bytes() == chunk)
-                    && b[508..] == 0x0ab16f30_u32.to_le_bytes(),
-                "invalid RP2040 UF2 block {i}"
+                bytes[0] == 0xe9 && bytes[3] >> 4 == 4 && bytes[12..14] == [9, 0],
+                "invalid S3 image header"
             );
-            payload.extend_from_slice(&b[32..288]);
+            payload.extend_from_slice(&bytes);
+        } else {
+            for (i, b) in bytes.chunks_exact(512).enumerate() {
+                let header = [
+                    0x0a324655,
+                    0x9e5d5157,
+                    0x2000,
+                    BASE + i as u32 * 256,
+                    256,
+                    i as u32,
+                    (bytes.len() / 512) as u32,
+                    FAMILY,
+                ];
+                ensure!(
+                    header
+                        .iter()
+                        .zip(b.chunks_exact(4))
+                        .all(|(word, chunk)| word.to_le_bytes() == chunk)
+                        && b[508..] == 0x0ab16f30_u32.to_le_bytes(),
+                    "invalid RP2040 UF2 block {i}"
+                );
+                payload.extend_from_slice(&b[32..288]);
+            }
         }
-        let marker = b"TZNPROBE-UF2/";
+        let marker = if meta.esp() {
+            b"TZNPROBE-ESP/"
+        } else {
+            b"TZNPROBE-UF2/"
+        };
         let mut positions = payload
             .windows(marker.len())
             .enumerate()
@@ -157,8 +211,8 @@ impl Image {
     pub fn load(path: &Path, custom: bool, progress: &Progress) -> Result<Self> {
         ensure!(
             path.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("uf2")),
-            "select a .uf2 file"
+                .is_some_and(|e| e.eq_ignore_ascii_case("uf2") || e.eq_ignore_ascii_case("bin")),
+            "select a .uf2 or .bin file"
         );
         let bytes = read(path, MAX)?;
         let sidecar = path.with_extension("json");
@@ -172,7 +226,11 @@ impl Image {
             let trusted: Metadata = if receipt.try_exists()? {
                 serde_json::from_slice(&read(&receipt, 16384)?)?
             } else {
-                let latest = crate::latest(progress)?;
+                let latest = crate::latest_for(
+                    progress,
+                    path.extension()
+                        .is_some_and(|e| e.eq_ignore_ascii_case("bin")),
+                )?;
                 ensure!(
                     latest.firmware.sha256 == hash,
                     "not the latest compatible official image and no matching cached receipt"
@@ -188,6 +246,11 @@ impl Image {
             trusted
         };
         let image = Self::new(meta, bytes, custom)?;
+        ensure!(
+            path.extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case(image.meta.extension())),
+            "image extension mismatch"
+        );
         if !custom {
             image.receipt()?;
         }
@@ -203,13 +266,13 @@ impl Image {
     }
     pub(crate) fn save(&self, output: Option<&Path>) -> Result<PathBuf> {
         let folder = self.receipt()?;
-        let path = output
-            .map(PathBuf::from)
-            .unwrap_or_else(|| folder.join(format!("{}.uf2", self.meta.sha256)));
+        let path = output.map(PathBuf::from).unwrap_or_else(|| {
+            folder.join(format!("{}.{}", self.meta.sha256, self.meta.extension()))
+        });
         ensure!(
             path.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("uf2")),
-            "destination must end in .uf2"
+                .is_some_and(|e| e.eq_ignore_ascii_case(self.meta.extension())),
+            "destination extension does not match firmware"
         );
         save(&path, &self.bytes)?;
         if output.is_some() {

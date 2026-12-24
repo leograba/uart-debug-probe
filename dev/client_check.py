@@ -193,6 +193,7 @@ async def synthetic(folder):
     wireless.activate_keys(
         wireless.stage_keys(folder / "keys", [key, *[os.urandom(32) for _ in range(3)], control])
     )
+    (folder / "keys/profile.toml").write_text('version=1\nalias="fixture"\nserial="fixture"\n')
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.maximum_version = ssl.TLSVersion.TLSv1_2
     ctx.set_ciphers(wireless.CIPHER)

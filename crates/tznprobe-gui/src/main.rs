@@ -729,16 +729,13 @@ impl eframe::App for App {
                 _ => {}
             }
             if view == View::Firmware {
-                let id = self
-                    .selected()
-                    .ok()
-                    .and_then(|p| p.usb)
-                    .map(|u| u.serial)
-                    .unwrap_or_default();
+                let device = self.selected().ok().and_then(|p| p.usb);
+                let esp = device.as_ref().is_some_and(|u| u.multiplexed());
+                let id = device.map(|u| u.serial).unwrap_or_default();
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     egui::Frame::NONE
                         .inner_margin(egui::Margin::symmetric(14, 0))
-                        .show(ui, |ui| self.firmware.show(ui, &id));
+                        .show(ui, |ui| self.firmware.show(ui, &id, esp));
                 });
                 return;
             }

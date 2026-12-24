@@ -6,7 +6,13 @@ fn devices(pid: &str) -> Result<Vec<PathBuf>> {
     for entry in fs::read_dir("/sys/bus/usb/devices")?.flatten() {
         let p = entry.path();
         let attr = |key| fs::read_to_string(p.join(key)).unwrap_or_default();
-        if attr("idVendor").trim() == "2e8a" && attr("idProduct").trim() == pid {
+        if matches!(
+            (pid, attr("idVendor").trim(), attr("idProduct").trim()),
+            ("0003", "2e8a", "0003") | ("0004", "2e8a", "0004") | ("0004", "303a", "1001")
+        ) || (pid == "0004"
+            && attr("idVendor").trim() == format!("{:04x}", tznprobe_transport::S3_USB.0)
+            && attr("idProduct").trim() == format!("{:04x}", tznprobe_transport::S3_USB.1))
+        {
             paths.push(p.canonicalize()?);
         }
     }
@@ -19,6 +25,7 @@ fn port(path: &Path) -> String {
 pub(super) fn runtime() -> Result<Vec<(String, String)>> {
     devices("0004")?
         .iter()
+        .filter(|p| p.join("serial").is_file())
         .map(|p| {
             Ok((
                 fs::read_to_string(p.join("serial"))?.trim().to_string(),

@@ -28,10 +28,18 @@ pub struct Recovery {
     token: String,
 }
 
+impl Recovery {
+    pub fn esp(&self) -> bool {
+        self.token.starts_with("esp:")
+    }
+    pub(crate) fn identity(&self) -> Option<&str> {
+        self.token.strip_prefix("esp:")
+    }
+}
 pub(crate) fn location(serial: &str) -> Result<String> {
     let mut matches = os::runtime()?
         .into_iter()
-        .filter(|(s, _)| serial.eq_ignore_ascii_case(s));
+        .filter(|(s, _)| serial.eq_ignore_ascii_case(&s.replace(':', "")));
     let (_, port) = matches.next().context("USB location unknown")?;
     ensure!(
         !port.is_empty() && matches.next().is_none(),
@@ -69,13 +77,40 @@ fn info(v: &Recovery) -> Result<()> {
 pub fn recovery() -> Result<Vec<Recovery>> {
     let mut list = os::volumes()?;
     list.retain(|v| info(v).is_ok());
+    let ports = match serialport::available_ports() {
+        Ok(p) => p,
+        Err(_) if !list.is_empty() => return Ok(list),
+        Err(e) => return Err(e.into()),
+    };
+    for port in ports {
+        let serialport::SerialPortType::UsbPort(info) = port.port_type else {
+            continue;
+        };
+        if (info.vid, info.pid) != (0x303a, 0x1001) || port.port_name.starts_with("/dev/tty.") {
+            continue;
+        }
+        let Some(raw) = info.serial_number else {
+            continue;
+        };
+        let id = raw.replace(':', "").to_ascii_lowercase();
+        if id.len() != 12 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+            continue;
+        }
+        if let Ok(location) = location(&id) {
+            list.push(Recovery {
+                location,
+                root: port.port_name.into(),
+                token: format!("esp:{id}"),
+            });
+        }
+    }
     Ok(list)
 }
 pub fn select_recovery(port: &str) -> Result<Recovery> {
     let mut found = recovery()?.into_iter().filter(|v| v.location == port);
-    let item = found.next().context(
-        "no writable RP2040 BOOTSEL drive here. Check the cable, mount RPI-RP2 and refresh",
-    )?;
+    let item = found
+        .next()
+        .context("no verified recovery interface here. Check the USB cable and recovery mode")?;
     ensure!(found.next().is_none(), "ambiguous recovery mount");
     Ok(item)
 }
@@ -128,6 +163,14 @@ fn open(v: &Recovery) -> Result<File> {
 }
 
 pub(crate) fn write(v: &Recovery, image: &crate::Image) -> Result<Option<std::io::Error>> {
+    ensure!(
+        v.esp() == image.metadata().esp(),
+        "wrong firmware for recovery interface"
+    );
+    if let Some(id) = v.identity() {
+        super::esp::write(v, id, image.bytes())?;
+        return Ok(None);
+    }
     let mut file = open(v)?;
     file.write_all(image.bytes())
         .context("incomplete write, use manual BOOTSEL recovery")?;

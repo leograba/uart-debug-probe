@@ -33,6 +33,8 @@ struct Manifest {
     assets: Vec<String>,
     firmware: serde_json::Value,
     #[serde(default)]
+    esp_firmware: serde_json::Value,
+    #[serde(default)]
     bundled_firmware: Option<serde_json::Value>,
     #[serde(default)]
     firmware_source_tag: Option<String>,
@@ -108,14 +110,18 @@ fn client(progress: &Progress) -> impl Fn(&str, usize) -> Result<Vec<u8>> + '_ {
             }
             ensure!(data.len() + n <= max, "oversized GitHub response");
             data.extend_from_slice(&buf[..n]);
-            if uri.ends_with(".uf2") {
+            if uri.ends_with(".uf2") || uri.ends_with(".bin") {
                 progress.report(&format!("Downloading {} of {max} bytes", data.len()));
             }
         }
         Ok(data)
     }
 }
+#[cfg(test)]
 fn find(fetch: &Fetch) -> Result<Release> {
+    find_for(fetch, false)
+}
+fn find_for(fetch: &Fetch, esp: bool) -> Result<Release> {
     let entries: Vec<Entry> = serde_json::from_slice(&fetch(
         &format!("https://api.github.com/repos/{REPO}/releases?per_page=30"),
         4 * 1024 * 1024,
@@ -135,10 +141,15 @@ fn find(fetch: &Fetch) -> Result<Release> {
         }
         let data: Manifest = serde_json::from_slice(&e.get(fetch, "release.json", 65536)?)?;
         ensure!(data.tag == e.tag_name, "release tag mismatch");
-        let Some(data) = resolve_bundle(data)? else {
+        let Some(mut data) = resolve_bundle(data)? else {
             continue;
         };
-        if data.firmware["schema"] != 1 || data.firmware["pairing_layout"] != 1 {
+        if esp {
+            data.firmware = data.esp_firmware;
+        }
+        if data.firmware["schema"] != 1
+            || data.firmware["pairing_layout"] != if esp { 2 } else { 1 }
+        {
             continue;
         }
         if let Some(hosts) = data.firmware["hosts"].as_str()
@@ -149,9 +160,10 @@ fn find(fetch: &Fetch) -> Result<Release> {
         }
         let firmware: Metadata = serde_json::from_value(data.firmware)?;
         firmware.validate(false)?;
+        ensure!(firmware.esp() == esp, "release board mismatch");
         ensure!(firmware.commit == data.commit, "firmware source mismatch");
         let name = firmware.filename();
-        let side = name.replace(".uf2", ".json");
+        let side = name.replace(".uf2", ".json").replace(".bin", ".json");
         for file in [&name, &side, "FIRMWARE-NOTICES.txt"] {
             ensure!(
                 data.assets.iter().filter(|n| n.as_str() == file).count() == 1,
@@ -183,8 +195,11 @@ fn find(fetch: &Fetch) -> Result<Release> {
 }
 
 pub fn latest(progress: &Progress) -> Result<Release> {
+    latest_for(progress, false)
+}
+pub fn latest_for(progress: &Progress, esp: bool) -> Result<Release> {
     progress.report("Checking stable GitHub releases");
-    find(&client(progress))
+    find_for(&client(progress), esp)
 }
 impl Release {
     pub fn download(&self, output: Option<&Path>, progress: &Progress) -> Result<(Image, PathBuf)> {
@@ -204,7 +219,7 @@ fn github_chain_and_stable_selection() {
     let (m, bytes) = crate::tests::fixture();
     let tag = "v3.1.0";
     let name = m.filename();
-    let side = name.replace(".uf2", ".json");
+    let side = name.replace(".uf2", ".json").replace(".bin", ".json");
     let asset = |n: &str, data: &[u8]| json!({"name":n,"size":data.len(),"digest":format!("sha256:{}",digest(data))});
     let manifest=json!({"tag":tag,"commit":m.commit,"assets":[name,side,"FIRMWARE-NOTICES.txt"],"firmware":m}).to_string();
     let metadata = json!(m).to_string();

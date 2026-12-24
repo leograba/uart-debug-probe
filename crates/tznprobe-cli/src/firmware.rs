@@ -11,34 +11,40 @@ use tznprobe_firmware::{self as fw, Approval, Image, Target};
 pub enum Command {
     /// Compare a USB probe with the latest compatible stable firmware
     Check,
-    /// Download and verify the latest compatible stable UF2 and JSON
+    /// Download and verify the latest compatible stable image and JSON
     Download {
-        /// Destination .uf2 path (default is the private cache)
+        /// Select ESP32-S3 N16R8 when downloading without a connected probe
+        #[arg(long, conflicts_with = "probe")]
+        esp32s3: bool,
+        /// Destination .uf2 or .bin path (default is the private cache)
         #[arg(long)]
         output: Option<PathBuf>,
     },
-    /// Show offline instructions and list mounted RP2040 recovery drives
+    /// Show offline instructions and list USB recovery devices
     Recovery,
-    /// Restart an idle USB probe into BOOTSEL without flashing
+    /// Restart an idle USB probe into recovery without flashing
     Bootsel {
         /// Skip the prompt (requires --probe)
         #[arg(long)]
         yes: bool,
     },
-    /// Verify and install a Pico W UF2 via USB. Disconnect targets first.
+    /// Verify and install firmware via USB. Disconnect targets first.
     Flash {
-        /// Verified local UF2 (default is the latest compatible stable release)
+        /// Verified local UF2 or BIN (default is the latest compatible stable release)
         #[arg(long)]
         file: Option<PathBuf>,
         /// Trust a local tznprobe build and its JSON instead of published checksums
         #[arg(long, requires = "file")]
         custom: bool,
-        /// Mounted BOOTSEL USB location from firmware recovery
-        #[arg(long, conflicts_with = "probe", requires = "pico_w")]
+        /// USB location from firmware recovery
+        #[arg(long, conflicts_with = "probe", requires = "board")]
         device: Option<String>,
         /// I checked the physical board is an original RP2040 Pico W
-        #[arg(long, requires = "device")]
+        #[arg(long, requires = "device", group = "board")]
         pico_w: bool,
+        /// I checked the physical board is an ESP32-S3 N16R8 on native USB
+        #[arg(long, requires = "device", group = "board", conflicts_with = "pico_w")]
+        esp32s3: bool,
         /// Allow reinstalling the same firmware version
         #[arg(long)]
         reinstall: bool,
@@ -75,7 +81,7 @@ fn confirm(yes: bool, machine: bool, summary: &str) -> Result<()> {
         "use --yes with an explicit target for unattended operation"
     );
     eprint!(
-        "{summary}\nConfirm an original Pico W (RP2040). Disconnect targets. All USB and Wi-Fi links will drop. Type yes to continue > "
+        "{summary}\nCheck the board model and USB location. Disconnect targets. All USB and Wi-Fi links will drop. Type yes to continue > "
     );
     io::stderr().flush()?;
     let mut s = String::new();
@@ -109,10 +115,11 @@ pub fn run(cmd: &Command, alias: Option<&str>, machine: bool) -> Result<()> {
     let result = (|| -> Result<()> {
         let (data, text) = match cmd {
             Command::Check => {
-                stage = "release";
-                let r = fw::latest(&p).context("check failed")?;
                 stage = "probe";
                 let installed = fw::installed(alias);
+                stage = "release";
+                let r = fw::latest_for(&p, installed.as_ref().is_ok_and(|i| i.esp()))
+                    .context("check failed")?;
                 let (state, current) = match &installed {
                     Ok(i) => (
                         i.comparison(&r.firmware),
@@ -131,16 +138,26 @@ pub fn run(cmd: &Command, alias: Option<&str>, machine: bool) -> Result<()> {
                     ),
                 )
             }
-            Command::Download { output } => {
+            Command::Download { output, esp32s3 } => {
                 stage = "download";
-                let (image, path) = fw::latest(&p)?
+                let esp = if let Some(a) = alias {
+                    fw::installed(Some(a))?.esp()
+                } else if *esp32s3 {
+                    true
+                } else {
+                    let probes = tznprobe_transport::discover()?;
+                    ensure!(probes.len() <= 1, "select a probe with --probe");
+                    probes.first().is_some_and(|u| u.multiplexed())
+                };
+                let (image, path) = fw::latest_for(&p, esp)?
                     .download(output.as_deref(), &p)
                     .context("download failed")?;
                 let m = image.metadata();
                 (
                     json!({"path":path,"firmware":m}),
                     format!(
-                        "Verified Pico W firmware {} at {}\nSHA-256 {}",
+                        "Verified {} firmware {} at {}\nSHA-256 {}",
+                        m.label(),
                         m.version,
                         path.display(),
                         m.sha256
@@ -148,21 +165,26 @@ pub fn run(cmd: &Command, alias: Option<&str>, machine: bool) -> Result<()> {
                 )
             }
             Command::Recovery => {
-                let mut s = fw::STEPS.join("\n");
+                let mut s = format!(
+                    "Pico W\n{}\nESP32-S3 N16R8\n{}",
+                    fw::STEPS.join("\n"),
+                    fw::ESP_STEPS.join("\n")
+                );
                 let drives = fw::recovery();
                 let error = drives.as_ref().err().map(|e| e.to_string());
                 if let Some(e) = &error {
                     s.push_str(&format!("\nDrive discovery failed: {e}"));
                 }
                 let drives = drives.unwrap_or_default();
+                let devices=drives.iter().map(|d|json!({"location":d.location,"root":d.root,"kind":if d.esp(){"esp-native-candidate"}else{"rp2040"}})).collect::<Vec<_>>();
                 if drives.is_empty() {
-                    s.push_str("\nNo mounted RP2040 recovery drives.")
+                    s.push_str("\nNo USB recovery devices.")
                 }
                 for d in &drives {
                     s.push_str(&format!("\n{}   {}", d.location, d.root.display()));
                 }
                 (
-                    json!({"instructions":fw::STEPS,"devices":drives,"discovery_error":error}),
+                    json!({"instructions":fw::STEPS,"esp32s3":fw::ESP_STEPS,"devices":devices,"discovery_error":error}),
                     s,
                 )
             }
@@ -170,14 +192,14 @@ pub fn run(cmd: &Command, alias: Option<&str>, machine: bool) -> Result<()> {
                 ensure!(!yes || alias.is_some(), "--yes requires --probe");
                 let i = fw::installed(alias)?;
                 let summary = format!(
-                    "Enter BOOTSEL on {}",
+                    "Enter recovery on {}",
                     Target::Running(i.clone()).description()
                 );
                 confirm(*yes, machine, &summary)?;
                 let drive = i.bootsel(&p)?;
                 (
                     json!({"recovery":drive}),
-                    format!("BOOTSEL at {} · {}", drive.location, drive.root.display()),
+                    format!("Recovery at {} · {}", drive.location, drive.root.display()),
                 )
             }
             Command::Flash {
@@ -185,6 +207,7 @@ pub fn run(cmd: &Command, alias: Option<&str>, machine: bool) -> Result<()> {
                 custom,
                 device,
                 pico_w,
+                esp32s3,
                 reinstall,
                 downgrade,
                 dry_run,
@@ -194,26 +217,27 @@ pub fn run(cmd: &Command, alias: Option<&str>, machine: bool) -> Result<()> {
                     !yes || alias.is_some() || device.is_some(),
                     "--yes requires --probe or --device"
                 );
-                stage = "image";
-                let image = match file {
-                    Some(path) => Image::load(path, *custom, &p).context("image rejected")?,
-                    None => fw::latest(&p)?.download(None, &p)?.0,
-                };
                 stage = "probe";
                 let target = if let Some(port) = device {
                     Target::Manual(fw::select_recovery(port)?)
                 } else {
                     Target::Running(fw::installed(alias)?)
                 };
+                stage = "image";
+                let image = match file {
+                    Some(path) => Image::load(path, *custom, &p).context("image rejected")?,
+                    None => fw::latest_for(&p, target.esp())?.download(None, &p)?.0,
+                };
                 let a = Approval {
                     pico_w: *pico_w,
+                    esp32s3: *esp32s3,
                     reinstall: *reinstall,
                     downgrade: *downgrade,
                 };
                 let meta = image.metadata();
                 stage = "approval";
                 if let Target::Running(i) = &target
-                    && i.version.major == 2
+                    && matches!(i.version.major, 2 | 3)
                 {
                     ensure!(
                         i.version != meta.version || *reinstall,
@@ -233,9 +257,10 @@ pub fn run(cmd: &Command, alias: Option<&str>, machine: bool) -> Result<()> {
                     "official"
                 };
                 let summary = format!(
-                    "{} → {} Pico W {} ({})\nSHA-256 {}",
+                    "{} → {} {} {} ({})\nSHA-256 {}",
                     target.description(),
                     origin,
+                    meta.label(),
                     meta.version,
                     meta.revision,
                     meta.sha256
@@ -278,6 +303,8 @@ mod tests {
             "--custom",
             "--device x",
             "--pico-w",
+            "--esp32s3",
+            "--device x --esp32s3 --pico-w",
             "--probe abc --device x --pico-w",
         ] {
             assert!(

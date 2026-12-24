@@ -102,7 +102,7 @@ enum Action {
     /// Browse and manage local UART receive recordings
     #[command(subcommand)]
     History(history::Command),
-    /// Check, download, recover or flash Pico W firmware
+    /// Check, download, recover or flash probe firmware
     #[command(subcommand, visible_alias = "fw")]
     Firmware(firmware::Command),
     /// List known and USB-connected probes

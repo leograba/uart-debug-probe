@@ -15,6 +15,7 @@ semver = { version = "1", features = ["serde"] }
 ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
 tempfile = "3"
 wait-timeout = "0.2"
+espflash = { version = "4.7.0", default-features = false, features = ["serialport"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
