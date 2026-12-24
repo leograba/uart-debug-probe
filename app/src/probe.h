@@ -15,7 +15,7 @@ void bridge_disconnect(void);
 bool probe_configured(void);
 bool probe_usb_seen(void);
 
-#define LINK_COUNT 2
+#include "channels.h"
 
 enum probe_mode {
 	LIVE,

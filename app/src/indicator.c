@@ -85,7 +85,7 @@ static void blink(void *a, void *b, void *c)
 			diagnostic ? ARRAY_SIZE(durations_ms) : (radio == RADIO_RETRY ? 4 : 2);
 		for (size_t phase = 0;; phase = (phase + 1) % count) {
 			bool on = phase % 2 == 0;
-			if (record(indicator_write(on), on)) {
+			if (record(indicator_write(on, diagnostic ? RADIO_DARK : radio), on)) {
 				retry = true;
 				break;
 			}

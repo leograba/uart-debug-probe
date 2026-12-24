@@ -2,3 +2,8 @@ tests:
   probe.pulse:
     platform_allow: native_sim/native/64
     tags: gpio
+  probe.pulse.three_channel:
+    platform_allow: native_sim/native/64
+    tags: gpio
+    extra_args:
+      - THREE_CHANNEL=ON

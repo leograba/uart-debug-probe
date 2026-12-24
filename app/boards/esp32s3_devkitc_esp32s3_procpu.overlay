@@ -1,0 +1,86 @@
+&flash0 {
+    reg = <0x0 DT_SIZE_M(16)>;
+    ranges = <0x0 0x0 DT_SIZE_M(16)>;
+};
+&spi2 { status = "disabled"; };
+&spi3 { status = "disabled"; };
+&pinctrl {
+    target_c: target_c {
+        group1 { pinmux = <UART0_TX_GPIO13>; output-high; };
+        group2 { pinmux = <UART0_RX_GPIO14>; bias-pull-up; };
+    };
+    target_b: target_b {
+        group1 { pinmux = <UART2_TX_GPIO15>; output-high; };
+        group2 { pinmux = <UART2_RX_GPIO16>; bias-pull-up; };
+    };
+};
+&uart0 { pinctrl-0 = <&target_c>; };
+&uart1 {
+    status = "okay";
+    current-speed = <115200>;
+    pinctrl-0 = <&uart1_default>;
+    pinctrl-names = "default";
+};
+&uart2 {
+    status = "okay";
+    current-speed = <115200>;
+    pinctrl-0 = <&target_b>;
+    pinctrl-names = "default";
+};
+/ {
+    chosen {
+        zephyr,entropy = &probe_rng;
+        zephyr,console = &cdc_acm_uart0;
+        zephyr,shell-uart = &cdc_acm_uart0;
+    };
+    probe_rng: random-source { compatible = "probe,paired-rng"; };
+};
+&zephyr_udc0 {
+    cdc_acm_uart0: cdc_acm_uart0 {
+        compatible = "zephyr,cdc-acm-uart";
+        label = "Probe console";
+    };
+    cdc_mux: cdc_mux {
+        compatible = "zephyr,cdc-acm-uart";
+        label = "Probe channels";
+        tx-fifo-size = <4096>;
+        rx-fifo-size = <4096>;
+    };
+};
+/*
+ * Copyright (c) 2026 Espressif Systems (Shanghai) Co., Ltd.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <zephyr/dt-bindings/led/led.h>
+
+/ {
+	aliases {
+		led-strip = &led_strip;
+	};
+
+	led_strip: ws2812 {
+		compatible = "worldsemi,ws2812-pulse-io";
+		pulse-ios = <&rmt 0>;
+		chain-length = <1>;
+		color-mapping = <LED_COLOR_ID_GREEN
+				 LED_COLOR_ID_RED
+				 LED_COLOR_ID_BLUE>;
+		reset-delay = <300>;
+	};
+};
+
+&pinctrl {
+	rmt_ws2812: rmt_ws2812 {
+		group1 {
+			pinmux = <RMT_OUT0_GPIO38>;
+		};
+	};
+};
+
+&rmt {
+	pinctrl-0 = <&rmt_ws2812>;
+	pinctrl-names = "default";
+	status = "okay";
+};

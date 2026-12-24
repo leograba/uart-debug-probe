@@ -18,8 +18,13 @@ static const char *const modes[] = {"live", "internal", "external"};
 #endif
 
 /* Keep the exact same identifier in the image and on the USB console. */
+#if LINK_COUNT == 3
+static const char descriptor[] = "TZNPROBE-ESP/1|esp32s3_devkitc/esp32s3/procpu|" IMAGE_TYPE
+				 "|" APP_VERSION_STRING "|" PROBE_REVISION "|2|END";
+#else
 static const char descriptor[] = "TZNPROBE-UF2/1|rpi_pico/rp2040/w|" IMAGE_TYPE
 				 "|" APP_VERSION_STRING "|" PROBE_REVISION "|1|END";
+#endif
 
 static int firmware(const struct shell *sh, size_t argc, char **argv)
 {
@@ -34,8 +39,9 @@ static int status(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
-	shell_print(sh, "tznprobe %s rev=%s image=%s pair=2 control=2", APP_VERSION_STRING,
-		    PROBE_REVISION, IMAGE_TYPE);
+	shell_print(sh, "tznprobe %s rev=%s image=%s pair=%u control=2 channels=%u",
+		    APP_VERSION_STRING, PROBE_REVISION, IMAGE_TYPE, PROFILE_VERSION + 1,
+		    LINK_COUNT);
 	shell_print(sh, "watchdog_recovered=%d", probe_recovered());
 	unsigned int key = irq_lock();
 	bool busy = fixture_busy();
@@ -160,5 +166,5 @@ static int restart(const struct shell *sh, size_t argc, char **argv)
 	probe_restart(!strcmp(argv[0], "bootsel"));
 	return 0;
 }
-SHELL_CMD_ARG_REGISTER(bootsel, NULL, "Enter RP2040 USB ROM bootloader", restart, 1, 0);
+SHELL_CMD_ARG_REGISTER(bootsel, NULL, "Enter controller ROM bootloader", restart, 1, 0);
 SHELL_CMD_ARG_REGISTER(reboot, NULL, "Restart firmware", restart, 1, 0);

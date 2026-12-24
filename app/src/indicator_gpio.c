@@ -11,7 +11,8 @@ int indicator_init_off(void)
 	return gpio_pin_configure_dt(&led, GPIO_OUTPUT_INACTIVE);
 }
 
-int indicator_write(bool on)
+int indicator_write(bool on, enum radio_light light)
 {
+	ARG_UNUSED(light);
 	return gpio_pin_set_dt(&led, on);
 }

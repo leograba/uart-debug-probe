@@ -19,7 +19,7 @@ int indicator_init_off(void)
 	return 0;
 }
 
-int indicator_write(bool on)
+int indicator_write(bool on, enum radio_light light)
 {
 	if (count < ARRAY_SIZE(edges)) {
 		edges[count].on = on;

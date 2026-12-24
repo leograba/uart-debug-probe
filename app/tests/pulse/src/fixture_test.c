@@ -3,6 +3,8 @@
 #include "probe.h"
 
 extern uint32_t driving, high;
+#define SUPPLY_B BIT(LINK_COUNT == 3 ? 10 : 12)
+#define STRAP_B  BIT(LINK_COUNT == 3 ? 11 : 13)
 
 static struct request req;
 static struct report result;
@@ -33,20 +35,20 @@ ZTEST_SUITE(fixture, NULL, NULL, prepare, cleanup, NULL);
 
 ZTEST(fixture, test_off_and_host_loss)
 {
-	zassert_equal(driving, BIT(12) | BIT(13));
-	zassert_equal(high, BIT(12));
+	zassert_equal(driving, SUPPLY_B | STRAP_B);
+	zassert_equal(high, SUPPLY_B);
 	zassert_ok(send_op(ON));
 	zassert_equal(high, 0);
 	req.timing.sample = 200;
 	zassert_ok(send_op(ARM));
-	zassert_equal(high, BIT(13));
+	zassert_equal(high, STRAP_B);
 	zassert_true(fixture_busy());
 	k_sleep(K_MSEC(230));
 	zassert_equal(high, 0);
 	zassert_ok(send_op(QUERY));
 	zassert_equal(result.applied, BIT(SUPPLY_LINE));
 	zassert_ok(send_op(OFF));
-	zassert_equal(high, BIT(12));
+	zassert_equal(high, SUPPLY_B);
 }
 
 ZTEST(fixture, test_lease_and_legacy)
@@ -74,7 +76,7 @@ ZTEST(fixture, test_cancel_during_discharge)
 	zassert_ok(fixture_run(&req, true, &result));
 	zassert_equal(result.outcome, CANCELLED);
 	k_sleep(K_MSEC(400));
-	zassert_equal(high, BIT(12));
+	zassert_equal(high, SUPPLY_B);
 	zassert_equal(result.applied, 0);
 }
 
@@ -82,11 +84,11 @@ ZTEST(fixture, test_cold_boot_without_host)
 {
 	req.timing = (struct timing){150, 80, 120};
 	zassert_ok(send_op(RECOVER_COLD));
-	zassert_equal(high, BIT(12));
+	zassert_equal(high, SUPPLY_B);
 	k_sleep(K_MSEC(180));
-	zassert_equal(high, BIT(12) | BIT(13));
+	zassert_equal(high, SUPPLY_B | STRAP_B);
 	k_sleep(K_MSEC(80));
-	zassert_equal(high, BIT(13));
+	zassert_equal(high, STRAP_B);
 	k_sleep(K_MSEC(130));
 	zassert_equal(high, 0);
 	zassert_ok(send_op(QUERY));
@@ -101,14 +103,14 @@ ZTEST(fixture, test_binding)
 	zassert_equal(send_op(ON), -ESTALE);
 	fixture_install(1, (struct fixture){43, HIGH_TRUE, LOW_TRUE, 0, 1});
 	zassert_equal(send_op(ON), -EACCES);
-	zassert_equal(driving, BIT(12));
+	zassert_equal(driving, SUPPLY_B);
 	zassert_equal(high, 0);
 	req.op = ARM;
 	req.timing.sample = 100;
 	zassert_ok(fixture_run(&req, false, &result));
-	zassert_equal(driving, BIT(12) | BIT(13));
+	zassert_equal(driving, SUPPLY_B | STRAP_B);
 	k_sleep(K_MSEC(130));
-	zassert_equal(driving, BIT(12));
+	zassert_equal(driving, SUPPLY_B);
 }
 
 ZTEST(fixture, test_held_strap_survives_separate_power_command)
@@ -179,7 +181,7 @@ ZTEST(fixture, test_safety_release_during_legacy_pulse)
 	zassert_ok(send_op(ARM));
 	zassert_ok(pulse_start(0));
 	zassert_ok(send_op(DISARM));
-	zassert_equal(high, BIT(12));
+	zassert_equal(high, SUPPLY_B);
 	k_sleep(K_MSEC(200));
 }
 
@@ -190,4 +192,24 @@ ZTEST(fixture, test_grants)
 	req.owner[0] = 1;
 	req.op = CLAIM;
 	zassert_equal(fixture_run(&req, false, &result), -EINVAL);
+}
+
+ZTEST(fixture, test_third_channel_bounds_and_isolation)
+{
+	req.channel = 2;
+#if LINK_COUNT == 3
+	fixture_install(2, (struct fixture){42, HIGH_TRUE, LOW_TRUE, 1, 3});
+	zassert_ok(send_op(ON));
+	zassert_equal(driving, SUPPLY_B | STRAP_B | BIT(2));
+	zassert_equal(high, SUPPLY_B | BIT(2));
+	req.channel = 1;
+	zassert_ok(send_op(QUERY));
+	zassert_equal(result.applied, 0);
+	req.channel = 2;
+	zassert_ok(send_op(OFF));
+	fixture_install(2, (struct fixture){0});
+	req.channel++;
+#endif
+	zassert_equal(send_op(QUERY), -EINVAL);
+	zassert_equal(driving, SUPPLY_B | STRAP_B);
 }

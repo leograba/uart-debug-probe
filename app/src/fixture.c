@@ -1,6 +1,6 @@
 #include <zephyr/kernel.h>
 #include <zephyr/init.h>
-#include <hardware/gpio.h>
+#include "outputs.h"
 #include "fixture.h"
 #include "probe.h"
 
@@ -14,23 +14,9 @@ struct channel {
 	uint64_t id, last;
 	int64_t due, expiry;
 };
-static struct channel channels[2];
+static struct channel channels[LINK_COUNT];
 static bool stopped;
 static int64_t cooldown;
-static const uint8_t pins[][4] = {{2, 3, 4, 5}, {10, 11, 12, 13}};
-
-static int initialize(void)
-{
-	for (unsigned i = 0; i < ARRAY_SIZE(channels); i++) {
-		for (unsigned j = SUPPLY_LINE; j <= STRAP_LINE; j++) {
-			gpio_init(pins[i][j]);
-			gpio_disable_pulls(pins[i][j]);
-		}
-	}
-	return 0;
-}
-SYS_INIT(initialize, PRE_KERNEL_1, 99);
-
 bool fixture_valid(const struct fixture *f)
 {
 	return f->revision && f->supply <= HIGH_TRUE && f->strap <= HIGH_TRUE && f->buttons <= 3 &&
@@ -39,16 +25,17 @@ bool fixture_valid(const struct fixture *f)
 
 static void apply(struct channel *c, unsigned line, bool on)
 {
-	unsigned pin = pins[c - channels][line];
+	unsigned pin = target_pins[c - channels][line];
 	uint8_t mode = line == SUPPLY_LINE  ? c->config.supply
 		       : line == STRAP_LINE ? c->config.strap
 					    : LOW_TRUE;
 	bool output = mode && (line == SUPPLY_LINE || mode == HIGH_TRUE || on);
 	if (output) {
 		/* Preload the inactive (or requested) level before enabling drive. */
-		gpio_put(pin, mode == HIGH_TRUE ? on : !on);
+		output_drive(pin, mode == HIGH_TRUE ? on : !on);
+	} else {
+		output_float(pin);
 	}
-	gpio_set_dir(pin, output);
 	WRITE_BIT(c->applied, line, on);
 }
 
@@ -61,8 +48,8 @@ void fixture_install(unsigned i, struct fixture f)
 	unsigned key = irq_lock();
 	if (!stopped) {
 		struct channel *c = &channels[i];
-		gpio_set_dir(pins[i][SUPPLY_LINE], GPIO_IN);
-		gpio_set_dir(pins[i][STRAP_LINE], GPIO_IN);
+		output_float(target_pins[i][SUPPLY_LINE]);
+		output_float(target_pins[i][STRAP_LINE]);
 		*c = (struct channel){0};
 		if (fixture_valid(&f)) {
 			c->config = f;
@@ -87,8 +74,8 @@ void fixture_shutdown(void)
 	unsigned key = irq_lock();
 	stopped = true;
 	for (unsigned i = 0; i < ARRAY_SIZE(channels); i++) {
-		gpio_set_dir(pins[i][SUPPLY_LINE], GPIO_IN);
-		gpio_set_dir(pins[i][STRAP_LINE], GPIO_IN);
+		output_float(target_pins[i][SUPPLY_LINE]);
+		output_float(target_pins[i][STRAP_LINE]);
 	}
 	irq_unlock(key);
 }

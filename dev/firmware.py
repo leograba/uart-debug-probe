@@ -112,3 +112,36 @@ def package(folder):
         texts.extend([label, (ws / file).read_text(encoding="utf-8", errors="replace")])
     (folder / FILES[2]).write_text("\n\n".join(texts), encoding="utf-8")
     verify(folder, os.environ["GITHUB_SHA"])
+
+
+ESP_BOARD = "esp32s3_devkitc/esp32s3/procpu"
+ESP_LIMIT = 0x3B0000
+ESP_NAME = f"tznprobe-firmware-v{VERSION}-esp32s3-n16r8"
+
+
+def describe_esp(data, variant, commit, revision):
+    """Check the S3 ROM header, storage boundary and embedded identity."""
+    marker = f"TZNPROBE-ESP/1|{ESP_BOARD}|{variant}|{VERSION}|{revision}|2|END\0".encode()
+    if (
+        not 24 < len(data) <= ESP_LIMIT
+        or data[0] != 0xE9
+        or data[12:14] != b"\x09\x00"
+        or data[3] >> 4 != 4
+    ):
+        raise ValueError("Expected a 16 MiB ESP32-S3 image below the storage partition")
+    if data.count(marker) != 1 or data.count(b"TZNPROBE-ESP/") != 1:
+        raise ValueError("Firmware identity does not match the build")
+    return dict(
+        schema=1,
+        board=ESP_BOARD,
+        version=VERSION,
+        variant=variant,
+        revision=revision,
+        commit=commit,
+        size=len(data),
+        start=0,
+        end_exclusive=len(data),
+        pairing_layout=2,
+        sha256=hashlib.sha256(data).hexdigest(),
+        hosts=">=4.0.0, <5.0.0",
+    )

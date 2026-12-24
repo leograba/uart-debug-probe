@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-#define ENDPOINTS 4
+#include "channels.h"
 #define KEY_BYTES 32
 
 /* USB wire format and versioned NVS record. Byte fields only, no padding. */

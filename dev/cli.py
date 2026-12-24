@@ -155,27 +155,20 @@ def setup(esp=False):
         if not (ESP_BIN / "python").exists():
             run(uv, "venv", "--python", "3.12", ESP_BIN.parent)
         run(uv, "pip", "sync", "--require-hashes", "--python", ESP_BIN / "python", "dev/esp.lock")
-        run(
-            "west",
-            "blobs",
-            "fetch",
-            "hal_espressif",
-            "--allow-regex",
-            r"lib/esp32s3/lib(core|espnow|net80211|pp|mesh|phy|btbb|coexist)\.a$",
-            cwd=WS,
-        )
+        # Zephyr 4.5.1 verifies the entire module when Wi-Fi is enabled.
+        run("west", "blobs", "fetch", "hal_espressif", cwd=WS)
     doctor()
 
 
-def build(guarded=False):
+def build(guarded=False, esp=False):
     import json
 
-    from firmware import describe
+    from firmware import ESP_BOARD, describe, describe_esp
 
     variant = "guarded" if guarded else "normal"
-    dest = OUT / variant
-    uf2 = dest / "zephyr/zephyr.uf2"
-    checksum = uf2.with_suffix(".uf2.sha256")
+    dest = OUT / (f"s3-{variant}" if esp else variant)
+    image = dest / ("zephyr/zephyr.bin" if esp else "zephyr/zephyr.uf2")
+    checksum = image.with_suffix(image.suffix + ".sha256")
     checksum.unlink(missing_ok=True)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     revision = commit[:12]
@@ -187,7 +180,7 @@ def build(guarded=False):
         "west",
         "build",
         "-b",
-        BOARD,
+        ESP_BOARD if esp else BOARD,
         "-d",
         dest,
         ROOT / "app",
@@ -199,11 +192,11 @@ def build(guarded=False):
         f"-DWEST_TOPDIR={WS}",
         cwd=WS,
     )
-    meta = describe(uf2.read_bytes(), variant, commit, revision)
-    uf2.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n")
+    meta = (describe_esp if esp else describe)(image.read_bytes(), variant, commit, revision)
+    image.with_suffix(".json").write_text(json.dumps(meta, indent=2) + "\n")
     (dest / "revision").write_text(revision + "\n")
-    checksum.write_text(f"{digest(uf2)}  {uf2.name}\n")
-    print(uf2)
+    checksum.write_text(f"{digest(image)}  {image.name}\n")
+    print(image)
 
 
 def test():
@@ -252,17 +245,19 @@ def main():
         "clean": "Remove generated out/ only",
         "test": "Run host and Zephyr native tests",
         "check": "Lint, test and build both images",
-        "build": "Build the Pico W UF2",
+        "build": "Build Pico W UF2 or ESP32-S3 BIN",
         "flash": "Install a checked UF2 on a mounted RP2040",
         "bootsel": "Return a running probe to ROM",
         "test-hardware": "Exercise the running probe (transmits UART data)",
     }.items():
         sub = commands.add_parser(name, help=help_text)
-        if name == "setup":
-            sub.add_argument("--esp", action="store_true", help="Also provision ESP32-S3 builds")
+        if name in ("setup", "build"):
+            sub.add_argument("--esp", action="store_true", help="Enable ESP32-S3 support")
         if name in ("build", "flash"):
             sub.add_argument(
-                "--guarded", action="store_true", help="Auto-return to BOOTSEL after 60 s"
+                "--guarded",
+                action="store_true",
+                help="Return to ROM after 60 s (Pico) or 90 s (S3)",
             )
         if name in ("flash", "bootsel", "test-hardware"):
             sub.add_argument("--port", required=True, help="Physical USB path, e.g. 3-3.4.1")
@@ -333,7 +328,7 @@ def main():
             "requirements.lock",
         )
     elif args.cmd == "build":
-        build(args.guarded)
+        build(args.guarded, args.esp)
     elif args.cmd == "test":
         test()
     elif args.cmd == "check":

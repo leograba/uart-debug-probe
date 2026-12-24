@@ -12,7 +12,7 @@
 static bool pairing_changed;
 static void load_fixtures(void);
 
-BUILD_ASSERT(sizeof(struct profile) == 274);
+BUILD_ASSERT(sizeof(struct profile) == (LINK_COUNT == 2 ? 274 : 338));
 BUILD_ASSERT(!IS_ENABLED(CONFIG_TEST_RANDOM_GENERATOR));
 BUILD_ASSERT(!IS_ENABLED(CONFIG_MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG_ALLOW_NON_CSPRNG));
 
@@ -59,7 +59,7 @@ static bool valid(const struct profile *p)
 			}
 		}
 	}
-	return p->version == 1 && p->ssid_len && p->ssid_len <= sizeof(p->ssid) &&
+	return p->version == PROFILE_VERSION && p->ssid_len && p->ssid_len <= sizeof(p->ssid) &&
 	       p->pass_len >= 8 && p->pass_len <= sizeof(p->pass);
 }
 
@@ -169,8 +169,9 @@ int pairing_forget(void)
 		pairing_changed = true;
 		has_control = false;
 		mbedtls_platform_zeroize(&control, sizeof(control));
-		fixture_install(0, (struct fixture){0});
-		fixture_install(1, (struct fixture){0});
+		for (unsigned i = 0; i < LINK_COUNT; i++) {
+			fixture_install(i, (struct fixture){0});
+		}
 	}
 	bridge_storage_end();
 	return rc;
@@ -225,18 +226,22 @@ static void receive_profile(const struct shell *sh, uint8_t *data, size_t len, v
 static int pair(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(argc);
-	bool extended = !strcmp(argv[0], "pair2");
+	bool extended = strcmp(argv[0], "pair") != 0;
 	payload = sizeof(struct profile) + (extended ? KEY_BYTES : 0);
 	if (!store.ready) {
 		return -EIO;
 	}
 	used = 0;
 	shell_set_bypass(sh, receive_profile, NULL);
-	shell_print(sh, "pair ready v%d", extended ? 2 : 1);
+	shell_print(sh, "pair ready v%d", extended ? PROFILE_VERSION + 1 : 1);
 	return 0;
 }
+#if LINK_COUNT == 3
+SHELL_CMD_ARG_REGISTER(pair3, NULL, "USB provisioning with seven keys", pair, 1, 0);
+#else
 SHELL_CMD_ARG_REGISTER(pair, NULL, "USB provisioning via ./probe pair (Enter cancels)", pair, 1, 0);
 SHELL_CMD_ARG_REGISTER(pair2, NULL, "USB provisioning with control key", pair, 1, 0);
+#endif
 
 /* Fixed, independently CRC-protected NVS records 3 and 4. No copy of the
  * control secret. A key change revokes wireless grants on both channels. */
@@ -255,7 +260,7 @@ static bool fixture_binding(uint8_t *out)
 
 static void load_fixtures(void)
 {
-	for (unsigned i = 0; i < 2; i++) {
+	for (unsigned i = 0; i < LINK_COUNT; i++) {
 		struct fixture_record record;
 		uint8_t binding[32];
 		if (nvs_read(&store, 3 + i, &record, sizeof(record)) != sizeof(record) ||
@@ -275,7 +280,8 @@ static int fixture_cmd(const struct shell *sh, size_t argc, char **argv)
 	ARG_UNUSED(argc);
 	uint8_t wire[13];
 	if (strcmp(argv[2], "confirm") || strlen(argv[1]) != sizeof(wire) * 2 ||
-	    hex2bin(argv[1], sizeof(wire) * 2, wire, sizeof(wire)) != sizeof(wire) || wire[0] > 1) {
+	    hex2bin(argv[1], sizeof(wire) * 2, wire, sizeof(wire)) != sizeof(wire) ||
+	    wire[0] >= LINK_COUNT) {
 		return -EINVAL;
 	}
 	unsigned channel = wire[0];

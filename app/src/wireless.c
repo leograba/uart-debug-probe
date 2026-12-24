@@ -9,9 +9,12 @@
 #include "indicator.h"
 #include "server.h"
 #include "radio_health.h"
-#include <hardware/structs/watchdog.h>
+
 #include <zephyr/sys/reboot.h>
+#ifndef CONFIG_SOC_ESP32S3_PROCPU
 #include <whd_wifi_api.h>
+#include <hardware/structs/watchdog.h>
+#endif
 
 /* Only this worker touches sockets and credentials. The USB shell stays
  * independent even while AIROC joins an unavailable network. */
@@ -144,7 +147,13 @@ static void network(void *a, void *b, void *c)
 		publish(JOINING, 0, NULL);
 		rc = join(iface);
 		if (!rc || rc == -EALREADY) {
-			rc = serve(iface);
+			/* ESP reports request acceptance before association. Do not
+			 * tear the connection down while the interface is dormant. */
+			int64_t deadline = k_uptime_get() + 20000;
+			while (running() && net_if_is_dormant(iface) && k_uptime_get() < deadline) {
+				k_sleep(K_MSEC(100));
+			}
+			rc = net_if_is_dormant(iface) ? -ETIMEDOUT : serve(iface);
 			net_dhcpv4_stop(iface);
 			net_mgmt(NET_REQUEST_WIFI_DISCONNECT, iface, NULL, 0);
 		}
@@ -156,6 +165,7 @@ static void network(void *a, void *b, void *c)
 }
 K_THREAD_DEFINE(wifi_worker, 7168, network, NULL, NULL, NULL, 6, 0, SYS_FOREVER_MS);
 
+#ifndef CONFIG_SOC_ESP32S3_PROCPU
 /* Association can stay up indefinitely after the controller stops
  * responding. This command reads the chip itself without sending a packet
  * or logging the address. Run on a separate thread because WHD may block.
@@ -199,6 +209,8 @@ static void check_radio(void *a, void *b, void *c)
 }
 K_THREAD_DEFINE(health_worker, 3072, check_radio, NULL, NULL, NULL, 9, 0, SYS_FOREVER_MS);
 
+#endif
+
 void wireless_start(void)
 {
 	radio_wake_start();
@@ -210,7 +222,9 @@ void wireless_start(void)
 		publish(FAULT, rc, NULL);
 	} else {
 		k_thread_start(wifi_worker);
+#ifndef CONFIG_SOC_ESP32S3_PROCPU
 		k_thread_start(health_worker);
+#endif
 	}
 }
 
@@ -277,7 +291,7 @@ static int sessions(const struct shell *sh, size_t argc, char **argv)
 {
 	if (argc > 1) {
 		if (argc != 3 || strcmp(argv[1], "close") ||
-		    (strcmp(argv[2], "0") && strcmp(argv[2], "1"))) {
+		    (strlen(argv[2]) != 1 || (unsigned int)(argv[2][0] - '0') >= LINK_COUNT)) {
 			return -EINVAL;
 		}
 		unsigned int index = argv[2][0] - '0';
@@ -295,5 +309,5 @@ static int sessions(const struct shell *sh, size_t argc, char **argv)
 	}
 	return 0;
 }
-SHELL_CMD_ARG_REGISTER(sessions, NULL, "List owners or close remote sessions with close 0|1",
+SHELL_CMD_ARG_REGISTER(sessions, NULL, "List owners or close remote sessions with close <channel>",
 		       sessions, 1, 2);

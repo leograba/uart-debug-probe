@@ -259,7 +259,8 @@ static int control_step(struct client *c)
 			control_frame(c->input, true, c->output);
 			c->length = CONTROL_REPLY;
 		} else {
-			if (c->end != 4 || memcmp(c->input, "TP1", 3) || c->input[3] >= 4) {
+			if (c->end != 4 || memcmp(c->input, "TP1", 3) ||
+			    c->input[3] >= 2 * LINK_COUNT) {
 				return -EPROTO;
 			}
 			unsigned key = irq_lock();

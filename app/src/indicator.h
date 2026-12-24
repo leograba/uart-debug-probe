@@ -16,7 +16,6 @@ struct indicator_status indicator_snapshot(void);
 
 /* Blocking board operations, called only by the indicator thread. */
 int indicator_init_off(void);
-int indicator_write(bool on);
 
 enum radio_light {
 	RADIO_DARK,
@@ -26,3 +25,4 @@ enum radio_light {
 	RADIO_BUSY,
 };
 void indicator_network(enum radio_light light);
+int indicator_write(bool on, enum radio_light light);

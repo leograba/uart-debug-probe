@@ -48,16 +48,21 @@ void bridge_pulse_end(void)
 
 ZTEST(pulse, test_pins_timer_and_cooldown)
 {
+#if LINK_COUNT == 3
+	const uint8_t pins[] = {4, 5, 8, 9, 12, 1};
+	zassert_equal(initialized, BIT(1) | BIT(2) | GENMASK(12, 4) | BIT(21));
+#else
 	const uint8_t pins[] = {2, 3, 10, 11};
 	zassert_equal(initialized,
 		      BIT(2) | BIT(3) | BIT(4) | BIT(5) | BIT(10) | BIT(11) | BIT(12) | BIT(13));
+#endif
 	zassert_equal(floating, initialized);
-	zassert_equal(pulse_start(4), -EINVAL);
+	zassert_equal(pulse_start(ARRAY_SIZE(pins)), -EINVAL);
 	zassert_equal(driving, 0);
 	for (size_t i = 0; i < ARRAY_SIZE(pins); i++) {
 		zassert_ok(pulse_start(i));
 		zassert_equal(driving, BIT(pins[i]));
-		zassert_equal(pulse_start((i + 1) % 4), -EBUSY);
+		zassert_equal(pulse_start((i + 1) % ARRAY_SIZE(pins)), -EBUSY);
 		k_sleep(K_MSEC(i % 2 ? 220 : 70));
 		zassert_equal(driving, BIT(pins[i]));
 		k_sleep(K_MSEC(70));
