@@ -128,3 +128,19 @@ lookup while USB reported online. Both recovered without rebooting. Host
 Wi-Fi reassociations also occurred, so attribution remains uncertain.
 For the idle change Claude Fable 5.2 review pass one identified coexistence
 and silent driver fallback risks, prompting the checks above.
+
+### Bench result, 25 December 2026
+
+The project owner accepted the observed endurance and independent recovery
+for 4.0. On Linux, Pico W firmware 70d584a56ea6 and S3 firmware b4c8d019f9d6
+completed 437 paired checks spanning 14 h 23 min 5 s. Each check verified
+USB identity, normal firmware, idle channels and authenticated Wi-Fi monitor
+connections to both Pico channels and all three S3 channels. Both reported
+zero radio failures during those checks. This was an idle test with no
+external wiring or sustained UART traffic.
+
+The next Pico TCP connection failed with host error 113 after a host Wi-Fi
+reassociation. Both probes subsequently passed without a reset or manual
+network intervention. Further attempts also encountered reachability errors
+during host roaming. The cause remains unresolved. There was no uninterrupted
+24-hour pass. Do not combine attempts or claim immunity to network changes.
