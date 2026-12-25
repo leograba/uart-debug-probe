@@ -144,3 +144,11 @@ reassociation. Both probes subsequently passed without a reset or manual
 network intervention. Further attempts also encountered reachability errors
 during host roaming. The cause remains unresolved. There was no uninterrupted
 24-hour pass. Do not combine attempts or claim immunity to network changes.
+
+In a separate Linux test, the Rust CLI attached all three S3 virtual ports
+at once using native USB, then repeated the test over Wi-Fi. Each channel
+round-tripped a distinct 512-byte binary payload at 115200 baud before and
+after reopening all three ports. The same three symlink paths worked across
+transports. Detach removed the links. The S3 used internal loopback, so this
+checks host routing and channel isolation without testing external wiring.
+Both boards returned to idle live mode with authenticated monitors reachable.
