@@ -22,8 +22,9 @@ lives under `/uart-debug-probe/`, so keep every link relative.
 A merged change is live within minutes, and readers have the latest
 release, not `main`. Land guide text for an unreleased feature with its
 release or after it. For a guide that must wait, raise the minimum
-release in `pages.yml`: it is `v4.0.0`, so nothing is published from
-`main` until 4.0 is the latest stable release.
+release in `pages.yml`: it is `v4.1.0`, so nothing is published from
+`main` until 4.1 is the latest stable release. The site stays on the 4.0
+guide until then, and corrections to that guide do not deploy either.
 
 The publishing build edits the pages, so keep these in place:
 
