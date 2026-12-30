@@ -566,9 +566,12 @@ CLI 4.1.0 and internal loopback, UART C:
   An existing file was not overwritten and `--via wifi` was refused.
 - 262,295 bytes sent at 115200 baud came back identical in the export,
   which took 7.1 s. A full buffer is estimated from that at half a minute.
-- Two attempts to fill the buffer faster failed: terminals at 921600 and
-  460800 baud exited early, the second with `USB backpressure timeout`.
-  Not investigated, and the capture status was not read in those runs.
+- Bursts sent at 95% of line rate made the terminal exit with `USB
+  backpressure timeout` at 115200, 230400, 460800 and 921600 baud, with
+  and without a capture armed. The recorder is not the cause. Captures
+  stayed armed with `lost=0`, but only a few KiB crossed at the higher
+  rates, so capture above 115200 baud is not qualified. Staging is 1 KiB
+  and drains about every 10 ms: continuous 921600 baud fills it in 11 ms.
 
 All channels were cleared and returned to 115200 baud and live mode.
 
@@ -577,5 +580,6 @@ Open points from reading the code, not tested:
 - A break, framing or parity error freezes a capture with `lost=1`.
   A target that is power cycled may pull RX low and end an armed capture
   before its boot is recorded. Check this with a wired target first.
+- `capture start` accepts `--baud` and `--format` without a warning.
 - The host's busy message does not name an armed capture. `sessions` does
   not show it either.

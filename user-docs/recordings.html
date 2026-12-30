@@ -150,7 +150,7 @@ tznprobe history logs ID --after 0 --search login --jsonl</code></pre>
 When a recording is incomplete, has dropped bytes or changes generation, the target may have printed something you cannot see. Do not conclude that a message is missing from the target because it is missing from such a recording.</div></div>
 
 <h2 id="probe">Capture on the probe, without an open session</h2>
-<p>An ESP32-S3 can also hold what a target prints in its own memory. You arm a <b>probe capture</b> over USB, close everything, and the probe keeps listening. Use it for a fault that takes hours to appear, or for a boot nobody is watching. It is separate from the recordings above, and it is off until someone starts it.</p>
+<p>An ESP32-S3 can also hold what a target prints in its own memory. You arm a <b>probe capture</b> over USB, close everything, and the probe keeps listening. Use it for a fault that takes hours to appear on a target that is already running. Catching a boot is less certain: switching the target's power can end a capture, and this has not been tried with a wired target. It is separate from the recordings above, and it is off until someone starts it.</p>
 <p>It needs an ESP32-S3 with firmware 3.1.0 and the tznprobe 4.1 command line. The desktop app has no view for it, and a Pico W cannot do it.</p>
 
 <figure><div class="frame"><img src="assets/img/capture.svg" width="960" height="300" alt="What the target prints reaches an ESP32-S3 probe and can take two separate paths. An open session, such as a terminal, saves it to the local history on your computer, kept for 7 days or 1 GiB, and saves nothing when private. A probe capture, once armed, keeps the newest 1 MiB of each UART in the probe's memory until power is lost. You export it over USB to a file you name."></div><figcaption><b>Two separate copies.</b> A private session switches off the upper path only.</figcaption></figure>
@@ -182,7 +182,7 @@ frozen id=1720394615 bytes=48213 matched=1 wrapped=0 lost=0 gap=0
 <span class="p">$ </span>tznprobe --probe bench-s3 --uart 2 capture clear
 empty id=1720394615 bytes=0 matched=0 wrapped=0 lost=0 gap=0</code></pre></div>
 <ol class="steps">
-  <li><h3>Set the baud rate first</h3><p>A capture uses the settings the UART already has: 115200 8N1 after the probe starts, then those of the last session. <code>capture start</code> ignores <code>--baud</code> and <code>--format</code>. For another rate, open a terminal with the right settings and close it again, then check <code>baud</code> in <a href="console.html#status"><code>status</code></a>.</p></li>
+  <li><h3>Set the baud rate first</h3><p>A capture uses the settings the UART already has: 115200 8N1 after the probe starts, then those of the last session. <code>capture start</code> ignores <code>--baud</code> and <code>--format</code>. For another rate, open a terminal with the right settings and close it again, then check <code>baud</code> in <a href="console.html#status"><code>status</code></a>. A session you open later changes the rate for the capture too, and one without <code>--baud</code> sets 115200. Capture has been checked at 115200 only. Faster continuous output may end it early with <code>lost=1</code>.</p></li>
   <li><h3>Arm it</h3><p>With <code>--trigger</code>, the capture freezes when that text arrives. Without it, the capture rolls on until you stop it. Each UART has its own capture. The trigger only watches: it sends nothing to the target and never resets it.</p></li>
   <li><h3>Check that it is still armed</h3><p>Run <code>capture status</code> once the target is running. A receive error ends a capture early, and a target that is switched on or off can cause one.</p></li>
   <li><h3>Stop and export</h3><p>A capture must be frozen before you can export it. If no trigger froze it, run <code>capture stop</code>. The export never replaces an existing file. A full 1 MiB takes about half a minute.</p></li>
@@ -190,7 +190,7 @@ empty id=1720394615 bytes=0 matched=0 wrapped=0 lost=0 gap=0</code></pre></div>
 </ol>
 
 <div class="note warn"><span class="ico">!</span><div><strong>The trigger is the last thing you get</strong>
-A capture keeps what came before the trigger and stops at its last byte. With <code>--trigger 'Kernel panic'</code> the file ends at those words, and the call trace that follows is missing. Choose text that the target prints after the part you need, such as <code>end Kernel panic</code>.</div></div>
+A capture keeps what came before the trigger and stops at its last byte. With <code>--trigger 'Kernel panic'</code> the file ends at those words, and the call trace that follows is missing. Choose text that the target prints after the part you need, such as <code>end Kernel panic</code>. Linux prints that line only when it is set to halt after a panic, not to reboot.</div></div>
 <p>A trigger is 1 to 32 bytes of exact text, upper and lower case included. Color codes or a line break in the middle prevent a match. It stays in your shell history, so do not use a password as a trigger. For bytes that are not text, use the probe's <a href="console.html#commands">console</a>, which takes them in hexadecimal: <code>capture 2 start ff00</code>.</p>
 
 <h3 id="probe-status">Read the status before you trust the file</h3>
@@ -212,8 +212,8 @@ A capture keeps what came before the trigger and stops at its last byte. With <c
 
 <h3 id="probe-power">What ends or erases a capture</h3>
 <ul>
-  <li><b>Power.</b> The capture is in memory, never in flash. If the USB cable is the probe's only supply, unplugging it erases everything. Some computers also cut USB power when they sleep. Closing tznprobe, or the terminal you armed it from, changes nothing.</li>
-  <li><b>A restart of the probe.</b> Installing firmware, pairing and <code>reboot</code> all restart it. While a capture is armed the probe refuses them, and answers that it is busy. It also refuses changes to the <a href="control.html">target control</a> outputs you have enabled. A frozen capture does not hold them back and is lost, so export it first.</li>
+  <li><b>Power.</b> The capture is in memory, never in flash. If the USB cable is the probe's only supply, unplugging it erases everything. Some computers also cut USB power when they sleep. Closing tznprobe, or the shell you armed it from, does not end it.</li>
+  <li><b>A restart of the probe.</b> Installing firmware, pairing and <code>reboot</code> all restart it. While a capture is armed the probe refuses them, and answers that it is busy. <code>control configure</code> and <code>control clear</code> are refused too. A frozen capture does not hold them back and is lost, so export it first.</li>
   <li><b>You.</b> Nothing expires. A frozen capture stays until you clear it or the power goes.</li>
 </ul>
 

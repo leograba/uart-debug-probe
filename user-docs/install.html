@@ -142,7 +142,7 @@ A saved profile is never changed afterwards, and pairing saves its own. If you w
     <tr><td><code>tznprobe ask</code></td><td><a href="ask.html">Asks a model</a> about a recording.</td></tr>
   </tbody>
 </table></div>
-<p>Every command accepts <code>--probe</code>, <code>--uart</code> with 0, 1 or, on an ESP32-S3, 2, <code>--via auto</code>, <code>usb</code> or <code>wifi</code>, <code>--baud</code> and <code>--format</code>. Except for <code>terminal</code>, add <code>--json</code> for output a script can parse and <code>--verbose</code> to see which link was chosen. A failed command exits with status 1 and a usage error with status 2.</p>
+<p>Commands that open a UART accept <code>--probe</code>, <code>--uart</code> with 0, 1 or, on an ESP32-S3, 2, <code>--via auto</code>, <code>usb</code> or <code>wifi</code>, <code>--baud</code> and <code>--format</code>. <code>capture</code> works over USB only and ignores <code>--baud</code> and <code>--format</code>. Except for <code>terminal</code>, add <code>--json</code> for output a script can parse and <code>--verbose</code> to see which link was chosen. A failed command exits with status 1 and a usage error with status 2.</p>
 
 <h2 id="tested">What has been tested</h2>
 <p>The apps were exercised on Linux x86-64 with a real Pico W and a real ESP32-S3 N16R8, over USB and Wi-Fi, including installing and updating the firmware. No target was wired: the UARTs were looped back inside the chip. The Linux ARM64, macOS and Windows builds come from the same source and the same release workflow, but they have not yet been tried on those systems with a probe. That includes finding a board in recovery mode and writing its firmware there. Please report what you find.</p>
