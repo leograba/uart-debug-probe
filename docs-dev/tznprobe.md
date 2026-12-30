@@ -495,3 +495,34 @@ hours of the earlier USB tests (`wifi=stalled`, the WHD driver repeating
 `failed to allocate a packet buffer for IOVA` on the console). The
 documented `reboot` brought it back online; the guide now quotes the
 message under the known issue.
+
+## Guide and bench round for 4.0
+
+The user guide covers both boards, and `pages.yml` publishes it only once
+the latest stable release is at least v4.0.0.
+
+- [x] Fixed first with a failing test: the desktop app computed fixture
+  pins as `2 + 8 * uart`, which is only right on the Pico W. On the
+  ESP32-S3 the output rows, the fixture settings and the review named the
+  wrong pins. They now use `Profile::pins`. Read back in the app on both
+  boards: Pico W UART1 is 12, 13, 10, 11 and S3 UART2 is 2, 21, 12, 1 for
+  supply, strap, reset and button.
+- [x] Firmware 3.0.0 at `2a418805bdcd`, Linux, nothing wired. On each board
+  the guarded image booted and returned to ROM by itself before the normal
+  image was installed. Dry runs changed nothing, and each board refused
+  the other board's image.
+- [x] S3: `firmware bootsel` entered ROM and the CLI installed and verified
+  the image over native USB. The existing pairing was kept.
+- [x] Pico W: published 2.3.0 was installed with the published 3.8.1 app,
+  then updated to 3.0.0 with the 4.0 CLI. The pairing made earlier still
+  worked over Wi-Fi.
+- [x] Internal loopback through `terminal`, `attach` and `tunnel`, over USB
+  and Wi-Fi, with all UARTs of each board in use at the same time.
+- [x] S3 UART2 target control, unwired: configure, cold boot recipe, supply
+  off, refusal over Wi-Fi without `--wireless`, clear.
+- [x] `./probe test`, `./probe check`, workspace format, Clippy and tests,
+  `client_check.py`, `control_check.py`, and a site preview with
+  placeholder archives.
+
+Not run: a wired target, fixture or supply, the S3 on Windows or macOS, the
+S3 LED by eye, new pairing, and downloads from a published 4.0 release.
