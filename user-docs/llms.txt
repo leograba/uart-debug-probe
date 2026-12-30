@@ -8,7 +8,7 @@ Facts that depend on the board:
 
 - `--uart` is 0 or 1 on a Pico W, and 0, 1 or 2 on an ESP32-S3. Pins differ: read them from the wiring page, never compute them.
 - An ESP32-S3 has two USB serial ports. The first is the console. The second carries framed data for tznprobe only: never open it in a serial program. Use `tznprobe terminal`, `tunnel` or `attach`.
-- Firmware 3.0.0 comes with this notice, and the same limits apply to 3.1.0: "Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0 use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed."
+- Firmware 3.0.0 and 3.1.0 share this restriction: "Private bench evaluation only. Both tznprobe firmware images use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed."
 
 Rules for agents that operate a probe:
 

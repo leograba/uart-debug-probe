@@ -368,15 +368,16 @@ def test_reserved_range_is_specific_to_pid_codes(tmp_path, monkeypatch, vid, pid
 
 
 def test_private_evaluation_scope(monkeypatch):
-    monkeypatch.setattr(firmware, "VERSION", "3.0.0")
+    monkeypatch.setattr(firmware, "VERSION", "3.1.0")
     monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
-    monkeypatch.setenv("GITHUB_REF", "refs/tags/v4.0.0")
-    monkeypatch.setenv("TZNPROBE_PRIVATE_EVALUATION", "v4.0.0")
+    monkeypatch.setenv("GITHUB_REF", "refs/tags/v4.1.0")
+    monkeypatch.setenv("TZNPROBE_PRIVATE_EVALUATION", "v4.1.0")
     monkeypatch.setattr(firmware, "usb_ids", lambda _: (0x1209, 1))
     assert firmware.esp_identity(publish=True) == (0x1209, 1)
     for name, value in [
-        ("GITHUB_REF", "refs/tags/v4.0.1"),
-        ("GITHUB_REF", "refs/heads/v4.0.0"),
+        ("GITHUB_REF", "refs/tags/v4.0.0"),
+        ("GITHUB_REF", "refs/tags/v4.1.1"),
+        ("GITHUB_REF", "refs/heads/v4.1.0"),
         ("TZNPROBE_PRIVATE_EVALUATION", ""),
         ("GITHUB_EVENT_NAME", "pull_request"),
     ]:
@@ -385,7 +386,7 @@ def test_private_evaluation_scope(monkeypatch):
             with pytest.raises(ValueError, match="Private USB"):
                 firmware.esp_identity(publish=True)
     with monkeypatch.context() as patch:
-        patch.setattr(firmware, "VERSION", "3.0.1")
+        patch.setattr(firmware, "VERSION", "3.1.1")
         with pytest.raises(ValueError, match="Private USB"):
             firmware.esp_identity(publish=True)
     monkeypatch.setattr(firmware, "usb_ids", lambda _: (0x1209, 2))

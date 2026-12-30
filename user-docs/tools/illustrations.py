@@ -819,7 +819,7 @@ def firmware():
     parts.append(text(306, 62, "Probe firmware", "b l"))
     parts.append(text(306, 84, "Pico W  ·  ESP32-S3 N16R8  ·  USB only", "muted s"))
     notice = (
-        "Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0",
+        "Private bench evaluation only. Both tznprobe firmware images",
         "use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or",
         "redistribute devices with this firmware installed.",
     )

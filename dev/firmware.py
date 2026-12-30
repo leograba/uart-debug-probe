@@ -193,10 +193,10 @@ def esp_identity(publish=False):
     if publish and actual[0] == 0x1209 and actual[1] < 0x2000:
         if not (
             actual == (0x1209, 1)
-            and VERSION == "3.0.0"
+            and VERSION == "3.1.0"
             and os.getenv("GITHUB_EVENT_NAME") == "push"
-            and os.getenv("GITHUB_REF") == "refs/tags/v4.0.0"
-            and os.getenv("TZNPROBE_PRIVATE_EVALUATION") == "v4.0.0"
+            and os.getenv("GITHUB_REF") == "refs/tags/v4.1.0"
+            and os.getenv("TZNPROBE_PRIVATE_EVALUATION") == "v4.1.0"
         ):
             raise ValueError("Private USB test or reserved identity cannot be published")
     return actual

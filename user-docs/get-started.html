@@ -54,8 +54,8 @@
 <p class="lede">The probe is a Raspberry Pi Pico W or an ESP32-S3 N16R8 board running the tznprobe firmware. Either tznprobe app downloads the firmware, checks it and installs it over USB, on Linux, macOS or Windows. You do this once per board. Later updates take one click or one command.</p>
 
 <div class="note danger" id="evaluation"><span class="ico">!</span><div><strong>Read this before you install any firmware</strong>
-Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0 use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed.</div></div>
-<p>This covers both boards. The same limits apply to firmware 3.1.0, which comes with tznprobe 4.1. The ESP32-S3 firmware uses <a href="https://pid.codes/1209/0001/">1209:0001</a>, a test ID that pid.codes shares among all experiments. The Pico W firmware uses 2E8A:0004, the ID of the older PicoProbe. Older Pico W firmware uses the same ID. Neither is reserved for tznprobe, so another device can show the same numbers. No approval by pid.codes or a chip vendor is implied.</p>
+Private bench evaluation only. Both tznprobe firmware images use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed.</div></div>
+<p>This covers both boards. This includes firmware 3.0.0 and 3.1.0. The ESP32-S3 firmware uses <a href="https://pid.codes/1209/0001/">1209:0001</a>, a test ID that pid.codes shares among all experiments. The Pico W firmware uses 2E8A:0004, the ID of the older PicoProbe. Older Pico W firmware uses the same ID. Neither is reserved for tznprobe, so another device can show the same numbers. No approval by pid.codes or a chip vendor is implied.</p>
 
 <figure><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>What you are building,</b> shown with a Pico W. Each target needs three wires, and Wi-Fi can replace the USB cable later. An ESP32-S3 takes a third target.</figcaption></figure>
 
@@ -128,7 +128,7 @@ The apps keep no backup of the previous contents. Disconnect all targets before 
 <span class="o">…
 Device unchanged</span>
 <span class="p">$ </span>tznprobe firmware flash --device "1-4.2" --pico-w
-<span class="o">Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0 use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed.
+<span class="o">Private bench evaluation only. Both tznprobe firmware images use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed.
 Checking stable GitHub releases
 RP2040 at 1-4.2 · /media/you/RPI-RP2 · model and installed version unknown → official Pico W 3.0.0 (0a1b2c3d4e5f)
 SHA-256 …
