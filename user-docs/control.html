@@ -91,7 +91,7 @@ Never connect them straight to a relay coil, a supply rail or a target pin. Put 
 </table></div>
 <p>UART2 does not follow the order of the other two. The <a href="wiring.html#s3">wiring page</a> shows where the pins are. The apps print pins of both boards as <code>GP</code> and the number, so <code>GP21</code> is GPIO21.</p>
 <div class="note warn"><span class="ico">!</span><div><strong>These pins pulse low when an ESP32-S3 powers up</strong>
-Espressif's <a href="https://documentation.espressif.com/esp32-s3_datasheet_en.pdf">datasheet</a> (table 2-2) lists a low pulse of about 60 µs on every pin in this table except GPIO21, before any firmware runs. Low is the active level for reset, the power button and a supply that is on when low. Your fixture must ignore it. This project has not measured it.</div></div>
+Espressif's <a href="https://documentation.espressif.com/esp32-s3_datasheet_en.pdf">datasheet</a> (table 2-2) lists a low pulse of about 60 µs on every pin in this table except GPIO21, before any firmware runs. Low is the active level for reset, the power button, an active-low recovery strap and a supply that is on when low. Your fixture must ignore it. This project has not measured it.</div></div>
 
 <h3 id="levels">What each output does</h3>
 
