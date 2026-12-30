@@ -4,9 +4,12 @@ Use one USB cable or Wi-Fi to open independent target consoles, capture
 boot logs and control a wired test fixture. Each UART can have a writer
 and a read-only observer. The management console stays separate.
 
-The stable release supports two targets on the original Raspberry Pi Pico W.
-The [three-target ESP32-S3 N16R8 port](docs-dev/esp32s3.md) is undergoing
-qualification. Its USB identity is for private testing only.
+tznprobe 4.0 supports two targets on the original RP2040 Pico W and three
+on the [ESP32-S3 N16R8](docs-dev/esp32s3.md) through native USB.
+
+**Private bench evaluation only.** Both firmware images use non-unique USB IDs.
+Use only on your own test boards. Do not manufacture, sell or redistribute
+devices with this firmware installed.
 
 The Rust workspace builds the **tznprobe** CLI and **tznprobe-gui** desktop
 app for Linux, macOS and Windows. They share profiles, virtual serial ports
@@ -37,7 +40,7 @@ Bluetooth stays off.
 ## Install release firmware
 
 Download the [latest release](https://github.com/leograba/uart-debug-probe/releases/latest)
-for the original RP2040 Pico W. Review the firmware notices. Disconnect
+for Pico W (UF2) or ESP32-S3 N16R8 (BIN). Review the firmware notices. Disconnect
 targets and use **Firmware** in the desktop app or run
 `tznprobe firmware recovery` for offline instructions. On a running
 probe use `tznprobe fw check` and `tznprobe fw flash` over USB. See

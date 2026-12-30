@@ -538,3 +538,13 @@ for about 60 us at power-up, now a warning in the guide and unmeasured
 here. Not a defect: `pin_names` cannot fail, `Controller::open` rejects a
 UART the board does not have. "Recovery mode" for the probe follows the
 apps' own labels, and the control page separates it from target recovery.
+
+### Published 4.0.0
+
+Commit cc46d71 passed [rehearsal](https://github.com/leograba/uart-debug-probe/actions/runs/52725830283)
+and [publication](https://github.com/leograba/uart-debug-probe/actions/runs/52727781871).
+The downloaded release and rehearsal each passed checksum, archive membership
+and firmware revision checks across 15 files. The live guide linked all 13
+manifest entries and displayed the evaluation warning. The released Linux
+x86-64 CLI downloaded a byte-identical image for each connected probe.
+This verifies downloads, not a physical target or native Windows/macOS USB.

@@ -2,7 +2,8 @@
 
 ## Hardware and USB
 
-Build for `rpi_pico/rp2040/w` only. The application overlay selects UART0
+For the three-channel board see [ESP32-S3](esp32s3.md).
+The following wiring applies to `rpi_pico/rp2040/w`. The application overlay selects UART0
 on GP0/1 through the board defaults and UART1 on GP8/9 explicitly. It creates
 three full-speed CDC ACM functions with distinct interface labels. The
 management shell owns the first function. Two links own the others.
