@@ -1,6 +1,6 @@
-# Unpublished 4.1 bench recorder
+# 4.1 bench recorder
 
-Use the local 4.1 CLI and ESP32-S3 N16R8 firmware 3.1.0. The Pico W keeps
+Use the 4.1 CLI and ESP32-S3 N16R8 firmware 3.1.0. The Pico W keeps
 host-side recording. The released 4.0 apps and images do not implement
 these recorder commands. The USB identities remain for private bench use.
 
@@ -9,7 +9,8 @@ other users of the UART before recording. This records target RX even if
 another client requests private host history. Keep power applied.
 
 ```sh
-tznprobe --probe bench-s3 --uart 2 capture start --trigger 'Kernel panic'
+tznprobe --probe bench-s3 --uart 2 capture start
+# Wait for the complete trace before stopping. A trigger freezes at the match.
 tznprobe --probe bench-s3 --uart 2 capture status --json
 tznprobe --probe bench-s3 --uart 2 capture stop
 tznprobe --probe bench-s3 --uart 2 capture export panic.bin
@@ -75,3 +76,18 @@ After wrap the frozen size was 1,048,576 bytes. The first two and last
 lost=0. The buffer was cleared. Both probes subsequently reported normal
 live mode, no writers or monitors, and online Wi-Fi. Authenticated monitor
 connections succeeded on all five channels. The S3 recording mask was zero.
+
+## 4.1 release checks
+
+The CLI rejects explicit baud and format options on capture and points
+to armed captures when a firmware update is busy. The flag regression
+failed before the fix and passed afterwards. The local release checks
+passed 89 Python and 51 native Zephyr tests, Rust workspace tests,
+formatting, Clippy, synthetic clients and the Pico firmware builds.
+Claude Fable 5.2 reviewed the release changes once and found no material
+defects. Checked the version pins, workflow conditions and guide path.
+
+The ESP was unavailable for the release rerun. A full 1 MiB export and
+wired power cycling remain unverified. A receiver error freezes capture.
+Near line rate, the guide team saw USB backpressure timeouts in self-test
+with capture both enabled and disabled. Use paced traffic for reproduction.

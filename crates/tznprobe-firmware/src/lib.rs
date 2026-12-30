@@ -183,7 +183,7 @@ impl Installed {
             reply.extend_from_slice(&buf[..n]);
             ensure!(
                 !reply.windows(5).any(|w| w == b"busy:"),
-                "device busy, close UART sessions, diagnostics and fixtures"
+                "device busy, stop any armed probe captures and close UART sessions, diagnostics and fixtures"
             );
         }
         drop(c);

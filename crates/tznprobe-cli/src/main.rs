@@ -9,7 +9,7 @@ mod serve;
 mod target;
 mod workflow;
 use anyhow::{Context, Result, ensure};
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, parser::ValueSource};
 use serde_json::json;
 use std::{
     io::{self, IsTerminal, Read, Write},
@@ -170,7 +170,20 @@ fn main() {
     if std::env::args_os().nth(1).as_deref() == Some(tznprobe_virtual::WORKER.as_ref()) {
         return tznprobe_virtual::worker();
     }
-    let args = Args::parse();
+    let matches = Args::command().get_matches();
+    let args = Args::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
+    if matches!(args.action, Action::Capture(_))
+        && ["baud", "format"]
+            .iter()
+            .any(|name| matches.value_source(name) == Some(ValueSource::CommandLine))
+    {
+        Args::command()
+            .error(
+                clap::error::ErrorKind::ArgumentConflict,
+                "capture uses the current UART settings. Omit --baud and --format",
+            )
+            .exit();
+    }
     if let Err(e) = run(&args) {
         if args.json {
             let message = format!("{e:#}");
