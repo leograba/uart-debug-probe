@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360"><style>
+:root{--bg:#fff;--panel:#f2f2f2;--line:#ccc;--ink:#191919;--muted:#666;
+--pcb:#1a7749;--pcb2:#085c36;--pad:#daa500;--hole:#533d00;--chip:#262626;
+--metal:#b3b3b3;--metal2:#808080;--tgt:#01396a;--tgt2:#001f3f;
+--tx:#a85800;--rx:#007b6e;--gnd:#4d4d4d;--usb:#333;--accent:#0173cb;
+--ok:#1a7749;--bad:#cc3234;--jump:#754ad4;--led:#2c925e;--glow:#c7f1d5;--term:#191919;--termink:#f2f2f2}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#262626;
+--line:#4d4d4d;--ink:#f2f2f2;--muted:#b3b3b3;--pcb:#1a7749;--pcb2:#085c36;
+--chip:#0d0d0d;--metal:#999;--metal2:#666;--tgt:#015599;--tgt2:#01396a;
+--tx:#ff9e4f;--rx:#58c6b6;--gnd:#b3b3b3;--usb:#999;--accent:#4dacff;
+--ok:#50cc89;--bad:#fa6c65;--jump:#9e7dfd;--led:#50cc89;--term:#0d0d0d}}
+text{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+fill:var(--ink);font-size:14px}
+.mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.b{font-weight:700}.s{font-size:12px}.xs{font-size:11px}.l{font-size:17px}
+.muted{fill:var(--muted)}.white{fill:#fff}.dim{fill:#fff;opacity:.72}
+.bg{fill:var(--bg)}.panel{fill:var(--panel);stroke:var(--line)}
+.pcb{fill:var(--pcb)}.pcb2{fill:var(--pcb2)}.pad{fill:var(--pad)}.hole{fill:var(--hole)}
+.chip{fill:var(--chip)}.metal{fill:var(--metal)}.metal2{fill:var(--metal2)}
+.tgt{fill:var(--tgt)}.tgt2{fill:var(--tgt2)}.btn{fill:#f2f2f2;stroke:#808080}
+.wire{fill:none;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.casing{fill:none;stroke:var(--bg);stroke-width:10;stroke-linecap:round}
+.thin{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:5 6}
+.s-tx{stroke:var(--tx)}.s-rx{stroke:var(--rx)}.s-gnd{stroke:var(--gnd)}
+.s-usb{stroke:var(--usb)}.s-ink{stroke:var(--ink)}.s-muted{stroke:var(--muted)}
+.s-line{stroke:var(--line)}.s-accent{stroke:var(--accent)}.s-jump{stroke:var(--jump)}.s-led{stroke:var(--led)}
+.s-ok{stroke:var(--ok)}.s-bad{stroke:var(--bad)}
+.f-tx{fill:var(--tx)}.f-rx{fill:var(--rx)}.f-gnd{fill:var(--gnd)}.f-usb{fill:var(--usb)}
+.f-ink{fill:var(--ink)}.f-muted{fill:var(--muted)}.f-accent{fill:var(--accent)}
+.f-jump{fill:var(--jump)}.f-led{fill:var(--led)}.glow{fill:var(--glow)}.f-ok{fill:var(--ok)}.f-bad{fill:var(--bad)}.f-line{fill:var(--line)}
+.term{fill:var(--term)}.termink{fill:var(--termink)}.onpill{fill:var(--bg)}
+</style><defs><marker id="a-tx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-tx"/></marker><marker id="a-rx" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-rx"/></marker><marker id="a-ink" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-ink"/></marker><marker id="a-muted" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-muted"/></marker><marker id="a-accent" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-accent"/></marker><marker id="a-bad" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="f-bad"/></marker></defs><rect width="960" height="360" rx="14" class="bg"/><rect x="40.0" y="116.0" width="190.0" height="110.0" rx="12" class="pcb" /><text x="135.0" y="164.0" class="white b" text-anchor="middle">tznprobe S3</text><text x="135.0" y="186.0" class="dim s" text-anchor="middle">one USB device</text><path d="M230 171C280 171 280 83 324 83" class="wire s-muted" /><rect x="324.0" y="40.0" width="270.0" height="86.0" rx="12" class="panel" /><text x="342.0" y="76.0" class="mono b" text-anchor="start">Probe console</text><text x="342.0" y="100.0" class="muted s" text-anchor="start">Open it in any serial terminal</text><path d="M230 171C280 171 280 255 324 255" class="wire s-accent" /><rect x="324.0" y="212.0" width="270.0" height="86.0" rx="12" class="panel" /><text x="342.0" y="248.0" class="mono b" text-anchor="start">Probe channels</text><text x="342.0" y="272.0" class="muted s" text-anchor="start">Framed data. Only tznprobe opens it</text><path d="M602 255H644" class="thin s-accent" marker-end="url(#a-accent)"/><rect x="666.2" y="244.0" width="75.6" height="22.0" rx="11" class="f-accent" /><text x="704.0" y="259.3" class="onpill b s" text-anchor="middle">tznprobe</text><path d="M752 255C780 255 776 197 800 197" class="thin s-accent" /><rect x="800.0" y="176.0" width="130.0" height="42.0" rx="8" class="bg" stroke="var(--line)"/><text x="865.0" y="202.0" class="mono b" text-anchor="middle">UART0</text><path d="M752 255C780 255 776 255 800 255" class="thin s-accent" /><rect x="800.0" y="234.0" width="130.0" height="42.0" rx="8" class="bg" stroke="var(--line)"/><text x="865.0" y="260.0" class="mono b" text-anchor="middle">UART1</text><path d="M752 255C780 255 776 313 800 313" class="thin s-accent" /><rect x="800.0" y="292.0" width="130.0" height="42.0" rx="8" class="bg" stroke="var(--line)"/><text x="865.0" y="318.0" class="mono b" text-anchor="middle">UART2</text><text x="704.0" y="290.0" class="muted xs" text-anchor="middle">terminal</text><text x="704.0" y="306.0" class="muted xs" text-anchor="middle">tunnel · attach</text></svg>

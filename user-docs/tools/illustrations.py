@@ -3,7 +3,7 @@
 
     python3 user-docs/tools/illustrations.py
 
-Every figure shares one palette and one Pico W drawing, so edit them here and
+Every figure shares one palette and one drawing per board, so edit them here and
 regenerate instead of touching the SVG files. The colors are steps of the
 Torizon design system ramps, as in assets/site.css, and follow the reader's
 light or dark preference through the embedded stylesheet.
@@ -275,8 +275,8 @@ def crossover():
         color = name.lower()
         parts.append(pill(338, y + 14, name, color, "end")[0])
         parts.append(pill(622, y + 14, name, color)[0])
-    parts.append(text(130, 122, "GP0 or GP8", "mono muted s"))
-    parts.append(text(130, 182, "GP1 or GP9", "mono muted s"))
+    parts.append(text(130, 122, "transmit pin", "muted s"))
+    parts.append(text(130, 182, "receive pin", "muted s"))
     parts.append(text(130, 242, "any GND pin", "mono muted s"))
     for d, color in (
         ("M356 118C470 118 490 178 592 178", "tx"),
@@ -506,7 +506,7 @@ def jumpers():
 
 def modes():
     boxes = (
-        (60, "internal", "selftest on", "UARTs looped inside the RP2040"),
+        (60, "internal", "selftest on", "UARTs looped inside the chip"),
         (370, "live", "default", "Bridges forward to the pins"),
         (680, "external", "loopback on", "Jumper test every 5 s, LED blinks"),
     )
@@ -582,7 +582,7 @@ def led():
 def wifi_overview():
     both = 'marker-start="url(#a-accent)" marker-end="url(#a-accent)"'
     parts = [
-        text(480, 330, "Wi-Fi carries the two UARTs. The console stays on USB.", "muted", "middle")
+        text(480, 330, "Wi-Fi carries the UARTs. The console stays on USB.", "muted", "middle")
     ]
     parts.append(rect(30, 70, 290, 220, "panel", 12) + text(46, 100, "Your computer", "b"))
     for i, label in enumerate(("Terminal or desktop app", "Tunnel or virtual serial port")):
@@ -591,7 +591,7 @@ def wifi_overview():
         parts.append(text(60, y + 23, label, "s"))
     parts.append(pill(46, 232, "tznprobe", "accent")[0])
     parts.append(text(132, 236, "opens the session", "muted s"))
-    parts.append(text(46, 272, "Four private keys in ~/.tznprobe/", "muted s"))
+    parts.append(text(46, 272, "One private key per role", "muted s"))
     # Access point
     parts.append(path("M462 172V150M498 172V150", "thin s-usb", 'style="stroke-width:3"'))
     parts.append(rect(440, 170, 80, 26, "f-usb", 6))
@@ -610,7 +610,7 @@ def wifi_overview():
     for n in (0, 1):
         px, py = pin(1 + 10 * n, bx, by, s)
         parts.append(pill(px - 14, py + PITCH * s, f"UART{n}", "ink", "end")[0])
-    parts.append(text(826, 170, "Pico W", "b"))
+    parts.append(text(826, 170, "Probe", "b"))
     parts.append(text(826, 192, "Joins after", "muted s"))
     parts.append(text(826, 208, "USB pairing", "muted s"))
     parts.append(text(462, 76, "USB: pairing and the management console", "muted s", "middle"))
@@ -653,7 +653,7 @@ def wifi_sessions():
         text(
             480,
             332,
-            "UART1 works the same way with ports 4001 and 4101 and its own two keys",
+            "UART1 uses ports 4001 and 4101. UART2, on the ESP32-S3, uses 4002 and 4102.",
             "muted s",
             "middle",
         )
@@ -802,7 +802,7 @@ def button(x, y, label, primary=False, h=26):
 
 
 def firmware():
-    parts = window(430)
+    parts = window(490)
     parts += nav("Firmware")
     side = len(parts)
     parts.append(text(40, 264, "Probes", "muted xs b"))
@@ -816,36 +816,43 @@ def firmware():
         parts.append(text(40, 334 + i * 17, row, "muted s"))
     # The navigation is nine items long, so the rest of the sidebar sits lower.
     parts[side:] = ['<g transform="translate(0 75)">' + "".join(parts[side:]) + "</g>"]
-    parts.append(text(306, 62, "Pico W firmware", "b l"))
-    parts.append(text(306, 84, "Original Raspberry Pi Pico W  ·  RP2040  ·  USB only", "muted s"))
-    y = 116
+    parts.append(text(306, 62, "Probe firmware", "b l"))
+    parts.append(text(306, 84, "Pico W  ·  ESP32-S3 N16R8  ·  USB only", "muted s"))
+    notice = (
+        "Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0",
+        "use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or",
+        "redistribute devices with this firmware installed.",
+    )
+    for i, row in enumerate(notice):
+        parts.append(text(306, 106 + i * 16, row, "s b"))
+    y = 172
     parts.append(text(306, y, "Installed on the selected probe", "muted xs b"))
     w, item = button(306, y + 10, "Read over USB")
-    parts.append(item + text(306 + w + 12, y + 28, "2.0.1 · normal · 0a1b2c3d4e5f", "mono s"))
-    y = 180
+    parts.append(item + text(306 + w + 12, y + 28, "2.3.0 · normal · 5f74987e15d1", "mono s"))
+    y = 236
     parts.append(text(306, y, "Latest compatible release", "muted xs b"))
     w, item = button(306, y + 10, "Check for updates")
     parts.append(item)
     x = 306 + w + 12
-    parts.append(text(x, y + 28, "2.1.0", "b s") + text(x + 40, y + 28, "update available", "s"))
+    parts.append(text(x, y + 28, "3.0.0", "b s") + text(x + 40, y + 28, "update available", "s"))
     parts.append(text(x + 142, y + 28, "Release notes", "accent s"))
     parts.append(button(x + 230, y + 10, "Download…")[1])
-    parts.append(path("M306 232H924", "thin s-line"))
-    y = 256
+    parts.append(path("M306 288H924", "thin s-line"))
+    y = 312
     parts.append(text(306, y, "Install firmware", "muted xs b"))
     w, item = button(306, y + 10, "Latest stable", True)
-    parts.append(item + button(306 + w + 6, y + 10, "Choose UF2…")[1])
+    parts.append(item + button(306 + w + 6, y + 10, "Choose firmware…")[1])
     parts.append(text(306, y + 58, "Selected USB probe · 0123456789abcdef", "s"))
     w, item = button(306, y + 70, "Review flash", True, 32)
-    parts.append(item + button(306 + w + 8, y + 73, "Enter BOOTSEL…")[1])
-    parts.append(path("M306 374H924", "thin s-line"))
-    parts.append(text(306, 398, "Manual recovery", "muted xs b"))
-    parts.append(button(306, 408, "Refresh recovery drives")[1])
+    parts.append(item + button(306 + w + 8, y + 73, "Enter recovery…")[1])
+    parts.append(path("M306 430H924", "thin s-line"))
+    parts.append(text(306, 454, "Manual recovery", "muted xs b"))
+    parts.append(button(306, 464, "Refresh recovery devices")[1])
     for n, (x, y) in enumerate(
-        ((282, 363), (662, 139), (790, 203), (556, 342), (504, 421)), start=1
+        ((282, 363), (662, 195), (790, 259), (566, 398), (510, 477)), start=1
     ):
         parts.append(badge(x, y, str(n)))
-    return 960, 470, parts
+    return 960, 530, parts
 
 
 def app():
@@ -1030,9 +1037,9 @@ def ways():
             parts.append(text(320, y + 19, "asks you", "muted xs", "middle"))
         parts.append(pill(450, y + 28, command, "accent", "middle")[0])
     links(parts, 558, 726, 96, 0.8, 186, 298)
-    parts.append(text(842, 186, "Pico W", "b"))
-    parts.append(text(842, 206, "two 3.3 V", "muted s"))
-    parts.append(text(842, 222, "UARTs", "muted s"))
+    parts.append(text(842, 186, "Probe", "b"))
+    parts.append(text(842, 206, "two or three", "muted s"))
+    parts.append(text(842, 222, "3.3 V UARTs", "muted s"))
     parts.append(
         text(480, 452, "What the target prints is recorded on your computer.", "muted", "middle")
     )
@@ -1208,8 +1215,8 @@ def carrier():
 
 def control_outputs():
     parts = [rect(36, 48, 204, 264, "panel", 12)]
-    parts.append(text(138, 76, "Pico W probe", "b", "middle"))
-    parts.append(text(138, 94, "UART0 channel", "muted s", "middle"))
+    parts.append(text(138, 76, "Probe", "b", "middle"))
+    parts.append(text(138, 94, "UART0 on a Pico W", "muted s", "middle"))
     parts.append(rect(396, 48, 176, 264, "bg", 12, 'stroke="var(--muted)" stroke-dasharray="5 6"'))
     parts.append(text(484, 76, "Protected fixture", "b", "middle"))
     parts.append(text(484, 94, "you build this", "muted s", "middle"))
@@ -1346,7 +1353,140 @@ def workers():
     return 960, 330, parts
 
 
+# ESP32-S3-DevKitC-1 style board, module at the top and USB at the bottom. Header
+# names as printed on the board, from Espressif's user guide (J1 left, J3 right).
+SW, SH, SP, S0 = 154, 374, 15.24, 28
+S3_LEFT = "3V3 3V3 RST 4 5 6 7 15 16 17 18 8 3 46 9 10 11 12 13 14 5V G".split()
+S3_RIGHT = "G TX RX 1 2 42 41 40 39 38 37 36 35 0 45 48 47 21 20 19 G G".split()
+S3_UARTS = (("UART0", "17", "18"), ("UART1", "15", "16"), ("UART2", "13", "14"))
+
+
+def s3_pin(name, x, y, s=1):
+    """Pad center of a uniquely named J1 or J3 pin."""
+    left = name in S3_LEFT
+    row = (S3_LEFT if left else S3_RIGHT).index(name)
+    return x + s * (7 if left else SW - 7), y + s * (S0 + SP * row)
+
+
+def s3_board(x, y, s=1, buttons=False, usb=False):
+    roles = {}
+    for _, tx, rx in S3_UARTS:
+        roles[tx], roles[rx] = "tx", "rx"
+    parts = [f'<g transform="translate({x} {y}) scale({s})">', rect(0, 0, SW, SH, "chip", 8)]
+    parts.append(rect(30, -10, 94, 130, "metal2", 3) + rect(37, 24, 80, 88, "metal", 3))
+    parts.append(path("M42 14V-2h10v12h10V-2h10v12h10V-2h10v12h10V-2h10", "thin s-line"))
+    parts.append(text(77, 66, "ESP32-S3", "b xs", "middle"))
+    parts.append(text(77, 80, "N16R8", "xs", "middle"))
+    for names, cx in ((S3_LEFT, 7), (S3_RIGHT, SW - 7)):
+        for i, name in enumerate(names):
+            color = "gnd" if name == "G" else roles.get(name) if cx == 7 else None
+            cy = S0 + SP * i
+            parts.append(rect(cx - 7, cy - 5, 14, 10, f"f-{color}" if color else "pad", 2))
+            parts.append(f'<circle cx="{cx}" cy="{cy}" r="2.4" class="hole"/>')
+    for cx, label in ((49, "BOOT"), (105, "RST")):
+        parts.append(rect(cx - 13, 262, 26, 22, "btn", 3))
+        parts.append(f'<circle cx="{cx}" cy="273" r="6" class="metal2"/>')
+        parts.append(text(cx, 249, label, "white xs b", "middle"))
+        if buttons:
+            parts.append(
+                f'<circle cx="{cx}" cy="273" r="17" class="thin s-accent" style="stroke-width:3"/>'
+            )
+    for cx, label in ((49, "USB"), (105, "COM")):
+        parts.append(rect(cx - 19, 338, 38, 44, "metal", 4))
+        parts.append(text(cx, 330, label, "white xs b", "middle"))
+    if usb:
+        parts.append(rect(24, 317, 50, 61, "thin s-accent", 6, 'style="stroke-width:3"'))
+    parts.append("</g>")
+    return "".join(parts)
+
+
+def s3_pinout():
+    s, bx, by = 1.5, 366, 62
+    parts = [text(480, 28, "Top view, USB connectors down", "muted", "middle")]
+    parts.append(s3_board(bx, by, s))
+    for names, left in ((S3_LEFT, True), (S3_RIGHT, False)):
+        for i, name in enumerate(names):
+            py = by + s * (S0 + SP * i)
+            edge = bx - 10 if left else bx + SW * s + 10
+            strong = left and any(name in pins for _, *pins in S3_UARTS)
+            cls = "mono b" if strong else "mono muted s"
+            parts.append(text(edge, py + 4.5, name, cls, "end" if left else "start"))
+    for label, tx, rx in S3_UARTS:
+        top, bottom = s3_pin(tx, bx, by, s)[1], s3_pin(rx, bx, by, s)[1]
+        parts.append(pill(bx - 42, top, "TX · to target RX", "tx", "end")[0])
+        parts.append(pill(bx - 42, bottom, "RX · from target TX", "rx", "end")[0])
+        parts.append(path(f"M150 {top - 9}h-8V{bottom + 9}h8", "thin s-muted"))
+        parts.append(text(132, (top + bottom) / 2 + 6, label, "b l", "end"))
+    for i in (0, 20, 21):
+        py = by + s * (S0 + SP * i)
+        parts.append(pill(bx + SW * s + 34, py, "GND", "gnd")[0])
+    parts.append(pill(bx - 34, by + s * (S0 + SP * 21), "GND", "gnd", "end")[0])
+    rows = ("Not a tznprobe UART:", "TX and RX here belong to", "the COM connector.")
+    for i, row in enumerate(rows):
+        parts.append(text(650, by + s * (S0 + SP) + 6 + i * 18, row, "s b" if not i else "muted s"))
+    return 960, 660, parts
+
+
+def s3_recovery():
+    s = 1.35
+    parts = []
+    steps = (
+        ("Use the connector marked USB", "Leave COM empty"),
+        ("Hold BOOT, tap RST", "Then release BOOT"),
+        ("The board is ready", "Refresh, or run firmware recovery"),
+    )
+    for i, (caption, detail) in enumerate(steps):
+        cx = 165 + i * 315
+        parts.append(rect(cx - 145, 20, 290, 330, "panel", 14))
+        parts.append(badge(cx - 112, 54, str(i + 1)))
+        parts.append(text(cx, 308, caption, "b", "middle"))
+        parts.append(text(cx, 330, detail, "muted s", "middle"))
+        if i == 2:
+            parts.append(rect(cx - 122, 112, 244, 110, "term", 8))
+            rows = ("$ tznprobe firmware recovery", "…", "3-5   /dev/ttyACM0")
+            for n, row in enumerate(rows):
+                parts.append(text(cx - 110, 146 + n * 26, row, "termink mono xs"))
+            continue
+        # Only the lower part of the board, from the buttons to the connectors.
+        name = f"s3clip{i}"
+        parts.append(
+            f'<clipPath id="{name}"><rect x="{cx - 130}" y="84" width="260" height="200"/>'
+            f'</clipPath><g clip-path="url(#{name})">'
+        )
+        parts.append(s3_board(cx - SW * s / 2, 84 - 236 * s, s, buttons=i == 1, usb=i == 0))
+        parts.append("</g>")
+    return 960, 370, parts
+
+
+def s3_interfaces():
+    parts = [rect(40, 116, 190, 110, "pcb", 12)]
+    parts.append(text(135, 164, "tznprobe S3", "white b", "middle"))
+    parts.append(text(135, 186, "one USB device", "dim s", "middle"))
+    rows = (
+        (40, "Probe console", "muted", "Open it in any serial terminal"),
+        (212, "Probe channels", "accent", "Framed data. Only tznprobe opens it"),
+    )
+    for y, label, color, detail in rows:
+        parts.append(path(f"M230 171C280 171 280 {y + 43} 324 {y + 43}", f"wire s-{color}"))
+        parts.append(rect(324, y, 270, 86, "panel", 12))
+        parts.append(text(342, y + 36, label, "mono b"))
+        parts.append(text(342, y + 60, detail, "muted s"))
+    parts.append(arrow("M602 255H644"))
+    parts.append(pill(704, 255, "tznprobe", "accent", "middle")[0])
+    for i in range(3):
+        y = 176 + i * 58
+        parts.append(path(f"M752 255C780 255 776 {y + 21} 800 {y + 21}", "thin s-accent"))
+        parts.append(rect(800, y, 130, 42, "bg", 8, 'stroke="var(--line)"'))
+        parts.append(text(865, y + 26, f"UART{i}", "mono b", "middle"))
+    parts.append(text(704, 290, "terminal", "muted xs", "middle"))
+    parts.append(text(704, 306, "tunnel · attach", "muted xs", "middle"))
+    return 960, 360, parts
+
+
 FIGURES = {
+    "s3-pinout": s3_pinout,
+    "s3-recovery": s3_recovery,
+    "s3-interfaces": s3_interfaces,
     "app-control": app_control,
     "carrier": carrier,
     "overview": overview,
