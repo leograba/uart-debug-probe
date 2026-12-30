@@ -283,6 +283,10 @@ impl Controller {
     pub fn via(&self) -> Via {
         self.options.via
     }
+    /// The board and channel mapping was validated when the target opened.
+    pub fn profile(&self) -> &crate::Profile {
+        &self.options.profile
+    }
     pub fn serial(&self) -> &str {
         &self.options.profile.serial
     }

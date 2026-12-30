@@ -235,7 +235,7 @@ impl Panel {
         };
         let s = c.state;
         let t = c.device.target();
-        let base = 2 + 8 * t.uart;
+        let [reset, button, supply, strap] = pin_names(c.device.profile(), t.uart);
         let usb = c.device.via() == Via::Usb;
         if let Some(review) = &c.review {
             let (title, action, destructive, details) = match review {
@@ -257,16 +257,16 @@ impl Panel {
                     "Replace fixture settings",
                     true,
                     format!(
-                        "UART {} on {}\nSupply, GP{}: {}\nRecovery strap, GP{}: {}\nReset, GP{}: {}\nPower button, GP{}: {}\nControl over Wi-Fi: {}\nEvery earlier setting for this channel is replaced.",
+                        "UART {} on {}\nSupply, {}: {}\nRecovery strap, {}: {}\nReset, {}: {}\nPower button, {}: {}\nControl over Wi-Fi: {}\nEvery earlier setting for this channel is replaced.",
                         t.uart,
                         t.probe,
-                        base + 2,
+                        supply,
                         polarity(f.supply, true),
-                        base + 3,
+                        strap,
                         polarity(f.strap, false),
-                        base,
+                        reset,
                         enabled(f.reset),
-                        base + 1,
+                        button,
                         enabled(f.button),
                         if f.wireless {
                             "allowed for holders of the control key"
@@ -388,7 +388,7 @@ impl Panel {
                 .num_columns(3)
                 .spacing([16., 10.])
                 .show(ui, |ui| {
-                    ui.label(theme::strong(format!("Supply · GP{}", base + 2)));
+                    ui.label(theme::strong(format!("Supply · {supply}")));
                     level(
                         ui,
                         s.fixture.supply != Polarity::Absent,
@@ -414,7 +414,7 @@ impl Panel {
                         );
                     });
                     ui.end_row();
-                    ui.label(theme::strong(format!("Reset · GP{base}")));
+                    ui.label(theme::strong(format!("Reset · {reset}")));
                     level(ui, s.fixture.reset, s.applied.reset, "Held", "Released");
                     ui.horizontal(|ui| {
                         choice(ui, "Pulse", Action::Reset {});
@@ -428,7 +428,7 @@ impl Panel {
                         choice(ui, "Release", Action::ReleaseReset {});
                     });
                     ui.end_row();
-                    ui.label(theme::strong(format!("Power button · GP{}", base + 1)));
+                    ui.label(theme::strong(format!("Power button · {button}")));
                     level(
                         ui,
                         s.fixture.button,
@@ -438,7 +438,7 @@ impl Panel {
                     );
                     ui.horizontal(|ui| choice(ui, "Press", Action::Button {}));
                     ui.end_row();
-                    ui.label(theme::strong(format!("Recovery strap · GP{}", base + 3)));
+                    ui.label(theme::strong(format!("Recovery strap · {strap}")));
                     level(
                         ui,
                         s.fixture.strap != Polarity::Absent,
@@ -518,12 +518,8 @@ impl Panel {
                     .spacing([16., 8.])
                     .show(ui, |ui| {
                         for (label, mode, supply) in [
-                            (format!("Supply · GP{}", base + 2), &mut f.supply, true),
-                            (
-                                format!("Recovery strap · GP{}", base + 3),
-                                &mut f.strap,
-                                false,
-                            ),
+                            (format!("Supply · {supply}"), &mut f.supply, true),
+                            (format!("Recovery strap · {strap}"), &mut f.strap, false),
                         ] {
                             ui.label(theme::strong(label));
                             ui.horizontal(|ui| {
@@ -534,8 +530,8 @@ impl Panel {
                             ui.end_row();
                         }
                     });
-                theme::checkbox(ui, &mut f.reset, &format!("Reset · GP{base}"));
-                theme::checkbox(ui, &mut f.button, &format!("Power button · GP{}", base + 1));
+                theme::checkbox(ui, &mut f.reset, &format!("Reset · {reset}"));
+                theme::checkbox(ui, &mut f.button, &format!("Power button · {button}"));
                 theme::checkbox(
                     ui,
                     &mut f.wireless,
@@ -681,9 +677,25 @@ fn describe(p: &Preview) -> String {
     )
 }
 
+/// Reset, button, supply and strap pins as the selected board numbers them.
+fn pin_names(profile: &tznprobe_core::Profile, uart: u8) -> [String; 4] {
+    let pins = profile.pins(uart).expect("checked when the target opened");
+    pins.map(|n| format!("GP{n}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn output_labels_follow_the_board() {
+        let board = |version| tznprobe_core::Profile {
+            version,
+            ..Default::default()
+        };
+        assert_eq!(pin_names(&board(1), 1), ["GP10", "GP11", "GP12", "GP13"]);
+        assert_eq!(pin_names(&board(2), 0), ["GP4", "GP5", "GP6", "GP7"]);
+        assert_eq!(pin_names(&board(2), 2), ["GP12", "GP1", "GP2", "GP21"]);
+    }
     #[test]
     fn confirmation_names_the_action_and_marks_interruptions() {
         assert_eq!(verb(&Action::Off {}), ("Cut supply", true));
