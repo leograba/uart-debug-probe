@@ -18,6 +18,11 @@ VERSION = ".".join(
         (Path(__file__).resolve().parents[1] / "app/VERSION").read_text(),
     )
 )
+EVALUATION = (
+    (Path(__file__).resolve().parents[1] / "crates/tznprobe-firmware/FIRMWARE-EVALUATION.txt")
+    .read_text()
+    .strip()
+)
 NAME = f"tznprobe-firmware-v{VERSION}-pico-w"
 FILES = [NAME + ".uf2", NAME + ".json", "FIRMWARE-NOTICES.txt"]
 
@@ -92,6 +97,8 @@ def package(folder):
     verify_esp(folder, os.environ["GITHUB_SHA"])
     ws = Path(".probe/ws")
     texts = [
+        EVALUATION,
+        "ESP32-S3 test ID terms: https://pid.codes/1209/0001/",
         "tznprobe firmware for the original Raspberry Pi Pico W (RP2040) and ESP32-S3 N16R8",
         "Third-party notices and license texts for this firmware build.",
     ]
@@ -184,7 +191,14 @@ def esp_identity(publish=False):
     actual = usb_ids(Path("app/boards/esp32s3_devkitc_esp32s3_procpu.conf"))
     # https://pid.codes/1209/ reserves common functions and InterBiometrics IDs.
     if publish and actual[0] == 0x1209 and actual[1] < 0x2000:
-        raise ValueError("Private USB test or reserved identity cannot be published")
+        if not (
+            actual == (0x1209, 1)
+            and VERSION == "3.0.0"
+            and os.getenv("GITHUB_EVENT_NAME") == "push"
+            and os.getenv("GITHUB_REF") == "refs/tags/v4.0.0"
+            and os.getenv("TZNPROBE_PRIVATE_EVALUATION") == "v4.0.0"
+        ):
+            raise ValueError("Private USB test or reserved identity cannot be published")
     return actual
 
 

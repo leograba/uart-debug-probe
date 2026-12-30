@@ -119,6 +119,7 @@ impl Panel {
         ui.heading(theme::strong("Probe firmware").size(24.));
         ui.label(RichText::new("Pico W  ·  ESP32-S3 N16R8  ·  USB only").color(t.text_secondary));
         ui.add_space(8.);
+        ui.colored_label(t.warning_text, fw::EVALUATION.trim());
         if let Some((p, _)) = &self.job {
             ui.horizontal(|ui| {
                 ui.spinner();

@@ -20,6 +20,8 @@ use std::{
 };
 use tznprobe_transport::{Usb, discover, shell};
 
+pub const EVALUATION: &str = include_str!("../FIRMWARE-EVALUATION.txt");
+
 pub const ESP_STEPS: [&str; 3] = [
     "Disconnect targets. Use the native USB port on the ESP32-S3 N16R8. Leave COM disconnected.",
     "Hold BOOT, tap RST, then release BOOT. Refresh recovery devices and confirm the USB location.",

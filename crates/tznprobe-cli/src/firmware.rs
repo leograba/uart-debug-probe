@@ -98,6 +98,14 @@ impl std::fmt::Display for Stage {
 }
 
 pub fn run(cmd: &Command, alias: Option<&str>, machine: bool) -> Result<()> {
+    if matches!(cmd, Command::Download { .. } | Command::Flash { .. }) {
+        let warning = fw::EVALUATION.trim();
+        if machine {
+            eprintln!("{}", json!({"progress":warning}));
+        } else {
+            eprintln!("{warning}");
+        }
+    }
     let p = fw::Progress::new(move |s| {
         if machine {
             eprintln!("{}", json!({"progress":s}))

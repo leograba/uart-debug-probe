@@ -69,10 +69,20 @@ requests ROM download after 90 seconds. Check the ROM identity again before
 using `./probe build --esp`. The flash image is a single S3 ROM binary at
 offset zero. Preserve the storage partition beginning at 0x3b0000.
 
-**Private lab builds only.** The temporary [1209:0001](https://pid.codes/1209/0001/)
+**Private bench evaluation only.** The temporary [1209:0001](https://pid.codes/1209/0001/)
 identifier is shared with other experiments. Do not redistribute devices
-with it. Release requires an allocation or documented permission to use
-a shared identity for the exact implementation.
+with it. The project owner approved public downloads for private bench
+evaluation for v4.0.0 only. The registry terms address hardware and do
+not explicitly authorize public binary downloads. No vendor approval
+is claimed. Keep the warning in both apps, release notes, notices and guide.
+A general-use release still needs a suitable identity.
+
+Claude Fable 5.2 reviewed the evaluation change once. The shared notice
+ships inside the Rust crate, the tests distinguish host v4.0.0 from
+firmware 3.0.0 and reject other versions, and CLI JSON warnings reuse
+the progress event. Publication checks the draft text and packaged notice.
+Rehearsal uses the normal non-publishing path. Check the tag commit
+against the rehearsed commit before publication and never reuse a tag.
 
 ### Shared USB identity review
 

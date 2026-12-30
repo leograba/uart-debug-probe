@@ -26,6 +26,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: check
+        env:
+          TZNPROBE_PRIVATE_EVALUATION: v4.0.0
         run: |
           set -eu
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
@@ -228,7 +230,7 @@ jobs:
                 --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
             done
           fi
-          python3 dev/release.py firmware "$TAG"
+          TZNPROBE_PRIVATE_EVALUATION=v4.0.0 python3 dev/release.py firmware "$TAG"
       - run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           cargo +"$RUST_VERSION" build --locked -p tznprobe-cli
@@ -318,13 +320,20 @@ jobs:
             test "$(jq -r .isDraft release-state.json)" = true
           else
             gh release create "$TAG" --verify-tag --draft --generate-notes --title "tznprobe $TAG" \
-              --notes 'Download **tznprobe** for the command line or **tznprobe-gui** for the desktop. Both support USB, Wi-Fi, labgrid through RFC 2217 and virtual serial ports.
+              --notes '**Firmware for private bench evaluation only.** Both images use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed. See the [ESP test ID terms](https://pid.codes/1209/0001/).
+
+          Download **tznprobe** for the command line or **tznprobe-gui** for the desktop. Both support USB, Wi-Fi, labgrid through RFC 2217 and virtual serial ports.
 
           Use two UART channels on Pico W or three on ESP32-S3 N16R8. Connect the ESP through its native USB port and use tznprobe to expose virtual serial ports. Windows virtual COM pairs require a separate driver. Read the [fixture guide](https://leograba.github.io/uart-debug-probe/control.html) before connecting hardware.
 
           Choose the archive matching your operating system and CPU. Check it against **SHA256SUMS**. See the [user guide](https://leograba.github.io/uart-debug-probe/) for installation and pairing.
 
           The **UF2** is for the original Raspberry Pi Pico W (RP2040) only. The **BIN** is for ESP32-S3 N16R8 via native USB. Disconnect targets and use the Firmware panel or tznprobe firmware to install over USB. See **FIRMWARE-NOTICES.txt** for third-party terms. The Pico W build uses a shared prototype USB identity. Windows builds are unsigned and macOS builds are ad hoc signed.'
+          fi
+          if [[ "$TAG" == v4.0.0 ]]; then
+            head -n 1 dist/FIRMWARE-NOTICES.txt | grep -Fq 'Private bench evaluation only'
+            gh release view "$TAG" --json body --jq .body > draft-body.txt
+            grep -Fq 'Do not manufacture, sell or redistribute devices' draft-body.txt
           fi
           find dist -type f -printf '%f\n' | sort > expected-assets
           gh release view "$TAG" --json assets --jq '.assets[].name' | sort > current-assets
