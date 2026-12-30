@@ -296,8 +296,12 @@ int bridge_record(unsigned int index, bool enable)
 		ring_buf_init(&link->pending, sizeof(link->staging), link->staging);
 		link->lost = link->gap = false;
 		link->pending_gaps.count = 0;
-		if (!was_listening) {
+		if (!was_listening && !link->io.active) {
 			listen_only(link);
+			/* RX had no owner. Like the FIFO, discard latched errors
+			 * from before arming, with the error source now enabled
+			 * and the ISR still locked out. Never drain a live owner. */
+			(void)uart_err_check(link->uart);
 		}
 	} else if (was_listening && !link->observing && !link->io.active) {
 		uart_irq_rx_disable(link->uart);

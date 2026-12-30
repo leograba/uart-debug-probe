@@ -38,7 +38,7 @@ fn request(cmd: &Command) -> Result<String> {
 
 fn decode(s: &str, count: usize) -> Result<Vec<u8>> {
     ensure!(
-        s.len() == count * 2 && s.is_ascii(),
+        s.len() == count * 2 && s.bytes().all(|b| b.is_ascii_hexdigit()),
         "invalid capture chunk"
     );
     (0..s.len())
@@ -150,7 +150,7 @@ mod tests {
     #[test]
     fn exact_binary() {
         assert_eq!(decode("ff00", 2).unwrap(), [255, 0]);
-        for s in ["ff", "ffff0", "xx00", "a€"] {
+        for s in ["ff", "ffff0", "xx00", "a€", "+f00"] {
             assert!(decode(s, 2).is_err());
         }
     }
