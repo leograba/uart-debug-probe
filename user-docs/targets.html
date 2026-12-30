@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -78,7 +78,7 @@ faults = ["Kernel panic", "Oops:", "watchdog"]</code></pre></div></li>
   <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
   <tbody>
     <tr><td><code>name</code></td><td>How you refer to this target in commands.</td></tr>
-    <tr><td><code>probe</code>, <code>uart</code></td><td>The saved probe name and the UART (0 or 1) the target is wired to. Analysis only accepts recordings made there.</td></tr>
+    <tr><td><code>probe</code>, <code>uart</code></td><td>The saved probe name and the UART the target is wired to: 0 or 1, and also 2 on an ESP32-S3. Analysis only accepts recordings made there.</td></tr>
     <tr><td><code>baud</code></td><td>The speed <a href="workflows.html#workflow">workflows</a> open the UART at. Analysis ignores it.</td></tr>
     <tr><td><code>role</code>, <code>wiring</code></td><td>Notes for people and agents, such as "system console".</td></tr>
     <tr><td><code>boot</code></td><td>Text printed once at the start of every boot. Required.</td></tr>
@@ -160,6 +160,21 @@ When a <a href="agents.html">coding agent</a> analyzes a recording, it receives 
   "after": { … }
 }</code></pre></div>
 <p>Here the second boot took 60 ms longer to become ready, printed a fault the first one did not, and never reached one stage. <code>before</code> and <code>after</code> hold the full analysis of each recording.</p>
+
+<h2 id="three">Two good boards, one that fails</h2>
+<p>With an ESP32-S3 probe you can keep three consoles open at once. With a Pico W, record two boards, then the third.</p>
+<ol class="steps">
+  <li><h3>Describe each board</h3><p>Write one description per board with the same markers and its own <code>name</code> and <code>uart</code>, for example <code>good-a</code> on 0, <code>good-b</code> on 1 and <code>suspect</code> on 2, and import all three.</p></li>
+  <li><h3>Open the consoles, then power the boards</h3><p>Open one <a href="usage.html#open">terminal</a> per UART first. A recording only holds what arrives while a session is open.</p></li>
+  <li><h3>Analyze each recording</h3>
+<pre data-copy><code>tznprobe history list
+tznprobe target analyze good-a ID_A
+tznprobe target analyze good-b ID_B
+tznprobe target analyze suspect ID_C</code></pre>
+<p>Two good boots show which stages always appear and how much their timing varies. Look for the first stage the suspect never reached, then read the recording from there.</p></li>
+  <li><h3>Compare on the same UART</h3><p><code>compare</code> accepts two recordings of one description only. To use it, move the suspect to the UART of a good board, record a boot there and compare it with that board's recording. This also rules out the wire and the UART.</p></li>
+</ol>
+<p>A <a href="agents.html">coding agent</a> can read all three recordings and point at the difference. It asks you before it reads each one. A missing line proves nothing if the recording is marked incomplete.</p>
 
 <h2 id="watch">Wait for the next event</h2>
 <p><code>watch</code> follows a recording that is still being made and returns as soon as a new marker arrives, or when the time runs out. Use it to wait for a boot to finish after you reset a board.</p>

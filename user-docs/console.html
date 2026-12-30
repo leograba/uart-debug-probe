@@ -44,21 +44,21 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
 <p class="eyebrow">Reference</p>
 <h1>Console</h1>
-<p class="lede">The first of the three ports is a small command shell. Use it to see what the probe is doing, read the byte counters and run diagnostics. The bridges work whether or not it is open.</p>
+<p class="lede">The first of the probe's USB serial ports is a small command shell. Use it to see what the probe is doing, read the byte counters and run diagnostics. The bridges work whether or not it is open.</p>
 
 <h2 id="open">Open the console</h2>
 <p>The console is always on USB. There are three ways in:</p>
 <ul>
   <li><b>Desktop app:</b> select the probe and press <b>USB management console</b>. The tab has buttons for the common commands.</li>
   <li><b>Command line:</b> <code>tznprobe info --probe bench</code> prints <code>status</code>, <code>sessions</code> and <code>wifi status</code> in one go.</li>
-  <li><b>Any serial terminal:</b> open the first of the <a href="usage.html#find">three USB ports</a> and press <kbd>Enter</kbd> to get the prompt.</li>
+  <li><b>Any serial terminal:</b> open the first of the <a href="usage.html#find">probe's USB ports</a> and press <kbd>Enter</kbd> to get the prompt.</li>
 </ul>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Probe console</span></div>
 <pre><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM0   <span class="c"># the first port from tznprobe list</span>
@@ -71,18 +71,18 @@
     <tr><td><code>status</code></td><td>Shows firmware version, source revision, image type, USB state, uptime, mode, LED state and each bridge's settings.</td></tr>
     <tr><td><code>stats</code></td><td>Shows the byte and error counters of each bridge.</td></tr>
     <tr><td><code>stats reset</code></td><td>Shows the counters, then sets them to zero.</td></tr>
-    <tr><td><code>selftest on</code> / <code>off</code></td><td>Loops both UARTs back inside the chip. See <a href="diagnostics.html#selftest">self-test</a>.</td></tr>
-    <tr><td><code>loopback on</code> / <code>off</code></td><td>Tests both UARTs through external jumpers every five seconds and blinks the LED. See <a href="diagnostics.html#loopback">jumper loopback</a>.</td></tr>
+    <tr><td><code>selftest on</code> / <code>off</code></td><td>Loops every UART back inside the chip. See <a href="diagnostics.html#selftest">self-test</a>.</td></tr>
+    <tr><td><code>loopback on</code> / <code>off</code></td><td>Tests every UART through external jumpers every five seconds and blinks the LED. See <a href="diagnostics.html#loopback">jumper loopback</a>.</td></tr>
     <tr><td><code>wifi status</code></td><td>Shows the Wi-Fi state, address and <code>.local</code> name. See <a href="#wifi">reading wifi status</a>.</td></tr>
     <tr><td><code>wifi reconnect</code></td><td>Drops the current connection and joins again at once. Also turns Wi-Fi back on.</td></tr>
     <tr><td><code>wifi disable</code> / <code>enable</code></td><td>Stops or resumes Wi-Fi until the next reboot. Wireless sessions end.</td></tr>
     <tr><td><code>wifi forget</code></td><td>Erases the stored network and keys. Works only while Wi-Fi is disabled or unpaired. Reboot afterwards. See <a href="wireless.html#forget">removing a pairing</a>.</td></tr>
     <tr><td><code>wifi led-on</code> / <code>led-off</code></td><td>Shows or hides the <a href="wireless.html#led">Wi-Fi status patterns</a> on the LED until the next reboot.</td></tr>
     <tr><td><code>sessions</code></td><td>Lists the owner and monitor of each UART. See <a href="#sessions">reading sessions</a>.</td></tr>
-    <tr><td><code>sessions close 0</code> / <code>1</code></td><td>Disconnects the wireless writer and monitor of that UART.</td></tr>
+    <tr><td><code>sessions close 0</code>, <code>1</code> or <code>2</code></td><td>Disconnects the wireless writer and monitor of that UART.</td></tr>
     <tr><td><code>firmware</code></td><td>Prints one line that identifies the board, the image type, the version and the build. The apps compare it with the image they <a href="get-started.html#checks">just installed</a>. From 2.1.</td></tr>
-    <tr><td><code>bootsel</code></td><td>Restarts into the USB bootloader, ready for <a href="get-started.html#flash">new firmware</a>. From 2.1 it answers <code>busy</code> and does nothing while a UART, a monitor or a diagnostic is in use.</td></tr>
-    <tr><td><code>pulse 0</code> to <code>3</code></td><td>Firmware 2.2. Pulls a <a href="workflows.html#pulse">fixture line</a> low for a moment: 0 and 1 are reset and power button for UART0, 2 and 3 for UART1. Answers <code>pulse result=0</code> when it started. Prefer <code>tznprobe workflow pulse</code>, which checks the target description first.</td></tr>
+    <tr><td><code>bootsel</code></td><td>Restarts either board into recovery mode, ready for <a href="get-started.html#flash">new firmware</a>. From 2.1 it answers <code>busy</code> and does nothing while a UART, a monitor or a diagnostic is in use.</td></tr>
+    <tr><td><code>pulse 0</code> to <code>3</code>, or <code>5</code></td><td>Pulls a <a href="workflows.html#pulse">fixture line</a> low for a moment: 0 and 1 are reset and power button for UART0, 2 and 3 for UART1, 4 and 5 for UART2 on an ESP32-S3. Answers <code>pulse result=0</code> when it started. Prefer <code>tznprobe workflow pulse</code>, which checks the target description first.</td></tr>
     <tr><td><code>reboot</code></td><td>Restarts the installed firmware.</td></tr>
   </tbody>
 </table></div>
@@ -90,24 +90,25 @@
 <h2 id="status">Reading <code>status</code></h2>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example output</span></div>
 <pre><code><span class="p">uart:~$ </span>status
-tznprobe 2.3.0 rev=5f74987e15d1 image=normal pair=2 control=2
+tznprobe 3.0.0 rev=0a1b2c3d4e5f image=normal pair=2 control=2 channels=2
 watchdog_recovered=0
 fixture_busy=0
 usb=configured uptime_ms=184532 mode=live
 led=off pulses=0 errors=0 rc=0
 UART0 dtr=1 active=1 baud=115200 format=8N1
 UART1 dtr=0 active=0 baud=115200 format=8N1</code></pre></div>
-<p>Older firmware prints fewer of these fields, and firmware 2.0.0 starts the first line with <code>UART Debug Probe</code>.</p>
+<p>This is a Pico W. An ESP32-S3 reports <code>pair=3</code> and <code>channels=3</code>, with one more line for UART2. The other commands list UART2 as well. Older firmware prints fewer of these fields, and firmware 2.0.0 starts the first line with <code>UART Debug Probe</code>.</p>
 <div class="table"><table>
   <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
   <tbody>
     <tr><td><code>rev</code></td><td>Source revision the firmware was built from. A <code>-dirty</code> suffix means it was built with uncommitted changes.</td></tr>
-    <tr><td><code>image</code></td><td><code>normal</code> for everyday use. <code>guarded</code> is a validation build that returns to the bootloader 60 seconds after start.</td></tr>
+    <tr><td><code>image</code></td><td><code>normal</code> for everyday use. <code>guarded</code> is a validation build that returns to recovery mode by itself, 60 seconds after start on a Pico W and 90 on an ESP32-S3.</td></tr>
     <tr><td><code>pair</code>, <code>control</code></td><td>Versions of the pairing and control protocols. The apps read them to decide what the probe supports.</td></tr>
+    <tr><td><code>channels</code></td><td>How many UARTs the board has. From 3.0.</td></tr>
     <tr><td><code>watchdog_recovered</code></td><td>1 if the probe last restarted because its watchdog found it stuck.</td></tr>
     <tr><td><code>fixture_busy</code></td><td>1 while a <a href="control.html">target control</a> output is on, a timed step is pending or a worker holds a channel. Firmware updates, restarts and diagnostics are refused until it is 0.</td></tr>
     <tr><td><code>mode</code></td><td><code>live</code> forwards to the pins. <code>internal</code> and <code>external</code> are the two <a href="diagnostics.html">diagnostics</a>.</td></tr>
-    <tr><td><code>led</code></td><td><code>on</code> or <code>off</code>: the last state the wireless chip accepted. <code>unknown</code> means the last LED command failed. The firmware does not measure the light itself.</td></tr>
+    <tr><td><code>led</code></td><td><code>on</code> or <code>off</code>: the last state the LED driver accepted. On a Pico W that is the wireless chip. <code>unknown</code> means the last LED command failed. The firmware does not measure the light itself.</td></tr>
     <tr><td><code>pulses</code></td><td>Flashes started since power-up. Includes jumper tests and optional Wi-Fi flashes.</td></tr>
     <tr><td><code>errors</code>, <code>rc</code></td><td>Failed LED commands, and the result code of the latest one. Healthy values are <code>errors=0 rc=0</code>.</td></tr>
     <tr><td><code>dtr</code></td><td>1 while a USB program asserts DTR.</td></tr>
@@ -147,8 +148,9 @@ wifi=online ip=192.168.1.42 host=probe-example.local rc=0 wakes=3 radio_failures
     <tr><td><code>ip</code></td><td>The IPv4 address from your network. <code>0.0.0.0</code> until the probe is online.</td></tr>
     <tr><td><code>host</code></td><td>The probe's unique name on the local network. tznprobe saves it with the profile. Use it, or the address, as <code>--host</code> on <a href="wireless.html#share">another computer</a>.</td></tr>
     <tr><td><code>rc</code></td><td>Result code of the last connection step. 0 is healthy. <code>-5</code> accompanies <code>stalled</code>.</td></tr>
-    <tr><td><code>wakes</code></td><td>Extra wake-ups sent to the wireless chip. It can grow during normal traffic.</td></tr>
-    <tr><td><code>radio_failures</code></td><td>Failed chip checks in a row, from 0 to 3. Checks run every 15 seconds while Wi-Fi is on. At 3 the state becomes <code>stalled</code>.</td></tr>
+    <tr><td><code>wakes</code></td><td>Extra wake-ups sent to the wireless chip. It can grow during normal traffic. Always 0 on an ESP32-S3.</td></tr>
+    <tr><td><code>radio_failures</code></td><td>Failed chip checks in a row, from 0 to 3. Checks run every 15 seconds while Wi-Fi is on. At 3 the state becomes <code>stalled</code>. Pico W only: always 0 on an ESP32-S3.</td></tr>
+    <tr><td><code>modem_awake_at_join</code></td><td>ESP32-S3 only, on a second line. 1 means the radio driver reported power saving off when it joined the network.</td></tr>
   </tbody>
 </table></div>
 <p>The other <code>wifi</code> commands answer <code>wifi reconnect requested</code> and the like, then act in the background. Run <code>wifi status</code> again to see the result. Before pairing they answer <code>Provision and reboot first</code>.</p>
@@ -170,7 +172,7 @@ UART1 owner=usb monitor=0 drops=0 baud=9600</code></pre></div>
 <p><code>sessions close 0</code> disconnects the wireless writer and monitor of UART0 and prints the list again. It does not close a USB session: close that in the program that opened it, or with <code>tznprobe detach</code> for a virtual port.</p>
 
 <div class="note"><span class="ico">i</span><div><strong>The console never mixes with your data</strong>
-Messages from the probe appear only on the console port. Bytes on UART0 and UART1 are exactly what the target and your program sent.</div></div>
+Messages from the probe appear only on the console port. Bytes on the UARTs are exactly what the target and your program sent.</div></div>
         <nav class="pager" aria-label="Pages"><a class="prev" href="wireless.html"><small>Previous</small>Wi-Fi</a><a class="next" href="diagnostics.html"><small>Next</small>Diagnostics</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>

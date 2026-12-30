@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -53,7 +53,7 @@
 <h1>Existing serial apps</h1>
 <p class="lede">Some tools only know how to open a serial port. <code>tznprobe attach</code> creates one on your computer and connects it to a UART, over USB or Wi-Fi, so picocom, tio, Minicom and your own programs work unchanged.</p>
 
-<figure><div class="frame"><img src="assets/img/attach.svg" width="960" height="300" alt="picocom, tio, Minicom or pySerial open a virtual serial port at ~/.tznprobe/ports/bench/uart0. The tznprobe attach command runs in the background and holds the UART until tznprobe detach. It reaches the Pico W over a USB cable or an encrypted Wi-Fi link."></div><figcaption><b>A serial port that follows the probe.</b> The app opens a local port. tznprobe carries the bytes over the cable or the encrypted Wi-Fi session.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/attach.svg" width="960" height="300" alt="picocom, tio, Minicom or pySerial open a virtual serial port at ~/.tznprobe/ports/bench/uart0. The tznprobe attach command runs in the background and holds the UART until tznprobe detach. It reaches the probe, drawn as a Pico W, over a USB cable or an encrypted Wi-Fi link."></div><figcaption><b>A serial port that follows the probe.</b> The app opens a local port. tznprobe carries the bytes over the cable or the encrypted Wi-Fi session.</figcaption></figure>
 
 <h2 id="attach">Attach a port</h2>
 <p>Choose the line settings when you attach. The command prints the port to open and returns, and a background worker keeps the port alive.</p>
@@ -61,12 +61,12 @@
 <pre><code><span class="p">$ </span>tznprobe attach --probe bench --uart 0 --via usb --baud 115200
 /home/you/.tznprobe/ports/bench/uart0
 <span class="p">$ </span>picocom --noinit --noreset /home/you/.tznprobe/ports/bench/uart0</code></pre></div>
-<p>Always open the path that was printed. Use <code>--via wifi</code> for the same result without the cable, and <code>--uart 1</code> for the second target. When you are done, close the app and release the UART:</p>
+<p>Always open the path that was printed. Use <code>--via wifi</code> for the same result without the cable, and <code>--uart 1</code> for the second target, or <code>--uart 2</code> for the third on an ESP32-S3. When you are done, close the app and release the UART:</p>
 <pre data-copy><code><span class="p">$ </span>tznprobe detach --probe bench --uart 0
 <span class="o">Detached</span></code></pre>
 
 <h2 id="apps">Apps that were tested</h2>
-<p>These commands were exercised on Linux against an attached port, over USB and Wi-Fi. Replace <code>PORT</code> with the printed path.</p>
+<p>These commands were exercised on Linux against an attached port of a Pico W, over USB and Wi-Fi. On an ESP32-S3, attached ports of all three UARTs were checked with a test program over both links. Replace <code>PORT</code> with the printed path.</p>
 <div class="table"><table>
   <thead><tr><th>App</th><th>Command</th><th>Why these options</th></tr></thead>
   <tbody>
@@ -89,7 +89,7 @@
 bench  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi unconfigured  UART0 usb attach /home/you/.tznprobe/ports/bench/uart0 drops=0  UART1 -</code></pre></div>
 
 <h2 id="paths">Linux and macOS ports</h2>
-<p>The port is a pseudo-terminal behind a stable link in your private tznprobe folder: <code>~/.tznprobe/ports/NAME/uart0</code> and <code>uart1</code>. Only your user can open it.</p>
+<p>The port is a pseudo-terminal behind a stable link in your private tznprobe folder: <code>~/.tznprobe/ports/NAME/uart0</code>, <code>uart1</code> and, for an ESP32-S3, <code>uart2</code>. Only your user can open it.</p>
 <h3 id="dev-links">Optional: ports under <code>/dev</code> on Linux</h3>
 <p>Some tools only list ports under <code>/dev</code>. For ARM64, substitute <code>arm64</code> for <code>x86_64</code> below. The Linux command-line archive includes <code>tznprobe-dev-links</code>, a one-time setup for systems that use systemd. Run it as your normal user. It asks for <code>sudo</code> once to register a private folder, <code>/dev/tznprobe/UID</code>, that is recreated at every boot. It installs no service and never touches your keys.</p>
 <pre data-copy><code><span class="p">$ </span>tar -xzf tznprobe-VERSION-linux-x86_64.tar.gz tznprobe-dev-links
@@ -102,7 +102,7 @@ bench  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi unconfigured  UART0 usb
 <span class="o">COM20</span></code></pre>
 <p>tznprobe opens the first port and prints the second, which is the one your app opens. The pair is remembered for that saved probe and UART, so the next <code>tznprobe attach --probe bench --uart 0</code> needs no <code>--com-pair</code>. Pass it again if the driver assigns different numbers.</p>
 <div class="note"><span class="ico">i</span><div><strong>Only attach needs the extra driver</strong>
-The <a href="usage.html">terminal</a>, the <a href="automation.html">tunnel</a> and the probe's own three USB serial ports work on Windows without it. Attaching on Windows has not been tested with a real driver yet.</div></div>
+The <a href="usage.html">terminal</a>, the <a href="automation.html">tunnel</a> and a Pico W's own USB serial ports work on Windows without it. An ESP32-S3 has no plain UART ports, so another serial app needs this driver or the tunnel. Attaching on Windows has not been tested with a real driver yet.</div></div>
 
 <h2 id="app">From the desktop app</h2>
 <p>Choose <b>Serial apps</b> in the sidebar, select the probe, the UART, the connection, the baud rate and the format, then press <b>Attach</b> under <b>Virtual serial port</b>. On Windows, enter the pair, such as <code>COM19,COM20</code>, first. The port to open is shown in the status bar. <b>Detach</b> releases it. Attachments stay when the app closes.</p>

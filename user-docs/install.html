@@ -44,14 +44,14 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
 <p class="eyebrow">Step 1</p>
 <h1>Install tznprobe</h1>
-<p class="lede">Two small native apps talk to the probe: <code>tznprobe</code> for the command line and <code>tznprobe-gui</code> for the desktop. Neither needs Python, a driver for the probe or a background service. Install one first: it also puts the firmware on your Pico W.</p>
+<p class="lede">Two small native apps talk to the probe: <code>tznprobe</code> for the command line and <code>tznprobe-gui</code> for the desktop. Neither needs Python, a driver for the probe or a background service. Install one first: it also puts the firmware on your probe board.</p>
 
 <h2 id="download">Download</h2>
 <p>Each release has one archive per app and platform. On this site, the menu carries a link to the downloads that match the version this guide describes. Every release is also on the <a href="https://github.com/leograba/uart-debug-probe/releases">releases page</a>. The table and commands below use <code>VERSION</code>. When reading a source checkout, replace this placeholder with the release tag, including its leading <code>v</code>.</p>
@@ -66,7 +66,7 @@
 </table></div>
 <p>An archive holds the program, named <code>tznprobe</code> or <code>tznprobe-gui</code> (<code>.exe</code> on Windows, <code>tznprobe.app</code> for the macOS desktop app), and <code>THIRD-PARTY.txt</code> with the licenses of the bundled components. The Linux command-line archive adds the optional <a href="serial-apps.html#dev-links"><code>tznprobe-dev-links</code></a> script.</p>
 <div class="note"><span class="ico">i</span><div><strong>You do not need to download the firmware</strong>
-From tznprobe 3.1, either app fetches the Pico W firmware, checks it and installs it, as described in <a href="get-started.html">Set up the probe</a>. The release also lists the firmware file for <a href="get-started.html#offline">offline use</a>. A probe that still runs firmware 2.0.x, even one that calls itself UART Debug Probe, works with the current apps.</div></div>
+Either app fetches the firmware for your <a href="index.html#boards">Pico W or ESP32-S3</a>, checks it and installs it, as described in <a href="get-started.html">Set up the probe</a>. Firmware 3.0.0 is for <a href="get-started.html#evaluation">private bench evaluation only</a>. The release also lists the firmware files for <a href="get-started.html#offline">offline use</a>. A Pico W that still runs firmware 2.x, even one that calls itself UART Debug Probe, works with the current apps.</div></div>
 
 <h2 id="verify">Verify what you downloaded</h2>
 <p>Download <code>SHA256SUMS</code> from the same release into the same folder and compare the checksums before you run anything.</p>
@@ -104,7 +104,7 @@ From tznprobe 3.1, either app fetches the Pico W firmware, checks it and install
 <span class="p">&gt; </span>Expand-Archive tznprobe-gui-VERSION-windows-x86_64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\tznprobe" -Force
 <span class="p">&gt; </span>&amp; "$env:LOCALAPPDATA\Programs\tznprobe\tznprobe.exe" --version</code></pre>
 <p>To type <code>tznprobe</code> from any folder, add that folder to your user <code>Path</code> under <b>Settings › System › About › Advanced system settings › Environment Variables</b>. The programs are not code-signed, so Windows may ask before the first start. Verify the checksum first, then allow that one file. Leave SmartScreen itself on.</p>
-<p>The terminal, the tunnel and the probe's own USB serial ports need no extra driver. Only <a href="serial-apps.html#windows">virtual serial ports on Windows</a> do.</p>
+<p>The terminal, the tunnel and the probe's own USB serial ports need no extra driver. Only <a href="serial-apps.html#windows">virtual serial ports on Windows</a> do. An ESP32-S3 needs them for any other serial app.</p>
 
 <h2 id="first">Find and name your probe</h2>
 <p>Once the <a href="get-started.html">probe has its firmware</a>, plug it in and list what tznprobe can see. A probe is identified by its USB serial number, never by a device number that can change.</p>
@@ -115,6 +115,7 @@ From tznprobe 3.1, either app fetches the Pico W firmware, checks it and install
 Saved bench</code></pre></div>
 <div class="note"><span class="ico">i</span><div><strong>tznprobe records what your target prints</strong>
 From the first session on, received bytes are saved to a local <a href="recordings.html">recording</a> on this computer, for seven days or 1 GiB. Nothing is uploaded. Add <code>--private</code>, or tick <b>Private session</b> in the app, to save nothing.</div></div>
+<p>This is a Pico W. An ESP32-S3 has a 12-character serial number, two USB ports and a third UART in the list. Give every probe its own name.</p>
 <p>From now on <code>--probe bench</code> selects this board. With a single probe you can leave <code>--probe</code> out. A name has 1 to 48 letters, digits, hyphens or underscores. <code>ports</code> is reserved.</p>
 <div class="note warn"><span class="ico">!</span><div><strong>Planning to use Wi-Fi? Name the probe while pairing</strong>
 A saved profile is never changed afterwards, and pairing saves its own. If you want <code>bench</code> to work over both USB and Wi-Fi, skip <code>import</code> here and go to <a href="wireless.html#pair">Wi-Fi pairing</a>, which creates the name and the keys in one step.</div></div>
@@ -140,10 +141,10 @@ A saved profile is never changed afterwards, and pairing saves its own. If you w
     <tr><td><code>tznprobe ask</code></td><td><a href="ask.html">Asks a model</a> about a recording.</td></tr>
   </tbody>
 </table></div>
-<p>Every command accepts <code>--probe</code>, <code>--uart 0</code> or <code>1</code>, <code>--via auto</code>, <code>usb</code> or <code>wifi</code>, <code>--baud</code> and <code>--format</code>. Except for <code>terminal</code>, add <code>--json</code> for output a script can parse and <code>--verbose</code> to see which link was chosen. A failed command exits with status 1 and a usage error with status 2.</p>
+<p>Every command accepts <code>--probe</code>, <code>--uart</code> with 0, 1 or, on an ESP32-S3, 2, <code>--via auto</code>, <code>usb</code> or <code>wifi</code>, <code>--baud</code> and <code>--format</code>. Except for <code>terminal</code>, add <code>--json</code> for output a script can parse and <code>--verbose</code> to see which link was chosen. A failed command exits with status 1 and a usage error with status 2.</p>
 
 <h2 id="tested">What has been tested</h2>
-<p>The apps were exercised on Linux x86-64 with a real probe, over USB and Wi-Fi, including installing and updating the firmware. The Linux ARM64, macOS and Windows builds come from the same source and the same release workflow, but they have not yet been tried on those systems with a probe. That includes finding the bootloader drive and writing the firmware there. Please report what you find.</p>
+<p>The apps were exercised on Linux x86-64 with a real Pico W and a real ESP32-S3 N16R8, over USB and Wi-Fi, including installing and updating the firmware. No target was wired: the UARTs were looped back inside the chip. The Linux ARM64, macOS and Windows builds come from the same source and the same release workflow, but they have not yet been tried on those systems with a probe. That includes finding a board in recovery mode and writing its firmware there. Please report what you find.</p>
         <nav class="pager" aria-label="Pages"><a class="prev" href="index.html"><small>Previous</small>Overview</a><a class="next" href="get-started.html"><small>Next</small>Set up the probe</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>

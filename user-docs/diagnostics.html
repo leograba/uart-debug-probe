@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -54,7 +54,7 @@
 <p class="lede">Two built-in checks tell you whether a problem is in the probe or in the wiring to your target. Both are started from the console.</p>
 
 <div class="note danger"><span class="ico">!</span><div><strong>Disconnect targets first</strong>
-Diagnostics transmit test data on both UARTs. Unplug every target before you start, and never attach one while a diagnostic is running.</div></div>
+Diagnostics transmit test data on every UART. Unplug every target before you start, and never attach one while a diagnostic is running.</div></div>
 
 <h2 id="modes">Three modes</h2>
 <p>The probe is always in exactly one mode. Normal bridging is <code>live</code>.</p>
@@ -62,13 +62,13 @@ Diagnostics transmit test data on both UARTs. Unplug every target before you sta
 <figure><div class="frame"><img src="assets/img/modes.svg" width="960" height="274" alt="Three boxes: internal, live and external. The selftest on and selftest off commands move between live and internal. The loopback on and loopback off commands move between live and external. There is no direct switch between internal and external."></div><figcaption><b>Mode changes.</b> The current mode is shown by <code>status</code>.</figcaption></figure>
 
 <h2 id="selftest">Self-test: internal loopback</h2>
-<p>The self-test joins each UART's transmitter to its own receiver inside the RP2040. Whatever you send on a bridge port comes straight back, through the same USB path and queues used in normal operation. No wires are needed.</p>
+<p>The self-test joins each UART's transmitter to its own receiver inside the chip. Whatever you send on a UART comes straight back, through the same USB path and queues used in normal operation. No wires are needed.</p>
 <ol class="steps">
   <li><h3>Turn it on from the console</h3>
 <pre><code><span class="p">uart:~$ </span>selftest on
 selftest enabled</code></pre></li>
-  <li><h3>Type into a bridge port</h3>
-    <p>Open UART0 or UART1 in another terminal, for example with <code>tznprobe terminal --uart 0</code>. Every character you type should be echoed back.</p></li>
+  <li><h3>Type into a UART</h3>
+    <p>Open one of the UARTs in another terminal, for example with <code>tznprobe terminal --uart 0</code>. Every character you type should be echoed back.</p></li>
   <li><h3>Turn it off</h3>
 <pre><code><span class="p">uart:~$ </span>selftest off
 selftest disabled</code></pre></li>
@@ -78,17 +78,18 @@ selftest disabled</code></pre></li>
 <h2 id="loopback">Jumper loopback: the pins</h2>
 <p>This check sends a short message out of each transmit pin and expects it back on the matching receive pin, so it covers the pins and solder joints as well.</p>
 
-<figure><div class="frame"><img src="assets/img/jumpers.svg" width="960" height="430" alt="A Pico W with one jumper wire joining pins 1 and 2, GP0 and GP1, and another joining pins 11 and 12, GP8 and GP9. The LED next to the USB connector is lit. A console shows the loopback on command followed by a success line for UART0 and UART1. Notes say no target may be attached and jumpers must be fitted with USB unplugged."></div><figcaption><b>Loopback jumpers.</b> Each jumper joins a UART's transmit pin to its own receive pin. The LED blinks while the test runs.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/jumpers.svg" width="960" height="430" alt="A Pico W with one jumper wire joining pins 1 and 2, GP0 and GP1, and another joining pins 11 and 12, GP8 and GP9. The LED next to the USB connector is lit. A console shows the loopback on command followed by a success line for UART0 and UART1. Notes say no target may be attached and jumpers must be fitted with USB unplugged."></div><figcaption><b>Loopback jumpers on a Pico W.</b> Each jumper joins a UART's transmit pin to its own receive pin. The LED blinks while the test runs.</figcaption></figure>
 
 <ol class="steps">
   <li><h3>Fit the jumpers with USB unplugged</h3>
-    <p>Join GP0 to GP1 (pins 1 and 2) and GP8 to GP9 (pins 11 and 12).</p></li>
+    <p><b>Pico W:</b> join GP0 to GP1 (pins 1 and 2) and GP8 to GP9 (pins 11 and 12).</p>
+    <p><b>ESP32-S3:</b> join GPIO17 to GPIO18, GPIO15 to GPIO16 and GPIO13 to GPIO14. The <a href="wiring.html#s3">pinout</a> shows where they are.</p></li>
   <li><h3>Reconnect and start the test</h3>
 <pre><code><span class="p">uart:~$ </span>loopback on
 loopback enabled
 UART0: UART Debug Probe Loopback
 UART1: UART Debug Probe Loopback</code></pre>
-    <p>The message keeps the firmware's earlier name, UART Debug Probe. The two result lines repeat every five seconds, and the LED starts its <a href="#led">blink pattern</a>.</p></li>
+    <p>The message keeps the firmware's earlier name, UART Debug Probe. The result lines, one per UART, repeat every five seconds, and the LED starts its <a href="#led">blink pattern</a>.</p></li>
   <li><h3>Stop and remove the jumpers</h3>
 <pre><code><span class="p">uart:~$ </span>loopback off
 loopback disabled</code></pre></li>
@@ -102,15 +103,16 @@ loopback disabled</code></pre></li>
   </tbody>
 </table></div>
 <h2 id="led">LED indicator</h2>
-<p>The Pico W's onboard LED tells you at a glance that the probe is in jumper loopback and not forwarding to a target. The LED stays off otherwise unless you enable <a href="wireless.html#led">Wi-Fi status</a>.</p>
+<p>The board's LED tells you at a glance that the probe is in jumper loopback and not forwarding to a target. The LED stays off otherwise unless you enable <a href="wireless.html#led">Wi-Fi status</a>.</p>
 
-<figure><div class="frame"><img src="assets/img/led.svg" width="960" height="300" alt="Left: the top of a Pico W with the LED lit, next to the USB connector. Right: a timing diagram of the blink pattern with three short flashes of 120 milliseconds, three long flashes of 350 milliseconds and a pause of 0.9 seconds, repeating about every 3.3 seconds while loopback is on."></div><figcaption><b>Blink pattern.</b> Three short flashes, three long flashes, a pause, then again.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/led.svg" width="960" height="300" alt="Left: the top of a Pico W with the LED lit, next to the USB connector. Right: a timing diagram of the blink pattern with three short flashes of 120 milliseconds, three long flashes of 350 milliseconds and a pause of 0.9 seconds, repeating about every 3.3 seconds while loopback is on."></div><figcaption><b>Blink pattern, shown on a Pico W.</b> Three short flashes, three long flashes, a pause, then again.</figcaption></figure>
+<p>On an ESP32-S3 the same pattern is blue-green, on the RGB LED. The firmware drives GPIO38, where version 1.1 of the DevKitC-1 has it. Version 1.0 has it on GPIO48, so its LED stays dark. Everything else works. The LED has not been checked by eye on an ESP32-S3.</p>
 
 <div class="table"><table>
   <thead><tr><th>LED</th><th>Meaning</th></tr></thead>
   <tbody>
     <tr><td>Off</td><td>Normal bridging (<code>live</code>) or self-test. The LED is not a power light.</td></tr>
-    <tr><td>Three short, three long, repeating</td><td>Jumper loopback is on. The bridges are paused and both UARTs transmit test data.</td></tr>
+    <tr><td>Three short, three long, repeating</td><td>Jumper loopback is on. The bridges are paused and every UART transmits test data.</td></tr>
   </tbody>
 </table></div>
 <ul>
@@ -119,13 +121,13 @@ loopback disabled</code></pre></li>
   <li><code>status</code> reports the LED as the firmware last set it. See <a href="console.html#status">reading status</a>.</li>
 </ul>
 <div class="note warn"><span class="ico">!</span><div><strong>Blinking means do not connect a target</strong>
-If the three-short, three-long pattern is running, the probe is still sending test data on GP0 and GP8. Run <code>loopback off</code> before wiring anything.</div></div>
+If the three-short, three-long pattern is running, the probe is still sending test data on its transmit pins. Run <code>loopback off</code> before wiring anything.</div></div>
 
 <h2 id="during">What changes during the test</h2>
-<p>While this test runs, the bridges pause and both UARTs are set to 115200 8N1. Turning it off restores the settings of any open port. Closing the console also ends a diagnostic and returns to <code>live</code>.</p>
+<p>While this test runs, the bridges pause and every UART is set to 115200 8N1. Turning it off restores the settings of any open port. Closing the console also ends a diagnostic and returns to <code>live</code>.</p>
 
 <h2 id="suite">Automated hardware test</h2>
-<p>The project includes a developer test suite, for Linux, that drives a running probe from the project folder. It changes port settings, transfers data through the self-test and checks the counters. It also confirms that the LED is off in <code>live</code> and self-test, that the wireless chip accepts the blink commands during jumper loopback, and that the pattern stops afterwards. Run <code>wifi led-off</code>, close all serial sessions and disconnect targets first.</p>
+<p>The project includes a developer test suite for the Pico W, on Linux, that drives a running probe from the project folder. It changes port settings, transfers data through the self-test and checks the counters. It also confirms that the LED is off in <code>live</code> and self-test, that the wireless chip accepts the blink commands during jumper loopback, and that the pattern stops afterwards. Run <code>wifi led-off</code>, close all serial sessions and disconnect targets first.</p>
 <pre data-copy><code><span class="p">$ </span>./probe test-hardware --port "$PORT"            <span class="c"># nothing connected to the pins</span>
 <span class="p">$ </span>./probe test-hardware --wired --port "$PORT"    <span class="c"># both loopback jumpers fitted</span></code></pre>
 <p>Without <code>--wired</code>, the suite expects the jumper test to time out, which confirms that the probe reports a missing connection. With <code>--wired</code>, it requires both jumper tests to pass and checks a live echo through each bridge.</p>

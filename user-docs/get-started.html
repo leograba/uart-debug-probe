@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Set up the probe · tznprobe</title>
-  <meta name="description" content="Install or update the tznprobe firmware on a Pico W over USB.">
+  <meta name="description" content="Install or update the tznprobe firmware on a Pico W or an ESP32-S3 over USB.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="tznprobe">
   <meta property="og:title" content="Set up the probe · tznprobe">
-  <meta property="og:description" content="Install or update the tznprobe firmware on a Pico W over USB.">
+  <meta property="og:description" content="Install or update the tznprobe firmware on a Pico W or an ESP32-S3 over USB.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -44,19 +44,23 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
 <p class="eyebrow">Step 2</p>
 <h1>Set up the probe</h1>
-<p class="lede">The probe is a Raspberry Pi Pico W running the tznprobe firmware. Either tznprobe app downloads the firmware, checks it and installs it over USB, on Linux, macOS or Windows. You do this once per board. Later updates take one click or one command.</p>
+<p class="lede">The probe is a Raspberry Pi Pico W or an ESP32-S3 N16R8 board running the tznprobe firmware. Either tznprobe app downloads the firmware, checks it and installs it over USB, on Linux, macOS or Windows. You do this once per board. Later updates take one click or one command.</p>
 
-<figure><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>What you are building.</b> Each target needs three wires. The computer sees three serial ports over a single USB cable, and Wi-Fi can replace the cable later.</figcaption></figure>
+<div class="note danger" id="evaluation"><span class="ico">!</span><div><strong>Read this before you install any firmware</strong>
+Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0 use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed.</div></div>
+<p>This covers both boards. The ESP32-S3 firmware uses <a href="https://pid.codes/1209/0001/">1209:0001</a>, a test ID that pid.codes shares among all experiments. The Pico W firmware uses 2E8A:0004, the ID of the older PicoProbe. Neither is reserved for tznprobe, so another device can show the same numbers. No approval by pid.codes or a chip vendor is implied.</p>
+
+<figure><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>What you are building,</b> shown with a Pico W. Each target needs three wires, and Wi-Fi can replace the USB cable later. An ESP32-S3 takes a third target.</figcaption></figure>
 
 <div class="grid">
-  <a class="card" href="#bootsel"><h3>A new or blank board</h3><p>Start the bootloader with the button, then install the firmware.</p><span class="go">Install →</span></a>
+  <a class="card" href="#bootsel"><h3>A new or blank board</h3><p>Put it in recovery mode with its buttons, then install the firmware.</p><span class="go">Install →</span></a>
   <a class="card" href="#update"><h3>A probe that already runs</h3><p>Check for a newer firmware and install it without touching the board.</p><span class="go">Update →</span></a>
   <a class="card" href="#build"><h3>Your own build</h3><p>Build the firmware from source on Linux and install that image.</p><span class="go">Build →</span></a>
 </div>
@@ -65,9 +69,10 @@
 <div class="table"><table>
   <thead><tr><th>Item</th><th>Notes</th></tr></thead>
   <tbody>
-    <tr><td>Raspberry Pi Pico W</td><td>The original Pico W with the RP2040 chip. Its LED shows <a href="diagnostics.html#led">jumper tests</a> and optional <a href="wireless.html#led">Wi-Fi status</a>.</td></tr>
-    <tr><td>USB data cable</td><td>Micro-USB. Charge-only cables will not enumerate.</td></tr>
-    <tr><td>tznprobe 3.1 or later</td><td>The desktop app or the command-line tool, from <a href="install.html">Install tznprobe</a>. The first installation needs internet access to fetch the firmware, unless you <a href="#offline">saved it earlier</a>.</td></tr>
+    <tr><td>A Raspberry Pi Pico W, for two targets</td><td>The original Pico W with the RP2040 chip. Its LED shows <a href="diagnostics.html#led">jumper tests</a> and optional <a href="wireless.html#led">Wi-Fi status</a>.</td></tr>
+    <tr><td>Or an ESP32-S3 N16R8, for three targets</td><td>A board in the style of the ESP32-S3-DevKitC-1 with 16 MB of flash, 8 MB of PSRAM and a connector for the chip's own USB, often marked <b>USB</b>. Other ESP32-S3 variants are not supported.</td></tr>
+    <tr><td>USB data cable</td><td>Micro-USB for the Pico W, usually USB-C for an ESP32-S3 board. One cable is enough. Charge-only cables will not enumerate.</td></tr>
+    <tr><td>tznprobe 4.0 or later</td><td>The desktop app or the command-line tool, from <a href="install.html">Install tznprobe</a>. The first installation needs internet access to fetch the firmware, unless you <a href="#offline">saved it earlier</a>.</td></tr>
     <tr><td>Jumper wires</td><td>Three per target: transmit, receive and ground. Connect them after this page, in <a href="wiring.html">Wiring</a>.</td></tr>
     <tr><td>A Wi-Fi network, optional</td><td>Private, 2.4 GHz, WPA2 Personal. Only needed for <a href="wireless.html">wireless use</a>.</td></tr>
     <tr><td>A target with a 3.3 V UART</td><td>Other voltage levels need a converter. See <a href="wiring.html#voltage">voltage levels</a>.</td></tr>
@@ -75,10 +80,12 @@
 </table></div>
 
 <div class="note warn"><span class="ico">!</span><div><strong>Check the model printed on the board</strong>
-The firmware is for the original Raspberry Pi Pico W only. The plain Pico and the Pico 2 series need different firmware. In bootloader mode every RP2040 board looks the same to a computer, so the apps ask you to confirm the model before they write to a board they cannot identify.</div></div>
+There is one firmware file per board: a <code>.uf2</code> for the original Pico W and a <code>.bin</code> for the ESP32-S3 N16R8. The plain Pico, the Pico 2 series and other ESP32 boards are not supported. In recovery mode a computer cannot tell the exact model, so the apps ask you to confirm it before they write.</div></div>
 
-<h2 id="bootsel">Start the bootloader</h2>
+<h2 id="bootsel">Put a new board in recovery mode</h2>
 <p>A new board has no firmware that the apps can talk to, so you start its bootloader by hand. The bootloader is in ROM and cannot be erased, which also makes it the way back from any failed installation.</p>
+
+<h3 id="bootsel-pico">Pico W: BOOTSEL</h3>
 
 <figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels. First: the top of a Pico W with the BOOTSEL button circled and labeled hold. Second: a USB cable being plugged in while the button is still held. Third: a USB drive named RPI-RP2."></div><figcaption><b>Entering the bootloader.</b> Keep the button down until the cable is in, then let go.</figcaption></figure>
 
@@ -89,61 +96,85 @@ The firmware is for the original Raspberry Pi Pico W only. The plain Pico and th
 </ol>
 <p>To leave the bootloader without installing anything, unplug the board and plug it back in without pressing the button.</p>
 
+<h3 id="bootsel-s3">ESP32-S3: BOOT and RST</h3>
+<figure><div class="frame"><img src="assets/img/s3-recovery.svg" width="960" height="370" alt="Three panels. First: the lower end of an ESP32-S3 board with the connector marked USB outlined and the one marked COM left empty. Second: the BOOT and RST buttons circled, with the text hold BOOT, tap RST, then release BOOT. Third: a terminal where tznprobe firmware recovery lists a device at USB location 3-5."></div><figcaption><b>Entering download mode.</b> The position of the buttons and connectors differs between boards. Go by the labels.</figcaption></figure>
+<ol>
+  <li>Disconnect any target wires. Plug the cable into the connector for the chip's own USB, often marked <b>USB</b>. Leave the one marked <b>COM</b> or <b>UART</b> empty: tznprobe does not use it.</li>
+  <li>Hold BOOT, tap RST, then release BOOT. No drive appears.</li>
+  <li>Refresh the recovery devices in the app, or run <code>tznprobe firmware recovery</code>.</li>
+</ol>
+<p>To leave without installing anything, tap RST without holding BOOT.</p>
+
 <h2 id="flash">Install the firmware</h2>
 <div class="note danger"><span class="ico">!</span><div><strong>Installing replaces whatever is on the board</strong>
-The apps keep no backup of the previous contents. Disconnect both targets before you start and leave the USB cable in until the app reports the running version.</div></div>
+The apps keep no backup of the previous contents. Disconnect all targets before you start, close every serial session and leave the USB cable in until the app reports the running version.</div></div>
 
 <h3 id="flash-app">With the desktop app</h3>
-<figure><div class="frame"><img src="assets/img/firmware.svg" width="960" height="470" alt="The Firmware view of the tznprobe desktop app. The sidebar lists the views Serial, Recordings, Target control, Workflows, Coding agents, Ask, Serial apps, Wi-Fi and Firmware, with Firmware selected, and the probe named bench. The main area has four groups: Installed on the selected probe with a Read over USB button and a version, Latest compatible release with a Check for updates button, a version, a release notes link and a Download button, Install firmware with Latest stable and Choose UF2 choices and the Review flash and Enter BOOTSEL buttons, and Manual recovery with a Refresh recovery drives button."></div><figcaption><b>The Firmware view.</b> Numbers match the steps on this page. The drawing shows the layout, not a screenshot.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/firmware.svg" width="960" height="530" alt="The Firmware view of the tznprobe desktop app. The sidebar lists the views Serial, Recordings, Target control, Workflows, Coding agents, Ask, Serial apps, Wi-Fi and Firmware, with Firmware selected, and the probe named bench. The main area starts with the private bench evaluation notice, followed by four groups: Installed on the selected probe with a Read over USB button and a version, Latest compatible release with a Check for updates button, a version, a release notes link and a Download button, Install firmware with Latest stable and Choose firmware choices and the Review flash and Enter recovery buttons, and Manual recovery with a Refresh recovery devices button."></div><figcaption><b>The Firmware view.</b> Numbers match the steps on this page. The drawing shows the layout, not a screenshot.</figcaption></figure>
 <ol class="steps">
   <li><h3>Open the Firmware view</h3><p>Start the app and choose <b>Firmware</b> in the sidebar.</p></li>
-  <li><h3>Find the board</h3><p>Under <b>Manual recovery</b>, click <b>Refresh recovery drives</b> (5) and select the drive that is listed with its USB location. If more than one is listed, unplug the other boards so there is no doubt which one you are about to overwrite.</p></li>
-  <li><h3>Review</h3><p>Keep <b>Latest stable</b> selected and click <b>Review flash</b> (4). The app downloads the firmware, checks it and shows its version and SHA-256 checksum. Tick the box that confirms the board is an original Pico W.</p></li>
-  <li><h3>Flash</h3><p>Click <b>Flash device</b>. The drive disappears, the board restarts and the app reads the running firmware back. Wait for <i>Verified firmware</i> and the version before you unplug anything.</p></li>
+  <li><h3>Find the board</h3><p>Under <b>Manual recovery</b>, click <b>Refresh recovery devices</b> (5) and select the device that is listed with its USB location. With no probe selected, <b>Pico W</b> and <b>ESP32-S3 N16R8</b> buttons above switch the recovery steps shown. If more than one is listed, unplug the other boards so there is no doubt which one you are about to overwrite.</p></li>
+  <li><h3>Review</h3><p>Keep <b>Latest stable</b> selected and click <b>Review flash</b> (4). The app downloads the firmware, checks it and shows its version and SHA-256 checksum. Tick the box that confirms which board it is.</p></li>
+  <li><h3>Flash</h3><p>Click <b>Flash device</b>. The board restarts and the app reads the running firmware back. Wait for <i>Verified firmware</i> and the version before you unplug anything.</p></li>
 </ol>
 
 <h3 id="flash-cli">With the command line</h3>
-<p><code>tznprobe firmware</code>, or <code>fw</code> for short, does the same. <code>recovery</code> prints the bootloader steps and lists the boards that are waiting, each with its USB location.</p>
+<p><code>tznprobe firmware</code>, or <code>fw</code> for short, does the same. <code>recovery</code> prints the steps for both boards and lists the ones that are waiting, each with its USB location. Do a dry run first: it checks the image and the destination without writing.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session on Linux</span></div>
 <pre><code><span class="p">$ </span>tznprobe firmware recovery
 <span class="o">…
 1-4.2   /media/you/RPI-RP2</span>
+<span class="p">$ </span>tznprobe firmware flash --device "1-4.2" --pico-w --dry-run
+<span class="o">…
+Device unchanged</span>
 <span class="p">$ </span>tznprobe firmware flash --device "1-4.2" --pico-w
-<span class="o">RP2040 at 1-4.2 · /media/you/RPI-RP2 · model and installed version unknown → official Pico W 2.1.0 (7c2ed2ababb3)
-SHA-256 dcc23a57bf7684345dc79faacc461a09a3561f752236e172614161584e9d7655
-Confirm an original Pico W (RP2040). Disconnect targets. All USB and Wi-Fi links will drop. Type yes to continue &gt; </span>yes
-<span class="o">Writing verified UF2. Keep USB connected
+<span class="o">Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0 use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed.
+Checking stable GitHub releases
+RP2040 at 1-4.2 · /media/you/RPI-RP2 · model and installed version unknown → official Pico W 3.0.0 (0a1b2c3d4e5f)
+SHA-256 …
+Check the board model and USB location. Disconnect targets. All USB and Wi-Fi links will drop. Type yes to continue &gt; </span>yes
+<span class="o">Writing verified firmware. Keep USB connected
 Waiting for the USB console and checking the running image
-Verified 2.1.0 (7c2ed2ababb3) on USB 0123456789abcdef</span></code></pre></div>
+Verified 3.0.0 (0a1b2c3d4e5f) on USB 0123456789abcdef</span></code></pre></div>
+<p>For an ESP32-S3, the location comes with a serial device instead of a drive, and the confirmation is <code>--esp32s3</code>:</p>
+<pre data-copy><code><span class="p">$ </span>tznprobe firmware flash --device "3-5" --esp32s3 --dry-run
+<span class="p">$ </span>tznprobe firmware flash --device "3-5" --esp32s3</code></pre>
 <ul>
   <li>Copy the location exactly as <code>recovery</code> prints it and keep the quotes around it. It looks different on Windows and macOS.</li>
-  <li><code>--pico-w</code> is your confirmation that you checked the model on the board. The command refuses to write to a bootloader drive without it.</li>
-  <li>Add <code>--dry-run</code> to download and check the image and the destination without writing. It ends with <i>Device unchanged</i>.</li>
+  <li><code>--pico-w</code> or <code>--esp32s3</code> is your confirmation that you checked the model on the board. The command refuses to write to a board in recovery mode without one of them, and refuses an image made for the other board.</li>
+  <li>If an ESP32-S3 stays in download mode after writing, tap RST once without BOOT. The app waits up to 45 seconds, or 75 on Windows.</li>
 </ul>
 
 <h3 id="ports">Check the result</h3>
-<p>The probe now shows up as one USB device with three serial ports, and the apps list it by its serial number.</p>
+<p>The apps list the probe by its USB serial number. A Pico W shows up as one USB device with three serial ports:</p>
 <figure><div class="frame"><img src="assets/img/interfaces.svg" width="960" height="330" alt="One box labeled tznprobe, one USB device, fans out into three serial ports: Probe console on interface 00, Probe UART0 on interface 02 bridging GP0 and GP1, and Probe UART1 on interface 04 bridging GP8 and GP9."></div><figcaption><b>One device, three ports.</b> The interface labels stay the same even when the device numbers change.</figcaption></figure>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
 <pre><code><span class="p">$ </span>tznprobe list
 <span class="o">0123456789abcdef  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi unconfigured  UART0 -  UART1 -</span></code></pre></div>
+<p>An ESP32-S3 shows two serial ports. The first is the management console. The second carries all three UARTs in one framed stream that only tznprobe understands.</p>
+<figure><div class="frame"><img src="assets/img/s3-interfaces.svg" width="960" height="360" alt="One box labeled tznprobe S3, one USB device, fans out into two serial ports. Probe console can be opened in any serial terminal. Probe channels carries framed data that only tznprobe opens. From there tznprobe, with terminal, tunnel or attach, leads to UART0, UART1 and UART2."></div><figcaption><b>One device, two ports, three UARTs.</b> Never open the second port in a serial terminal.</figcaption></figure>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session with an ESP32-S3</span></div>
+<pre><code><span class="p">$ </span>tznprobe list
+<span class="o">0123456789ab  USB /dev/ttyACM0 /dev/ttyACM1  Wi-Fi unconfigured  UART0 -  UART1 -  UART2 -</span></code></pre></div>
 <p>Next, <a href="install.html#first">give the probe a name</a> and <a href="wiring.html">wire your targets</a>.</p>
 
-<h3 id="manual">If the apps cannot find the drive</h3>
+<h3 id="manual">If the apps cannot find a Pico W's drive</h3>
 <p>As a last resort, download the UF2 from the <a href="https://github.com/leograba/uart-debug-probe/releases/latest">latest release</a>, <a href="install.html#verify">verify its checksum</a> and copy only that file onto the <code>RPI-RP2</code> drive. A plain copy skips every check the apps make, so be sure of the board and of the drive. After the restart, run <code>tznprobe firmware check</code> to see the running version.</p>
 
 <h2 id="update">Update a working probe</h2>
-<p>A probe that already runs tznprobe firmware needs no button. The apps read its version over USB, restart it into the bootloader themselves, write the new image and read the version back.</p>
+<p>A probe that already runs tznprobe firmware needs no button. The apps read its version over USB, restart it into recovery mode themselves, write the new image and read the version back.</p>
+<div class="note warn"><span class="ico">!</span><div><strong>Coming from tznprobe 3.x? Update the app first</strong>
+Firmware 3.0.0 needs tznprobe 4.0. A 3.x app does not offer it, and calls 2.3.0 a downgrade once the probe runs 3.0.0. The 4.0 apps still work with a Pico W on 2.x firmware, so you can <a href="install.html">install the app</a> now and update the probe later. The 4.0 apps do not install 2.x firmware.</div></div>
 <div class="table"><table>
   <thead><tr><th>Before you update</th><th>Why</th></tr></thead>
   <tbody>
     <tr><td>Connect the probe by USB</td><td>Firmware is never installed over Wi-Fi.</td></tr>
-    <tr><td>Disconnect both targets</td><td>The UART pins are not driven while the board restarts.</td></tr>
+    <tr><td>Disconnect all targets</td><td>The UART pins are not driven while the board restarts.</td></tr>
     <tr><td>Switch off every <a href="control.html#maintenance">target control</a> output and stop lab workers</td><td>The probe refuses to restart while an output is on or a channel is reserved, because a restart would drop the target's supply.</td></tr>
-    <tr><td>Close terminals, tunnels, virtual ports and monitors, and turn off <a href="diagnostics.html">diagnostics</a></td><td>A busy probe refuses to restart into the bootloader. Every USB and Wi-Fi session would drop anyway.</td></tr>
+    <tr><td>Close terminals, tunnels, virtual ports and monitors, and turn off <a href="diagnostics.html">diagnostics</a></td><td>A busy probe refuses to restart into recovery mode. Every USB and Wi-Fi session would drop anyway.</td></tr>
   </tbody>
 </table></div>
-<p>Your Wi-Fi pairing survives an update between 2.x versions: the keys are stored in a part of the flash that the installer never writes. Keep your saved profile as it is.</p>
+<p>Your Wi-Fi pairing survives an update, including the step from 2.3.0 to 3.0.0 on a Pico W: the keys are stored in a part of the flash that the installer never writes. Keep your saved profile as it is.</p>
 
 <h3 id="update-app">With the desktop app</h3>
 <ol class="steps">
@@ -151,16 +182,16 @@ Verified 2.1.0 (7c2ed2ababb3) on USB 0123456789abcdef</span></code></pre></div>
   <li><h3>Check for updates</h3><p>Click <b>Check for updates</b> (3). The app shows the latest compatible version, how it compares with yours and a link to the release notes. Nothing is checked in the background: the app only contacts GitHub when you ask.</p></li>
   <li><h3>Review and flash</h3><p>Click <b>Review flash</b> (4), read the summary, then <b>Flash device</b>. Reinstalling the same version or going back to an older one needs an extra tick in the review.</p></li>
 </ol>
-<p><b>Enter BOOTSEL</b> restarts the probe into the bootloader without installing anything, for example to copy a file by hand.</p>
+<p><b>Enter recovery</b> restarts the probe into recovery mode without installing anything.</p>
 
 <h3 id="update-cli">With the command line</h3>
 <p>Replace <code>bench</code> with your probe's name or serial number. With a single probe you can leave <code>--probe</code> out.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
 <pre><code><span class="p">$ </span>tznprobe firmware check --probe bench
 <span class="o">Checking stable GitHub releases
-Installed 2.0.1 (0a1b2c3d4e5f, normal)
-Available 2.1.0 · update available
-https://github.com/leograba/uart-debug-probe/releases/tag/v3.1.0</span>
+Installed 2.3.0 (5f74987e15d1, normal)
+Available 3.0.0 · update available
+https://github.com/leograba/uart-debug-probe/releases/tag/v4.0.0</span>
 <span class="p">$ </span>tznprobe firmware flash --probe bench</code></pre></div>
 <p><code>flash</code> shows the same summary as a first installation and waits for <code>yes</code>.</p>
 <div class="table"><table>
@@ -173,17 +204,20 @@ https://github.com/leograba/uart-debug-probe/releases/tag/v3.1.0</span>
     <tr><td><code>--json</code></td><td>Print the result as JSON on standard output. Progress and errors go to standard error, and an error names the stage that failed and whether the board may have been disturbed.</td></tr>
   </tbody>
 </table></div>
-<p><code>tznprobe firmware bootsel --probe bench</code> restarts the probe into the bootloader without installing.</p>
+<p><code>tznprobe firmware bootsel --probe bench</code> restarts either board into recovery mode without installing. To leave it, replug a Pico W or tap RST on an ESP32-S3.</p>
 
 <h3 id="offline">Install without internet access</h3>
 <p>Download the firmware while you are online and install it later. The app checks the download and remembers it, so the same user on the same computer can install that file offline.</p>
 <pre data-copy><code><span class="p">$ </span>tznprobe firmware download --output pico-w.uf2
 <span class="p">$ </span>tznprobe firmware flash --file pico-w.uf2 --probe bench</code></pre>
-<p>The download writes <code>pico-w.json</code> next to the UF2. Keep the two files together. In the desktop app, use <b>Download</b> after checking for updates, and later <b>Choose UF2</b> in place of <b>Latest stable</b>. A file that was downloaded on another computer or by another user is only accepted while it is still the latest release, which needs internet access to confirm.</p>
+<p>The download picks the image for the probe that is plugged in, or for the one named with <code>--probe</code>, and the Pico W image when there is none. For an ESP32-S3 that is not connected, add <code>--esp32s3</code> and use a <code>.bin</code> name:</p>
+<pre data-copy><code><span class="p">$ </span>tznprobe firmware download --esp32s3 --output esp32s3.bin</code></pre>
+<p>The download writes a <code>.json</code> file with the same name next to the image. Keep the two files together. In the desktop app, use <b>Download</b> after checking for updates, and later <b>Choose firmware</b> in place of <b>Latest stable</b>. A file that was downloaded on another computer or by another user is only accepted while it is still the latest release, which needs internet access to confirm.</p>
 
 <h3 id="checks">What the apps check for you</h3>
 <ul>
-  <li>The image comes from a stable release of this project, matches the checksums that release publishes and is a normal tznprobe image for the Pico W.</li>
+  <li>The image comes from a stable release of this project, matches the checksums that release publishes and is a normal tznprobe image for the board you are writing to.</li>
+  <li>On an ESP32-S3: the chip, its 16 MB of flash and its identity match before anything is written.</li>
   <li>The board is the one at the USB location you chose, and it is still there right before writing.</li>
   <li>After the restart, the running firmware reports the version and build that were installed.</li>
 </ul>
@@ -203,10 +237,13 @@ https://github.com/leograba/uart-debug-probe/releases/tag/v3.1.0</span>
 <pre data-copy><code><span class="p">$ </span>./probe doctor
 <span class="p">$ </span>./probe setup
 <span class="p">$ </span>./probe check</code></pre>
-    <p>When it finishes, the image is at <code>out/normal/zephyr/zephyr.uf2</code>.</p></li>
+    <p>When it finishes, the Pico W image is at <code>out/normal/zephyr/zephyr.uf2</code>.</p>
+    <p>For the ESP32-S3, add its toolchain once and build its image, which ends up at <code>out/s3-normal/zephyr/zephyr.bin</code>:</p>
+<pre data-copy><code><span class="p">$ </span>./probe setup --esp
+<span class="p">$ </span>./probe build --esp</code></pre></li>
   <li><h3>Install your build</h3>
 <pre data-copy><code><span class="p">$ </span>tznprobe firmware flash --file out/normal/zephyr/zephyr.uf2 --custom --probe bench</code></pre>
-    <p><code>--custom</code> tells the app to trust this file and the build description next to it, in place of a published release. In the desktop app, choose the file and tick the custom build box.</p></li>
+    <p>For an ESP32-S3, pass the <code>.bin</code> file instead. <code>--custom</code> tells the app to trust this file and the build description next to it, in place of a published release. In the desktop app, choose the file and tick the custom build box.</p></li>
 </ol>
 <div class="note warn"><span class="ico">!</span><div><strong>Custom trust is for your own builds only</strong>
 Never use it to get past a download that failed its checks. Discard that file and download again.</div></div>

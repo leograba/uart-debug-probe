@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wiring · tznprobe</title>
-  <meta name="description" content="Connect the probe to one or two target boards.">
+  <meta name="description" content="Connect a Pico W or ESP32-S3 probe to its target boards.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="tznprobe">
   <meta property="og:title" content="Wiring · tznprobe">
-  <meta property="og:description" content="Connect the probe to one or two target boards.">
+  <meta property="og:description" content="Connect a Pico W or ESP32-S3 probe to its target boards.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -53,7 +53,9 @@
 <h1>Wiring</h1>
 <p class="lede">Each target needs three wires: transmit, receive and ground. Wire with the probe unplugged from USB, check twice, then power up.</p>
 
-<h2 id="pinout">Probe pinout</h2>
+<p>This page has the pins of both boards: <a href="#pinout">Pico W</a> and <a href="#s3">ESP32-S3</a>. The UART numbers are the ones the apps show. The rules for crossing wires and for voltage are the same.</p>
+
+<h2 id="pinout">Pico W pins</h2>
 <p>Hold the Pico W with the USB connector at the top and the components facing you. Pin 1 is at the top left. Both UARTs are on the left edge.</p>
 
 <figure><div class="frame"><img src="assets/img/pinout.svg" width="960" height="580" alt="Top view of the Pico W with all 40 pins named. On the left edge, pins 1, 2 and 3 are GP0 transmit, GP1 receive and ground for UART0. Pins 11, 12 and 13 are GP8 transmit, GP9 receive and ground for UART1."></div><figcaption><b>Pins used by the probe.</b> <span class='tx'>Orange</span> is transmit, <span class='rx'>blue</span> is receive, gray is ground. All other pins are unused.</figcaption></figure>
@@ -67,35 +69,52 @@
 </table></div>
 <p>Eight more pins can drive a fixture, four per UART. From firmware 2.2: reset and power button on GP2 and GP3 (pins 4 and 5) for UART0, GP10 and GP11 (pins 14 and 15) for UART1. From firmware 2.3: supply and recovery strap on GP4 and GP5 (pins 6 and 7) for UART0, GP12 and GP13 (pins 16 and 17) for UART1. Leave them all unconnected unless you have built the <a href="control.html#fixture">protected fixture</a> they need. They are never to be wired straight to a target.</p>
 
+<h2 id="s3">ESP32-S3 pins</h2>
+<p>Go by the GPIO numbers printed next to the pins. The drawing follows the header order of Espressif's <a href="https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html">ESP32-S3-DevKitC-1</a>. Other boards of this style can differ, so check yours.</p>
+
+<figure><div class="frame"><img src="assets/img/s3-pinout.svg" width="960" height="660" alt="Top view of an ESP32-S3-DevKitC-1 style board with the USB connectors at the bottom and all header pins named. On the left edge, from top to bottom: 15 transmit and 16 receive for UART1, 17 transmit and 18 receive for UART0, and 13 transmit and 14 receive for UART2. Ground is at the bottom of the left edge and at the top and bottom of the right edge. The pins labelled TX and RX on the right edge belong to the COM connector and are not a tznprobe UART."></div><figcaption><b>Three UARTs on the left edge.</b> They are not in numerical order, so read the labels.</figcaption></figure>
+
+<div class="table"><table>
+  <thead><tr><th>Bridge</th><th>Probe transmits on</th><th>Probe receives on</th><th>Reset</th><th>Power button</th><th>Supply</th><th>Recovery strap</th></tr></thead>
+  <tbody>
+    <tr><td>UART0</td><td>GPIO17</td><td>GPIO18</td><td>GPIO4</td><td>GPIO5</td><td>GPIO6</td><td>GPIO7</td></tr>
+    <tr><td>UART1</td><td>GPIO15</td><td>GPIO16</td><td>GPIO8</td><td>GPIO9</td><td>GPIO10</td><td>GPIO11</td></tr>
+    <tr><td>UART2</td><td>GPIO13</td><td>GPIO14</td><td>GPIO12</td><td>GPIO1</td><td>GPIO2</td><td>GPIO21</td></tr>
+  </tbody>
+</table></div>
+<div class="note warn"><span class="ico">!</span><div><strong>The pins labelled TX and RX are not UART0</strong>
+They belong to the board's COM connector. tznprobe's UART0 is on GPIO17 and GPIO18.</div></div>
+<p>The last four columns drive a <a href="control.html#fixture">protected fixture</a>. Leave those pins unconnected unless you have built one, and never wire them straight to a target.</p>
+
 <h2 id="crossover">Cross transmit and receive</h2>
 <p>A UART line has one talker and one listener. The probe's transmit pin goes to the target's receive pin, and the target's transmit pin comes back to the probe's receive pin. Ground connects straight across.</p>
 
 <figure><div class="frame"><img src="assets/img/crossover.svg" width="960" height="290" alt="Two boxes, Probe and Target, each with TX, RX and GND. An arrow runs from probe TX to target RX, another from target TX to probe RX, and a straight line joins the two grounds."></div><figcaption><b>TX goes to RX.</b> If you see nothing at all, swapped data wires are the first thing to check.</figcaption></figure>
 
 <h2 id="one">One target</h2>
-<p>Use UART0 at the top-left corner of the board.</p>
+<p>On a Pico W, use UART0 at the top-left corner of the board. On an ESP32-S3, use GPIO17 and GPIO18.</p>
 
-<figure><div class="frame"><img src="assets/img/wiring-single.svg" width="960" height="270" alt="Target A wired to the top-left pins of the Pico W. Target TX goes to GP1, target RX goes to GP0 and target ground goes to pin 3. The two data wires cross."></div><figcaption><b>Single target on UART0.</b> The data wires cross between the boards.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/wiring-single.svg" width="960" height="270" alt="Target A wired to the top-left pins of the Pico W. Target TX goes to GP1, target RX goes to GP0 and target ground goes to pin 3. The two data wires cross."></div><figcaption><b>Single target on UART0 of a Pico W.</b> The data wires cross between the boards.</figcaption></figure>
 
-<h2 id="two">Two targets</h2>
-<p>Add the second target on UART1, ten pins further down. The two bridges are independent, so the targets can use different baud rates.</p>
+<h2 id="two">More targets</h2>
+<p>On a Pico W, add the second target on UART1, ten pins further down. On an ESP32-S3, use the pins of UART1 and UART2 from <a href="#s3">the table</a>. The bridges are independent, so the targets can use different baud rates.</p>
 
-<figure><div class="frame"><img src="assets/img/wiring-dual.svg" width="960" height="530" alt="Target A wired to pins 1 to 3 of the Pico W as UART0 and Target B wired to pins 11 to 13 as UART1. In both cases target TX goes to probe RX, target RX goes to probe TX and grounds are joined."></div><figcaption><b>Two targets.</b> Give each target its own ground wire.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/wiring-dual.svg" width="960" height="530" alt="Target A wired to pins 1 to 3 of the Pico W as UART0 and Target B wired to pins 11 to 13 as UART1. In both cases target TX goes to probe RX, target RX goes to probe TX and grounds are joined."></div><figcaption><b>Two targets on a Pico W.</b> Give each target its own ground wire.</figcaption></figure>
 
 <h2 id="voltage">Voltage levels</h2>
-<p>The Pico W pins work at 3.3 V and are not protected against higher voltages.</p>
+<p>The pins of both boards work at 3.3 V and are not protected against higher voltages.</p>
 
 <figure><div class="frame"><img src="assets/img/voltage.svg" width="960" height="280" alt="Three cards. A 3.3 volt logic UART can be connected directly. 5 volt or 1.8 volt logic needs a level shifter. An RS-232 port needs an RS-232 transceiver."></div><figcaption><b>Check the target's signal level first.</b> Only 3.3 V logic connects directly.</figcaption></figure>
 
 <div class="note danger"><span class="ico">!</span><div><strong>Keep 5 V and RS-232 off the pins</strong>
-A 5 V signal or an RS-232 port, such as a PC serial connector, can permanently damage the Pico W. Use a level shifter or an RS-232 transceiver in between.</div></div>
+A 5 V signal or an RS-232 port, such as a PC serial connector, can permanently damage the probe. Use a level shifter or an RS-232 transceiver in between.</div></div>
 
 <h2 id="checklist">Before you plug in</h2>
 <ul>
   <li>Probe TX goes to target RX, and probe RX goes to target TX.</li>
   <li>A ground wire joins the probe and every target.</li>
   <li>The target's UART is 3.3 V logic.</li>
-  <li>No loopback jumpers are left on GP0/GP1 or GP8/GP9 from <a href="diagnostics.html#loopback">diagnostics</a>.</li>
+  <li>No loopback jumpers are left on the UART pins from <a href="diagnostics.html#loopback">diagnostics</a>.</li>
 </ul>
 <div class="note warn"><span class="ico">!</span><div><strong>There are no flow-control wires</strong>
 The probe has no RTS or CTS lines. Turn hardware flow control off in your terminal and on the target.</div></div>

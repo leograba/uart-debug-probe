@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -58,10 +58,13 @@
 <div class="table"><table>
   <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
   <tbody>
-    <tr><td><code>No probes found</code>, or the probe is missing from <code>tznprobe list</code></td><td>Charge-only cable, the board is in bootloader mode, or no permission to read serial ports</td><td>Try a known data cable. On Linux, join the <code>dialout</code> group as in <a href="install.html#linux">Install on Linux</a>. If an <code>RPI-RP2</code> drive appeared, <a href="get-started.html#flash">install the firmware</a>.</td></tr>
+    <tr><td><code>No probes found</code>, or the probe is missing from <code>tznprobe list</code></td><td>Charge-only cable, the wrong connector on an ESP32-S3, the board is in recovery mode, or no permission to read serial ports</td><td>Try a known data cable, and the connector marked <b>USB</b> on an ESP32-S3. On Linux, join the <code>dialout</code> group as in <a href="install.html#linux">Install on Linux</a>. If an <code>RPI-RP2</code> drive appeared, <a href="get-started.html#flash">install the firmware</a>.</td></tr>
     <tr><td><code>select a unique probe with --probe</code></td><td>More than one probe or profile matches</td><td>Add <code>--probe</code> with a name or serial number from <code>tznprobe list</code>.</td></tr>
     <tr><td><code>no matching probe</code></td><td>The name is not saved on this computer and no such probe is on USB</td><td>Check the spelling against <code>tznprobe list</code>.</td></tr>
     <tr><td><code>UART already in use</code></td><td>Another tznprobe terminal, tunnel or virtual port on this computer holds that UART</td><td>Run <code>tznprobe status</code>. Close that session, or run <code>tznprobe detach</code> for a virtual port.</td></tr>
+    <tr><td><code>UART unavailable on this probe</code></td><td>You asked for UART2 on a Pico W, which has UART0 and UART1</td><td>Use <code>--uart 0</code> or <code>1</code>, or fix <code>uart</code> in the target description.</td></tr>
+    <tr><td><code>USB channel busy or unavailable</code> with an ESP32-S3</td><td>Another program has the second USB port open, or the probe is restarting</td><td>Close any serial terminal on that port. Only tznprobe can <a href="usage.html#ports-s3">use it</a>.</td></tr>
+    <tr><td>Unreadable data from an ESP32-S3 in another serial app</td><td>The app opened the framed second port</td><td>Close it and use a <a href="serial-apps.html">virtual port</a> or a <a href="automation.html">tunnel</a>.</td></tr>
     <tr><td><code>UART busy or not granted</code></td><td>The probe gave the UART to someone else: a wireless writer or a diagnostic</td><td>Check <code>sessions</code> and <code>status</code> on the <a href="console.html">console</a>. See the <a href="wireless.html#owners">handoff rules</a>.</td></tr>
     <tr><td><code>local monitor requires a tznprobe USB writer</code></td><td>A USB monitor copies a writer that tznprobe has open on this computer, and there is none</td><td>Open the writer first, or add <code>--via wifi</code> to use the probe's own <a href="usage.html#monitor">monitor</a>.</td></tr>
     <tr><td><code>USB mapping changed, refresh the probe list</code></td><td>The probe was replugged and its device names moved</td><td>Run the command again. In the desktop app, wait for the list to refresh and select the probe again.</td></tr>
@@ -99,12 +102,14 @@
     <tr><td>Pairing ends with <code>pending keys retained</code> or <code>pairing saved but offline</code></td><td>The probe did not confirm, did not restart in time, or could not join the network</td><td>Keep the pending folder and follow <a href="wireless.html#pending">If pairing is interrupted</a>.</td></tr>
     <tr><td><code>wifi status</code> stays at <code>joining</code>, <code>dhcp</code> or <code>retry</code></td><td>Wrong passphrase, a 5 GHz-only or WPA3-only network, or no DHCP</td><td>Use a 2.4 GHz WPA2 Personal network. Pair again under a new name to correct the passphrase.</td></tr>
     <tr><td><code>no wireless profile</code> or <code>endpoint key unavailable</code></td><td>The selected profile has no Wi-Fi name, or no key for that role</td><td><a href="wireless.html#pair">Pair</a> or <a href="wireless.html#import">import the keys</a>. A monitor needs the monitor key, a writer the writer key.</td></tr>
+    <tr><td><code>include profile.toml when importing a control key without USB</code></td><td>The key folder has <code>control.key</code> but nothing that says which board it belongs to</td><td>Copy <code>profile.toml</code> from the original profile folder too, or connect the probe by USB. See <a href="wireless.html#share">On another computer</a>.</td></tr>
+    <tr><td><code>inconsistent key directory</code></td><td>The keys and <code>profile.toml</code> in the folder belong to different boards</td><td>Start with an empty folder and copy the files of one probe.</td></tr>
     <tr><td><code>keys need mode 600</code> or <code>private directory required (chmod 700)</code></td><td>Key files or their folder are readable by other users</td><td>Run <code>chmod 700</code> on the folder and <code>chmod 600</code> on the key files.</td></tr>
     <tr><td>The <code>.local</code> name does not resolve, or <code>tznprobe doctor</code> says <code>resolution failed</code></td><td>Your network or computer does not pass local name lookups</td><td>Add <code>--host</code> with the <code>ip</code> value from <code>wifi status</code> to the command.</td></tr>
     <tr><td><code>TLS authentication failed or endpoint busy</code> while <code>wifi=online</code></td><td>Keys from another pairing, or that role is already connected from elsewhere</td><td>Check <code>sessions</code> on the console. If the UART is free, the keys do not match the probe: import the right ones.</td></tr>
     <tr><td>A Wi-Fi session times out while <code>wifi=online</code></td><td>Client isolation on the network, or the computer is on another network</td><td>Use a network where devices can reach each other.</td></tr>
     <tr><td>A monitor shows nothing</td><td>The target is silent, or no monitor key matches</td><td>Reconnect. Check <code>monitor=1</code> and <code>drops</code> in <code>sessions</code>.</td></tr>
-    <tr><td><code>wifi status</code> shows <code>wifi=stalled</code>, or Wi-Fi and the LED stop while USB still works</td><td>The wireless chip stopped answering, a <a href="wireless.html#reconnect">known issue</a> under heavy USB traffic</td><td>Save your work and run <code>reboot</code> on the console.</td></tr>
+    <tr><td><code>wifi status</code> shows <code>wifi=stalled</code>, or Wi-Fi and the LED stop while USB still works</td><td>The wireless chip stopped answering, a <a href="wireless.html#reconnect">known issue</a> of the Pico W under heavy USB traffic</td><td>Save your work and run <code>reboot</code> on the console.</td></tr>
     <tr><td>Wireless sessions drop together</td><td>The network was interrupted, or the probe was restarted or disabled</td><td>Wait for <code>wifi=online</code>, then open the sessions again.</td></tr>
   </tbody>
 </table></div>
@@ -114,8 +119,8 @@
   <tbody>
     <tr><td>The LED never lights</td><td>Normal. It is not a power light</td><td>By default it blinks while <a href="diagnostics.html#led">jumper loopback</a> is on. Use <code>status</code> to confirm the probe is running.</td></tr>
     <tr><td>The LED repeats three short and three long flashes and the bridges are silent</td><td>Jumper loopback is still on</td><td>Run <code>loopback off</code>, then check <code>mode=live</code> in <code>status</code>.</td></tr>
-    <tr><td><code>loopback on</code> works but the LED stays dark, or <code>status</code> shows <code>led=unknown</code> or a growing <code>errors</code> next to it</td><td>The wireless chip that drives the LED is not answering</td><td>Run <code>reboot</code> and try again. The jumper test results on the console are still valid. If it persists, report it with the <code>status</code> output.</td></tr>
-    <tr><td>An <code>RPI-RP2</code> drive appears instead of serial ports</td><td>A guarded image returned to the bootloader after 60 seconds, or the firmware stopped on a fatal error</td><td>Flash the normal image again. If it keeps happening, report it with the steps that led to it.</td></tr>
+    <tr><td><code>loopback on</code> works but the LED stays dark, or <code>status</code> shows <code>led=unknown</code> or a growing <code>errors</code> next to it</td><td>On a Pico W, the wireless chip that drives the LED is not answering. On an ESP32-S3, an LED on <a href="diagnostics.html#led">another pin</a> stays dark without an error</td><td>Run <code>reboot</code> and try again. The jumper test results on the console are still valid. If it persists, report it with the <code>status</code> output.</td></tr>
+    <tr><td>An <code>RPI-RP2</code> drive appears instead of serial ports</td><td>On a Pico W, a guarded image returned to the bootloader after 60 seconds, or the firmware stopped on a fatal error</td><td>Flash the normal image again. If it keeps happening, report it with the steps that led to it.</td></tr>
   </tbody>
 </table></div>
 
@@ -149,10 +154,10 @@
     <tr><td><code>firmware rejected operation (16) — busy or cooling down</code></td><td>A <a href="control.html">target control</a> action is still running, or a reset or button pulse ended less than 2 seconds ago. Nothing was changed.</td><td>Wait and run it again.</td></tr>
     <tr><td><code>firmware rejected operation (13) — permission denied or reserved</code></td><td>A lab worker has reserved the channel, or Wi-Fi control is not allowed for it. Nothing was changed.</td><td>Stop the <a href="workers.html">worker</a>, or allow Wi-Fi control over USB with <code>control configure … --wireless</code>.</td></tr>
     <tr><td>Exit code 4 or <code>"outcome":"unknown"</code> after a physical action</td><td>The answer was lost. The probe may have done it.</td><td>Do not run it again. Read <code>tznprobe control status NAME ID</code> and check the bench. See <a href="control.html#status">when the outcome is not clear</a>.</td></tr>
-    <tr><td><code>fixture provisioning rejected (-16)</code></td><td>An output is active or reserved on one of the two channels.</td><td>Switch supplies off, stop workers, then configure again.</td></tr>
+    <tr><td><code>fixture provisioning rejected (-16)</code></td><td>An output is active or reserved on one of the channels.</td><td>Switch supplies off, stop workers, then configure again.</td></tr>
     <tr><td><code>requires local USB</code> or <code>fixture changes require USB</code></td><td>Outputs can only be enabled, changed or cleared over USB.</td><td>Plug the probe in and add <code>--via usb</code>.</td></tr>
     <tr><td><code>install a schema 2 description first</code></td><td>The target description does not declare supply or recovery wiring.</td><td>Set <code>schema = 2</code> and the <a href="control.html#recipe">wiring fields</a>, remove the target and import it again.</td></tr>
-    <tr><td><code>wireless control key missing</code></td><td>The pairing on this computer has no <code>control.key</code>.</td><td>Use USB, or <a href="wireless.html#control">pair again</a> to get the fifth key.</td></tr>
+    <tr><td><code>wireless control key missing</code></td><td>The pairing on this computer has no <code>control.key</code>.</td><td>Use USB, or <a href="wireless.html#control">pair again</a> to get one.</td></tr>
     <tr><td><code>target controls use the installed target mapping</code></td><td><code>--probe</code>, <code>--host</code>, <code>--keys</code> or <code>--uart</code> was given with a control command.</td><td>Leave them out. The target description names the probe and UART, and the saved profile must hold the Wi-Fi address.</td></tr>
   </tbody>
 </table></div>
@@ -162,19 +167,21 @@
 <div class="table"><table>
   <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
   <tbody>
-    <tr><td><code>No mounted RP2040 recovery drives</code>, or <code>no writable RP2040 BOOTSEL drive here</code></td><td>The board is not in bootloader mode, the cable carries no data, or the <code>RPI-RP2</code> drive is not mounted writable</td><td><a href="get-started.html#bootsel">Start the bootloader</a> again with a data cable. Mount the drive if your system does not, then refresh.</td></tr>
-    <tr><td><code>close both UARTs, monitors and diagnostics first</code>, <code>detach local sessions first</code> or <code>device busy</code></td><td>Something still uses the probe. From firmware 2.1 a busy probe refuses to enter the bootloader</td><td>Close every terminal, tunnel, virtual port and monitor, on this computer and over Wi-Fi. Turn off <code>selftest</code> and <code>loopback</code>. Check with <code>sessions</code>.</td></tr>
-    <tr><td><code>confirm the original RP2040 Pico W</code></td><td>The bootloader cannot tell which Pico model it runs on</td><td>Read the model on the board. Then tick the confirmation in the review, or add <code>--pico-w</code>.</td></tr>
+    <tr><td><code>No USB recovery devices.</code>, or <code>no verified recovery interface here. Check the USB cable and recovery mode</code></td><td>The board is not in recovery mode, the cable carries no data or is in the wrong connector, or the <code>RPI-RP2</code> drive of a Pico W is not mounted writable</td><td><a href="get-started.html#bootsel">Enter recovery mode</a> again with a data cable. On an ESP32-S3 use the connector marked <b>USB</b>. On a Pico W, mount the drive if your system does not. Then refresh.</td></tr>
+    <tr><td><code>close all UARTs, monitors and diagnostics first</code>, <code>detach local sessions first</code> or <code>device busy, close UART sessions, diagnostics and fixtures</code></td><td>Something still uses the probe. From firmware 2.1 a busy probe refuses to enter recovery mode</td><td>Close every terminal, tunnel, virtual port and monitor, on this computer and over Wi-Fi. Turn off <code>selftest</code> and <code>loopback</code>. Check with <code>sessions</code>.</td></tr>
+    <tr><td><code>confirm the original RP2040 Pico W. The ROM cannot identify the W model</code> or <code>confirm ESP32-S3 N16R8</code></td><td>In recovery mode the exact model cannot be read</td><td>Read the model on the board. Then tick the confirmation in the review, or add <code>--pico-w</code> or <code>--esp32s3</code>.</td></tr>
+    <tr><td><code>firmware board mismatch</code></td><td>The image is for the other board. Nothing was written</td><td>Use the <code>.uf2</code> for a Pico W and the <code>.bin</code> for an ESP32-S3, each with its own <code>.json</code>.</td></tr>
     <tr><td><code>same version, use --reinstall</code> or <code>older version, use --downgrade</code></td><td>The image is not newer than the running firmware</td><td>Nothing, if you only wanted the latest. Otherwise add the option, or tick the box in the review.</td></tr>
     <tr><td><code>ambiguous USB location</code> or <code>ambiguous recovery mount</code></td><td>More than one board matches</td><td>Unplug the other boards and refresh.</td></tr>
     <tr><td><code>GitHub download failed</code> or <code>GitHub request limited, try again later</code></td><td>No route to GitHub, or too many requests from your address</td><td>Try again later, or <a href="get-started.html#offline">install a file you saved earlier</a>.</td></tr>
-    <tr><td><code>no compatible stable firmware in the latest 30 releases</code> or <code>upgrade tznprobe first</code></td><td>The app is older than the firmware releases it finds</td><td><a href="install.html">Install the current tznprobe</a>, then check again.</td></tr>
-    <tr><td><code>UF2 size or SHA-256 mismatch</code>, <code>GitHub digest mismatch</code> or <code>inconsistent release checksum</code></td><td>The download is damaged or is not the published file</td><td>Delete it and download again. Do not install it as a custom build.</td></tr>
+    <tr><td><code>no compatible stable firmware in the latest 30 releases</code> or <code>upgrade tznprobe first</code></td><td>The app is older than the firmware releases it finds. Firmware 3.0.0 needs tznprobe 4.0</td><td><a href="install.html">Install the current tznprobe</a>, then check again.</td></tr>
+    <tr><td><code>firmware size or SHA-256 mismatch</code>, <code>GitHub digest mismatch</code> or <code>inconsistent release checksum</code></td><td>The download is damaged or is not the published file</td><td>Delete it and download again. Do not install it as a custom build.</td></tr>
     <tr><td><code>not the latest compatible official image and no matching cached receipt</code></td><td>A local file that this user has not verified on this computer, and that is not the latest release</td><td>Download it again with <code>tznprobe firmware download</code>.</td></tr>
-    <tr><td><code>custom images require the matching build JSON</code></td><td>A custom build without its description file</td><td>Keep the <code>.json</code> that the build wrote next to the <code>.uf2</code>, with the same name.</td></tr>
-    <tr><td><code>BOOTSEL not confirmed</code></td><td>The probe restarted but its drive did not appear in time</td><td>Mount <code>RPI-RP2</code> if needed and refresh the recovery drives. Then install to that drive as for a <a href="get-started.html#flash">new board</a>.</td></tr>
+    <tr><td><code>custom images require the matching build JSON</code></td><td>A custom build without its description file</td><td>Keep the <code>.json</code> that the build wrote next to the image, with the same name.</td></tr>
+    <tr><td><code>recovery not confirmed. Check for busy sessions and refresh USB devices</code></td><td>The probe was busy, or restarted but did not appear in recovery mode in time</td><td>Close all sessions. On a Pico W, mount <code>RPI-RP2</code> if needed. Refresh the recovery devices, then install as for a <a href="get-started.html#flash">new board</a>.</td></tr>
     <tr><td><code>write status unknown</code>, <code>firmware unconfirmed</code> or <code>write may be incomplete</code></td><td>The installation could not be verified. The apps never retry by themselves</td><td>Leave the cable in and run <code>tznprobe firmware check</code>. If it reports the expected version, you are done. If the probe does not answer, <a href="#recover">recover it</a>.</td></tr>
-    <tr><td><code>fixture active. Drain workers, release timed signals and safely switch off supplies on both channels before maintenance</code></td><td>A <a href="control.html">target control</a> output is on, a timed step is pending or a worker holds a channel.</td><td>Follow <a href="control.html#maintenance">before you update or unplug the probe</a>, then try again.</td></tr>
+    <tr><td><code>ESP installation unconfirmed. Image may be incomplete. Check USB recovery before retrying</code></td><td>Writing to an ESP32-S3 started but could not be verified</td><td>Leave the cable in and tap RST once. If <code>tznprobe firmware check</code> does not show the expected version, enter <a href="#recover">recovery mode</a> and install again.</td></tr>
+    <tr><td><code>fixture active. Drain workers, release timed signals and safely switch off supplies on all channels before maintenance</code></td><td>A <a href="control.html">target control</a> output is on, a timed step is pending or a worker holds a channel.</td><td>Follow <a href="control.html#maintenance">before you update or unplug the probe</a>, then try again.</td></tr>
   </tbody>
 </table></div>
 
@@ -187,14 +194,15 @@
 </ol>
 
 <h2 id="recover">Recover an unresponsive probe</h2>
-<p>A probe that still answers can be <a href="get-started.html#update">updated or reinstalled</a> from the apps. If it does not answer, use the button. The bootloader is in ROM and is always available, whatever happened to the firmware.</p>
+<p>A probe that still answers can be <a href="get-started.html#update">updated or reinstalled</a> from the apps. If it does not answer, disconnect the targets and use the buttons. The recovery mode is in ROM and is always available, whatever happened to the firmware.</p>
 
-<figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels: hold the BOOTSEL button, plug in the USB cable while still holding, and release once the RPI-RP2 drive appears."></div><figcaption><b>Manual recovery.</b> Unplug the board, then follow the three steps and install again.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/bootsel.svg" width="960" height="340" alt="Three panels: hold the BOOTSEL button, plug in the USB cable while still holding, and release once the RPI-RP2 drive appears."></div><figcaption><b>Manual recovery of a Pico W.</b> Unplug the board, then follow the three steps and install again.</figcaption></figure>
 
+<p id="recover-s3"><b>ESP32-S3:</b> with the cable in the connector marked <b>USB</b>, hold BOOT, tap RST, then release BOOT. No drive appears. If the board stays in recovery mode after installing, tap RST once without BOOT. <a href="get-started.html#bootsel-s3">See the buttons</a>.</p>
 <pre data-copy><code><span class="p">$ </span>tznprobe firmware recovery
 <span class="o">…
 1-4.2   /media/you/RPI-RP2</span>
-<span class="p">$ </span>tznprobe firmware flash --device "1-4.2" --pico-w   <span class="c"># use your own location</span></code></pre>
+<span class="p">$ </span>tznprobe firmware flash --device "1-4.2" --pico-w   <span class="c"># use your own location, and --esp32s3 for that board</span></code></pre>
 <p><code>recovery</code> prints these steps without internet access, and the desktop app shows them in its Firmware view. The full walkthrough is in <a href="get-started.html#flash">Install the firmware</a>. Installing this way leaves a Wi-Fi pairing in place. Avoid tools that erase the whole flash, which removes it.</p>
 
 <h2 id="limits">Known limits</h2>
@@ -203,19 +211,21 @@
   <li>Nothing is captured while no session is open, so a boot that happened before you connected is not in any recording.</li>
   <li>Recordings and approvals are protected by your user account only. Any program running as you can read them. Filters that hide secrets before sharing are a best effort.</li>
   <li>Agent approvals cover tznprobe's own tools. They do not restrict an agent that has shell access.</li>
-  <li>Reset and power-button pulses have been checked only as far as the probe accepting the request. No fixture, voltage, pulse width or effect on a target has been tested. The probe cannot switch target power.</li>
-  <li><a href="control.html">Target control</a> has only run on a Pico W with nothing wired to it. No relay, supply, recovery strap, image install or labgrid or LAVA lab with real hardware has been tested. The probe reports the levels it set and measures nothing.</li>
+  <li>Reset and power-button pulses have been checked only as far as the probe accepting the request. No fixture, voltage, pulse width or effect on a target has been tested. </li>
+  <li><a href="control.html">Target control</a> has only run on a Pico W and an ESP32-S3 with nothing wired to them. No relay, supply, recovery strap, image install or labgrid or LAVA lab with real hardware has been tested. The probe reports the levels it set and measures nothing.</li>
   <li>The isolated worker port for labgrid has no password and trusts every program on its computer.</li>
   <li>Boot timings are arrival times at the computer, not electrical measurements.</li>
   <li>Asking a model has been tested with simulated providers and a small local model only. Coding agents have been tested on Linux only. The name an agent shows in a request is its own claim.</li>
   <li>Reopening a Wi-Fi session immediately after closing one has failed intermittently in testing. Wait a second before reconnecting.</li>
-  <li>Only the original Pico W is supported. Firmware is installed over USB only, never over Wi-Fi.</li>
+  <li>Only the original Pico W and ESP32-S3 boards with 16 MB of flash and 8 MB of PSRAM are supported. Firmware is installed over USB only, never over Wi-Fi.</li>
   <li>The LED shows jumper tests or optional Wi-Fi status. Check the console for test results.</li>
   <li>Wi-Fi works on 2.4 GHz WPA2 Personal networks with IPv4 and DHCP. Bluetooth is not used.</li>
-  <li>Heavy traffic on both USB bridges can stall Wi-Fi until a reboot. Long-term radio reliability has not been established.</li>
+  <li>Heavy traffic on both USB bridges of a Pico W can stall Wi-Fi until a reboot. Long-term radio reliability has not been established.</li>
   <li>Over Wi-Fi only transmit and receive are carried. Break and modem signals are not.</li>
   <li>Wireless keys are lab credentials. Anyone with the board can read them and the Wi-Fi passphrase from its flash.</li>
-  <li>The firmware uses a prototype USB identity (<code>2e8a:0004</code>) that is not exclusively assigned to this project. Another device could use the same numbers.</li>
+  <li>Firmware 3.0.0 is for <a href="get-started.html#evaluation">private bench evaluation only</a>. The USB IDs of both boards, <code>2e8a:0004</code> and <code>1209:0001</code>, are not reserved for tznprobe. Another device could use the same numbers.</li>
+  <li>On an ESP32-S3, other serial apps cannot open the UARTs directly over USB. They need a tunnel or a virtual port.</li>
+  <li>The ESP32-S3 has been tested on Linux only, and its LED has not been checked by eye.</li>
   <li>A virtual serial port does not forward baud rate changes, break or modem lines, and drops output that its app does not read.</li>
   <li>The local tunnel has no password. It trusts every program on the computer that runs it.</li>
   <li>Virtual serial ports on Windows need a separately installed COM port pair driver.</li>

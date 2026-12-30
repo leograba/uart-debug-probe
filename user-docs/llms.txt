@@ -1,8 +1,14 @@
 # tznprobe
 
-> tznprobe turns a Raspberry Pi Pico W into two independent 3.3 V UART bridges, reachable over USB or Wi-Fi, with a command-line tool (`tznprobe`) and a desktop app (`tznprobe-gui`) for Linux, macOS and Windows. It records what a target prints on the user's computer and offers coding agents a local MCP server with operator approval for every read and write.
+> tznprobe gives embedded development boards a serial console, boot recordings and target control over USB or Wi-Fi. The probe is a Raspberry Pi Pico W with two 3.3 V UARTs or an ESP32-S3 N16R8 board with three. It comes with a command-line tool (`tznprobe`) and a desktop app (`tznprobe-gui`) for Linux, macOS and Windows. It records what a target prints on the user's computer and offers coding agents a local MCP server with operator approval for every read and write.
 
 This file is a plain index of the user guide for coding agents and other language-model tools. Every page is self-contained HTML. Command examples use made-up names: probe `bench`, target `linux-board`, recording `ID`.
+
+Facts that depend on the board:
+
+- `--uart` is 0 or 1 on a Pico W, and 0, 1 or 2 on an ESP32-S3. Pins differ: read them from the wiring page, never compute them.
+- An ESP32-S3 has two USB serial ports. The first is the console. The second carries framed data for tznprobe only: never open it in a serial program. Use `tznprobe terminal`, `tunnel` or `attach`.
+- Firmware 3.0.0 comes with this notice: "Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0 use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed."
 
 Rules for agents that operate a probe:
 
@@ -30,23 +36,23 @@ Rules for agents that operate a probe:
 
 ## Automate
 
-- [Targets and boot analysis](targets.html): the target description file and `tznprobe target analyze|compare|watch|correlate` with paging and field meanings.
+- [Targets and boot analysis](targets.html): comparing two good boards with one that fails, the target description file and `tznprobe target analyze|compare|watch|correlate` with paging and field meanings.
 - [Workflows and scripts](workflows.html): `tznprobe session start|send|expect|stop`, workflow files, `tznprobe workflow run|pulse`, the report fields, and reset and power-button pulses through an isolated fixture.
-- [Target control](control.html): firmware 2.3 outputs for supply, reset, power button and recovery strap through a protected fixture; `tznprobe control configure|status|cancel|clear`, `power`, `reset`, `button`, `recovery`; recovery recipes, exit codes 3 and 4, and what to do before maintenance.
+- [Target control](control.html): outputs for supply, reset, power button and recovery strap through a protected fixture; `tznprobe control configure|status|cancel|clear`, `power`, `reset`, `button`, `recovery`; recovery recipes, exit codes 3 and 4, and what to do before maintenance.
 - [Lab workers and HTTP](workers.html): `tznprobe labgrid doctor|export`, `tznprobe lava export`, and `tznprobe serve` with its `/v1` endpoints, token file, reservation and the unauthenticated isolated worker port.
 - [Lab automation](automation.html): `tznprobe tunnel` serves a UART as a local RFC 2217 address for labgrid, pySerial, Miniterm and gensio.
 
 ## Set up
 
 - [Install tznprobe](install.html): downloads, verification, installation on each system, naming a probe, and a list of all commands.
-- [Set up the probe](get-started.html): install or update the Pico W firmware with `tznprobe firmware`, over USB.
-- [Wiring](wiring.html): pinout, crossover, ground and the 3.3 V limit.
+- [Set up the probe](get-started.html): the private bench evaluation notice, then installing or updating the Pico W or ESP32-S3 firmware with `tznprobe firmware`, over USB.
+- [Wiring](wiring.html): pinout of each board, crossover, ground and the 3.3 V limit.
 
 ## Reference
 
-- [Wi-Fi](wireless.html): pairing over USB, the five role keys and their ports, sharing keys, recovery.
+- [Wi-Fi](wireless.html): pairing over USB, the role keys (five on a Pico W, seven on an ESP32-S3) and their ports, sharing keys, recovery.
 - [Console](console.html): the probe's USB management console and how to read `status`, `stats`, `sessions` and `wifi status`.
 - [Diagnostics](diagnostics.html): the internal self-test, the jumper loopback test and the LED patterns.
 - [Troubleshooting](troubleshooting.html): messages and symptoms with causes and fixes, recovery, and known limits.
 - [Carrier concept](carrier.html): an idea for a carrier board. Not designed, not available.
-- [Overview](index.html): the cover page, with downloads of the latest release.
+- [Overview](index.html): the cover page, with a comparison of the two probe boards and downloads of the latest release.

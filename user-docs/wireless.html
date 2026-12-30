@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -53,13 +53,13 @@
 <h1>Wi-Fi</h1>
 <p class="lede">Wi-Fi is optional. Pair the probe once over USB and every tznprobe command also works without the cable. Each UART has one writer and one read-only monitor, each with its own key. The management console stays on USB.</p>
 
-<figure><div class="frame"><img src="assets/img/wifi-overview.svg" width="960" height="350" alt="A computer runs the tznprobe terminal, desktop app, tunnel or virtual serial port, with four private keys in its tznprobe folder. A dashed link labelled RFC 2217 inside TLS goes through a 2.4 GHz WPA2 Personal Wi-Fi network to the Pico W and its two UARTs. A USB cable between the computer and the probe is used for pairing and the management console."></div><figcaption><b>How the pieces connect.</b> tznprobe runs on your computer and holds the keys. There is no gateway or cloud service between the computer and the probe.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/wifi-overview.svg" width="960" height="350" alt="A computer runs the tznprobe terminal, desktop app, tunnel or virtual serial port, with one private key per role in its tznprobe folder. A dashed link labelled RFC 2217 inside TLS goes through a 2.4 GHz WPA2 Personal Wi-Fi network to the probe and its UARTs. A USB cable between the computer and the probe is used for pairing and the management console."></div><figcaption><b>How the pieces connect.</b> tznprobe runs on your computer and holds the keys. There is no gateway or cloud service between the computer and the probe.</figcaption></figure>
 
 <h2 id="need">What you need</h2>
 <div class="table"><table>
   <thead><tr><th>Item</th><th>Notes</th></tr></thead>
   <tbody>
-    <tr><td>A probe with firmware 2.0.x through 2.3.x</td><td>Finish <a href="install.html">Install tznprobe</a> and <a href="get-started.html">Set up the probe</a> first. USB keeps working with or without Wi-Fi.</td></tr>
+    <tr><td>A Pico W with firmware 2.0.x through 3.0.x, or an ESP32-S3 with 3.0.x</td><td>Finish <a href="install.html">Install tznprobe</a> and <a href="get-started.html">Set up the probe</a> first. USB keeps working with or without Wi-Fi.</td></tr>
     <tr><td>A private Wi-Fi network</td><td>2.4 GHz, WPA2 Personal, with DHCP. The network name has 1 to 32 bytes and the passphrase 8 to 63. Guest networks that isolate clients from each other will not work.</td></tr>
     <tr><td>A trusted computer</td><td>It will hold the keys, and its local programs can use an open tunnel. Do not use a shared machine.</td></tr>
     <tr><td>A USB cable, once</td><td>Pairing and all Wi-Fi management happen over USB.</td></tr>
@@ -68,10 +68,10 @@
 
 <h2 id="pair">Pair over USB</h2>
 <div class="note warn"><span class="ico">!</span><div><strong>Pairing replaces everything</strong>
-It stores a new network and a new set of keys on the probe and restarts it: four UART keys, plus a fixture control key with tznprobe 3.6 and firmware 2.2. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
+It stores a new network and a new set of keys on the probe and restarts it: five keys for a Pico W and seven for an ESP32-S3. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
 <ol class="steps">
   <li><h3>Free the probe</h3>
-    <p>Close every terminal, tunnel and virtual port on both UARTs, on USB and Wi-Fi, and turn diagnostics off. Pairing refuses to start otherwise, because it writes to flash while both UARTs are reserved.</p></li>
+    <p>Close every terminal, tunnel and virtual port on every UART, on USB and Wi-Fi, and turn diagnostics off. Pairing refuses to start otherwise, because it writes to flash while all UARTs are reserved.</p></li>
   <li><h3>Pair and name the probe</h3>
     <p>Give the probe's USB serial number from <code>tznprobe list</code>, a new name and your network name. The passphrase is asked for and not shown. It is never a command-line argument.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
@@ -85,7 +85,7 @@ Saved bench</code></pre></div>
 <span class="p">$ </span>tznprobe terminal --probe bench --uart 0 --via wifi</code></pre>
     <p>The saved Wi-Fi name is the probe's unique <code>.local</code> name. The same <code>bench</code> now selects the probe on both links.</p></li>
 </ol>
-<p>Pair once. The probe stores the network and joins it whenever it has power, even without a computer on USB. The pairing survives reboots and normal firmware updates.</p>
+<p>Pair once. The probe stores the network and joins it whenever it has power, even without a computer on USB. The pairing survives reboots and normal firmware updates. Give each probe its own name: one name stands for one board and its keys, so do not reuse it for a second probe.</p>
 
 <h3 id="pending">If pairing is interrupted</h3>
 <p>When the command cannot confirm the result, it says that the pending keys were retained and leaves them in a hidden folder next to your profiles, such as <code>~/.tznprobe/.bench.pending</code>. The probe may already hold those keys, so do not delete the folder.</p>
@@ -96,11 +96,11 @@ Saved bench</code></pre></div>
 </ol>
 
 <h3 id="control">The fixture control key</h3>
-<p>Pairing with tznprobe 3.6 or later and firmware 2.2 or later also creates <code>control.key</code>. Its holder can send <a href="workflows.html#pulse">reset and power-button pulses</a> on both UARTs over Wi-Fi, so treat it as the most sensitive of the five keys.</p>
+<p>Pairing also creates <code>control.key</code>. Its holder can send <a href="workflows.html#pulse">reset and power-button pulses</a> on every UART over Wi-Fi, so treat it as the most sensitive key.</p>
 <ul>
-  <li><b>An older pairing keeps working.</b> Updating the firmware to 2.2 preserves the four UART keys. Terminals, monitors and tunnels over Wi-Fi behave as before, and pulses over Wi-Fi are refused with <i>wireless control requires control.key from firmware 2.2 pairing</i>.</li>
+  <li><b>An older Pico W pairing keeps working.</b> A pairing made with firmware older than 2.2 has no control key. Updating the firmware preserves the four UART keys. Terminals, monitors and tunnels over Wi-Fi behave as before, and pulses over Wi-Fi are refused with <i>wireless control requires control.key from firmware 2.2 pairing</i>.</li>
   <li><b>Pulses over USB need no key.</b> If you only pulse from the computer the probe is plugged into, there is no reason to pair again.</li>
-  <li><b>Supply and recovery over Wi-Fi are off until you allow them.</b> With firmware 2.3 the same key can also run <a href="control.html">target control</a>, but only for a channel where you enabled it over USB with <code>--wireless</code>. After that, the key's holder can use every output enabled on that channel. Pairing again withdraws it.</li>
+  <li><b>Supply and recovery over Wi-Fi are off until you allow them.</b> The same key can also run <a href="control.html">target control</a>, but only for a channel where you enabled it over USB with <code>--wireless</code>. After that, the key's holder can use every output enabled on that channel. Pairing again withdraws it.</li>
   <li><b>Pairing again replaces everything.</b> It is the only way to get the control key, and it invalidates every UART key on every computer.</li>
 </ul>
 <h2 id="import">Use an existing pairing</h2>
@@ -114,6 +114,7 @@ Saved bench</code></pre></div>
 <span class="p">$ </span>tznprobe import --host probe-example.local --keys keys --alias remote
 <span class="p">$ </span>tznprobe terminal --probe remote --uart 0 --monitor</code></pre>
 <p>The last command works with <code>monitor0.key</code> alone, which lets a colleague watch UART0 without being able to type. If the <code>.local</code> name does not resolve on that network, give the probe's IPv4 address as <code>--host</code>.</p>
+<p>To hand over <code>control.key</code>, copy <code>profile.toml</code> from the saved probe's folder along with it. Without USB, the import cannot tell which board the key belongs to and stops with <i>include profile.toml when importing a control key without USB</i>. UART and monitor keys do not need it.</p>
 
 <h2 id="keys">Where the keys live</h2>
 <p>Each saved probe is a folder under <code>~/.tznprobe/</code>, or <code>%LOCALAPPDATA%\.tznprobe\</code> on Windows, holding <code>profile.toml</code> and the key files it was given. Set <code>TZNPROBE_HOME</code> to an absolute path to keep them elsewhere. On Linux and macOS tznprobe insists on a folder only you can enter and key files only you can read.</p>
@@ -122,15 +123,17 @@ Anyone who has a key can use that role on your network, so protect the folder an
 <p>To remove a saved probe from a computer, delete its folder. A profile is never modified after it is saved: to change one, save it again under a new name.</p>
 
 <h2 id="owners">Writers, monitors and handoff</h2>
-<figure><div class="frame"><img src="assets/img/wifi-sessions.svg" width="960" height="350" alt="UART0 has a writer slot and a monitor slot. A USB serial port and a Wi-Fi writer on port 4000 with uart0.key both point at the writer slot, labelled either one, first to open wins. The monitor slot sends a receive-only copy of target output to a Wi-Fi monitor on port 4100 with monitor0.key. The UART transmits to and receives from a 3.3 volt target. UART1 works the same way with ports 4001 and 4101 and its own two keys."></div><figcaption><b>One writer, one monitor.</b> The two UARTs are independent, so one can be on USB while the other is on Wi-Fi.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/wifi-sessions.svg" width="960" height="350" alt="UART0 has a writer slot and a monitor slot. A USB serial port and a Wi-Fi writer on port 4000 with uart0.key both point at the writer slot, labelled either one, first to open wins. The monitor slot sends a receive-only copy of target output to a Wi-Fi monitor on port 4100 with monitor0.key. The UART transmits to and receives from a 3.3 volt target. UART1 works the same way with ports 4001 and 4101, and UART2 on an ESP32-S3 with 4002 and 4102, each with its own two keys."></div><figcaption><b>One writer, one monitor.</b> The UARTs are independent, so one can be on USB while the other is on Wi-Fi.</figcaption></figure>
 <div class="table"><table>
   <thead><tr><th>Role</th><th>Key file</th><th>Can do</th><th>Probe port</th></tr></thead>
   <tbody>
     <tr><td>UART0 writer</td><td><code>uart0.key</code></td><td>Send, receive and change the line settings</td><td>4000</td></tr>
     <tr><td>UART1 writer</td><td><code>uart1.key</code></td><td>Send, receive and change the line settings</td><td>4001</td></tr>
+    <tr><td>UART2 writer, ESP32-S3</td><td><code>uart2.key</code></td><td>Send, receive and change the line settings</td><td>4002</td></tr>
     <tr><td>UART0 monitor</td><td><code>monitor0.key</code></td><td>Receive only</td><td>4100</td></tr>
     <tr><td>UART1 monitor</td><td><code>monitor1.key</code></td><td>Receive only</td><td>4101</td></tr>
-    <tr><td>Fixture control</td><td><code>control.key</code></td><td><a href="workflows.html#pulse">Reset and power-button pulses</a> on both UARTs. Firmware 2.2 pairings only.</td><td>4200</td></tr>
+    <tr><td>UART2 monitor, ESP32-S3</td><td><code>monitor2.key</code></td><td>Receive only</td><td>4102</td></tr>
+    <tr><td>Fixture control</td><td><code>control.key</code></td><td><a href="workflows.html#pulse">Reset and power-button pulses</a> on every UART, and <a href="control.html">target control</a> where you allowed it</td><td>4200</td></tr>
   </tbody>
 </table></div>
 <ul>
@@ -152,15 +155,16 @@ Anyone who has a key can use that role on your network, so protect the folder an
     <tr><td><code>online</code></td><td>Connected. <code>ip</code> and <code>host</code> are valid</td><td>Nothing</td></tr>
     <tr><td><code>retry</code></td><td>The last attempt failed. The next one starts after 10 seconds</td><td>Check the access point and the passphrase. <code>wifi reconnect</code> retries at once</td></tr>
     <tr><td><code>disabled</code></td><td>Turned off with <code>wifi disable</code> for this boot</td><td><code>wifi enable</code> or <code>reboot</code></td></tr>
-    <tr><td><code>stalled</code></td><td>The wireless chip stopped answering</td><td>See the known issue below</td></tr>
+    <tr><td><code>stalled</code></td><td>Pico W only. The wireless chip stopped answering</td><td>See the known issue below</td></tr>
     <tr><td><code>fault</code></td><td>The stored pairing could not be loaded</td><td>Note the <code>rc</code> value, run <code>wifi forget</code>, reboot and pair again under a new name</td></tr>
   </tbody>
 </table></div>
 <p>After a network interruption every wireless session is closed. Open the terminal, tunnel or virtual port again once the probe is back <code>online</code>.</p>
 
-<div class="note warn"><span class="ico">!</span><div><strong>Known issue: heavy USB traffic can stall Wi-Fi</strong>
+<div class="note warn"><span class="ico">!</span><div><strong>Known issue on the Pico W: heavy USB traffic can stall Wi-Fi</strong>
 Under heavy traffic on both USB bridges, the wireless chip can stop responding while USB keeps working. The address may still be shown, but connections and the LED fail. After three failed checks, 15 seconds apart, <code>wifi status</code> reports <code>wifi=stalled</code>, and the console may repeat <code>Error - failed to allocate a packet buffer for IOVA</code>. Finish or save your work, then run <code>reboot</code> on the console. This interrupts both UARTs. Keep the BOOTSEL button within reach for <a href="troubleshooting.html#recover">manual recovery</a>.</div></div>
-<p>A probe that runs on power alone, with no computer on USB since it started, restarts itself once when it detects a stall. This ends open sessions. It allows another automatic restart only after 20 healthy checks in a row. Once a computer has configured USB, the restart is left to you.</p>
+<p>A Pico W that runs on power alone, with no computer on USB since it started, restarts itself once when it detects a stall. This ends open sessions. It allows another automatic restart only after 20 healthy checks in a row. Once a computer has configured USB, the restart is left to you.</p>
+<p>An ESP32-S3 has a different radio and neither this check nor the automatic restart. If its Wi-Fi stops, run <code>wifi reconnect</code>, then <code>reboot</code>. It keeps the radio awake and asks USB for up to 500 mA. That is a budget, not a measured current, so plug it into a port that can supply it.</p>
 
 <h3 id="forget">Turn Wi-Fi off, remove a pairing or change keys</h3>
 <ul>
@@ -179,6 +183,7 @@ Under heavy traffic on both USB bridges, the wireless chip can stop responding w
 <h2 id="led">Optional status light</h2>
 <p>The LED is off by default. Run <code>wifi led-on</code> on the console to show the connection state until the next reboot, and <code>wifi led-off</code> to stop. The <a href="diagnostics.html#led">jumper test pattern</a> always takes priority.</p>
 <figure><div class="frame"><img src="assets/img/wifi-led.svg" width="960" height="330" alt="Four LED timing rows over five seconds. Joining: one 0.4 second flash each second. Retrying: two 0.1 second flashes every two seconds. Online and idle: one very short flash every five seconds. Online and in use: one very short flash each second."></div><figcaption><b>Wi-Fi patterns.</b> Slower means quieter: an idle, connected probe flashes once every five seconds.</figcaption></figure>
+<p>The timing is the same on both boards. An ESP32-S3 also uses color: blue while joining, red while retrying, dim blue when idle and green in use.</p>
 <div class="table"><table><thead><tr><th>Pattern</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>One long flash each second</td><td>Joining or waiting for an address</td></tr>
 <tr><td>Two quick flashes every two seconds</td><td>Retrying after a failed attempt</td></tr>

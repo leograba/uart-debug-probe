@@ -44,14 +44,14 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
 <p class="eyebrow">Serial</p>
 <h1>Terminal</h1>
-<p class="lede">Open either UART from the command line or the desktop app. The same commands work over USB and Wi-Fi, and a second window can watch a target without being able to type into it.</p>
+<p class="lede">Open any UART from the command line or the desktop app. The same commands work over USB and Wi-Fi, and a second window can watch a target without being able to type into it.</p>
 
 <div class="note"><span class="ico">i</span><div><strong>Sessions are recorded on your computer</strong>
 A terminal saves what the target prints to a local <a href="recordings.html">recording</a>, kept for seven days or 1 GiB. A target can echo passwords. For a sensitive session add <code>--private</code>, or tick <b>Private session</b> in the desktop app, before you connect. You can pause, pin or delete a recording at any time.</div></div>
@@ -62,13 +62,13 @@ A terminal saves what the target prints to a local <a href="recordings.html">rec
 <pre><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 0
 Local RX history enabled (7 days or 1 GiB). Use --private to skip recording.
 Connected. Ctrl+] to exit.</code></pre></div>
-<p>Press <kbd>Ctrl</kbd>+<kbd>]</kbd> to leave. Every other key, including <kbd>Ctrl</kbd>+<kbd>C</kbd>, goes to the target. To work on two targets, open UART1 in a second window. Each UART keeps its own settings.</p>
+<p>Press <kbd>Ctrl</kbd>+<kbd>]</kbd> to leave. Every other key, including <kbd>Ctrl</kbd>+<kbd>C</kbd>, goes to the target. To work on more targets, open <code>--uart 1</code> in a second window, and on an ESP32-S3 <code>--uart 2</code> in a third. Each UART keeps its own settings.</p>
 <pre data-copy><code><span class="p">$ </span>tznprobe terminal --probe bench --uart 1 --baud 9600 --format 7E1</code></pre>
 <div class="table"><table>
   <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
   <tbody>
     <tr><td><code>--probe NAME</code></td><td>The saved name or the USB serial number. Optional when only one probe is known.</td></tr>
-    <tr><td><code>--uart 0</code> or <code>1</code></td><td>Which bridge to open. The default is 0.</td></tr>
+    <tr><td><code>--uart 0</code>, <code>1</code> or <code>2</code></td><td>Which bridge to open. The default is 0. Only an ESP32-S3 has UART2.</td></tr>
     <tr><td><code>--via auto</code>, <code>usb</code> or <code>wifi</code></td><td>Which link to use. See <a href="#via">USB or Wi-Fi</a>.</td></tr>
     <tr><td><code>--baud RATE</code></td><td>Baud rate. The default is 115200.</td></tr>
     <tr><td><code>--format 8N1</code></td><td>Data bits, parity (<code>N</code>, <code>O</code> or <code>E</code>) and stop bits.</td></tr>
@@ -87,7 +87,7 @@ tznprobe history logs ID --last</code></pre>
 
 <h2 id="app">The desktop app</h2>
 <p>Start <code>tznprobe-gui</code>, or open the tznprobe app. It shares the saved probes and the session rules with the command line, so a UART opened in one is shown as busy in the other.</p>
-<figure><div class="frame"><img src="assets/img/app.svg" width="960" height="770" alt="The tznprobe desktop window. A sidebar starts with the views Serial, Recordings, Target control, Workflows, Coding agents, Ask, Serial apps, Wi-Fi and Firmware, with Serial selected, then lists the probe named bench with its two UARTs. Under Connection come the choices Auto, USB and Wi-Fi, a Private session checkbox with a Recording on label, fields for baud rate, format and line ending, a read-only monitor checkbox, an Open terminal button, a USB management console button and a Diagnose button. The main area has two terminal tabs, a toolbar with Disconnect, byte counters, Hex, Timestamps, Copy screen, Save log, Clear and Find in log, and a terminal showing a boot log."></div><figcaption><b>The serial workspace.</b> Numbers match the list below. The drawing shows the layout, not a screenshot.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/app.svg" width="960" height="770" alt="The tznprobe desktop window. A sidebar starts with the views Serial, Recordings, Target control, Workflows, Coding agents, Ask, Serial apps, Wi-Fi and Firmware, with Serial selected, then lists the probe named bench, a Pico W, with its two UARTs. Under Connection come the choices Auto, USB and Wi-Fi, a Private session checkbox with a Recording on label, fields for baud rate, format and line ending, a read-only monitor checkbox, an Open terminal button, a USB management console button and a Diagnose button. The main area has two terminal tabs, a toolbar with Disconnect, byte counters, Hex, Timestamps, Copy screen, Save log, Clear and Find in log, and a terminal showing a boot log."></div><figcaption><b>The serial workspace.</b> Numbers match the list below. The drawing shows the layout, not a screenshot.</figcaption></figure>
 <ol>
   <li><b>Choose a view.</b> <b>Serial</b> is this workspace. <b>Recordings</b> lists <a href="recordings.html#app">what your targets printed</a>. <b>Target control</b> switches a target's <a href="control.html#app">supply, reset and recovery strap</a> through your fixture. <b>Workflows</b> runs a <a href="workflows.html#workflow-app">repeatable check</a>. <b>Coding agents</b> connects an agent and shows <a href="agents.html#approve-app">requests waiting for you</a>, with their number next to its name. <b>Ask</b> sends a <a href="ask.html#app">question to a model</a>. <b>Serial apps</b> starts a <a href="workflows.html#session">scripted session</a>, a <a href="automation.html#app">local RFC 2217 listener</a> or a <a href="serial-apps.html#app">virtual serial port</a>. <b>Wi-Fi</b> <a href="wireless.html#app">imports keys or pairs</a> a probe. <b>Firmware</b> <a href="get-started.html#flash-app">installs and updates</a> the probe's firmware.</li>
   <li><b>Pick a probe and a UART.</b> The list refreshes every few seconds and shows what already holds each UART.</li>
@@ -161,8 +161,11 @@ If a script writes and closes immediately, the tail of the data can be discarded
 </ul>
 <p>The probe does not capture output while no session is open. To catch a target's boot messages, open the port first and then power or reset the target.</p>
 
-<h2 id="find">Without tznprobe: the three USB ports</h2>
-<p>The probe is a standard USB serial device, so any serial terminal can open its ports directly. This is what tznprobe does for you over USB.</p>
+<h2 id="find">Without tznprobe: the USB ports</h2>
+<p>What another serial program can open over USB depends on the board.</p>
+
+<h3 id="ports-pico">Pico W: three plain serial ports</h3>
+<p>Any serial terminal can open the UARTs directly. This is what tznprobe does for you over USB.</p>
 <div class="table"><table>
   <thead><tr><th>Port</th><th>USB interface</th><th>Name ends in</th><th>Pins</th></tr></thead>
   <tbody>
@@ -176,6 +179,18 @@ If a script writes and closes immediately, the tail of the data can be discarded
 <p>The program must raise DTR when it opens the port, which most do by default, and have hardware flow control off.</p>
 <pre data-copy><code><span class="p">$ </span>picocom -b 115200 /dev/ttyACM1   <span class="c"># leave with Ctrl-A then Ctrl-X</span></code></pre>
 <p>A port opened this way is invisible to tznprobe's own session list, although the probe still enforces one writer. If a <a href="wireless.html#owners">wireless writer</a> already owns the UART, what you type is discarded until you close the port and open it again after that session ends.</p>
+
+<h3 id="ports-s3">ESP32-S3: a console and a framed port</h3>
+<div class="table"><table>
+  <thead><tr><th>Port</th><th>USB interface</th><th>Use it with</th></tr></thead>
+  <tbody>
+    <tr><td>Probe console</td><td>00</td><td>Any serial terminal</td></tr>
+    <tr><td>Probe channels</td><td>02</td><td>tznprobe only</td></tr>
+  </tbody>
+</table></div>
+<div class="note warn"><span class="ico">!</span><div><strong>Do not open the second port in a serial terminal</strong>
+It carries all the UARTs in one framed stream. A terminal shows unreadable data and keeps tznprobe from using the port.</div></div>
+<p>To use picocom, PuTTY, pySerial or labgrid with an ESP32-S3, start a <a href="serial-apps.html">virtual port</a> or a <a href="automation.html">tunnel</a>. Both work offline, and separate tznprobe programs can use the three UARTs at the same time.</p>
         <nav class="pager" aria-label="Pages"><a class="prev" href="wiring.html"><small>Previous</small>Wiring</a><a class="next" href="recordings.html"><small>Next</small>Recordings</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
       </article>

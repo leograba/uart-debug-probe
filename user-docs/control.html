@@ -44,14 +44,14 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
 <p class="eyebrow">Automate</p>
 <h1>Target control</h1>
-<p class="lede">Switch a target's supply, press its buttons or hold its recovery strap from the same probe that records its console. You build the fixture between the probe and the target. This needs tznprobe 3.8 and firmware 2.3.</p>
+<p class="lede">Switch a target's supply, press its buttons or hold its recovery strap from the same probe that records its console. You build the fixture between the probe and the target. A Pico W needs firmware 2.3 or later. An ESP32-S3 has it from its first release.</p>
 
 <p>Each UART channel gets four outputs. You review every action before it runs, the probe runs the timing by itself, and the recording keeps going while the target restarts. Serial-only use is unchanged: nothing on this page happens until you describe a fixture and enable it over USB.</p>
 
@@ -62,15 +62,16 @@
   <thead><tr><th>This</th><th>Is not this</th><th>Why it matters</th></tr></thead>
   <tbody>
     <tr><td><b>Supply</b>: a level that stays on or off and drives an external power switch</td><td><b>Power button</b>: a 250 ms press that the target may act on or ignore</td><td>Cutting the supply can corrupt storage. A button press asks the target to shut down by itself.</td></tr>
-    <tr><td><b>Target recovery</b>: a strap that puts <em>your board</em> into its loader or download mode</td><td><b>BOOTSEL</b>: the button that puts <em>the probe</em> into its own update mode</td><td>Recovery here never touches the probe's firmware, and BOOTSEL never touches the target.</td></tr>
+    <tr><td><b>Target recovery</b>: a strap that puts <em>your board</em> into its loader or download mode</td><td><b>Probe recovery</b>: BOOTSEL on a Pico W, or BOOT and RST on an ESP32-S3, which put <em>the probe</em> into its own update mode</td><td>Target recovery never touches the probe's firmware, and the probe's own buttons never touch the target.</td></tr>
     <tr><td><b>Applied</b>: the level the probe's firmware set on a pin</td><td><b>Measured</b>: what actually reached the target</td><td>The probe measures nothing. <code>observed</code> is always <code>null</code>. Confirm voltage and boot with your own evidence, such as the console recording.</td></tr>
   </tbody>
 </table></div>
 
 <h2 id="fixture">Build the fixture first</h2>
 <div class="note danger"><span class="ico">!</span><div><strong>These pins are logic signals, not switches. Not tested with a wired target</strong>
-Never connect them straight to a relay coil, a supply rail or a target pin. Put a protected fixture in between that isolates the target, limits current, and keeps every output inactive while the probe starts, is unplugged, is updating or has failed. Check that nothing back-powers the target through the UART. Try the timing on a dummy load before you connect a board. This project has only run these outputs on an unwired Pico W.</div></div>
+Never connect them straight to a relay coil, a supply rail or a target pin. Put a protected fixture in between that isolates the target, limits current, and keeps every output inactive while the probe starts, is unplugged, is updating or has failed. Check that nothing back-powers the target through the UART. Try the timing on a dummy load before you connect a board. This project has only run these outputs on boards with nothing wired to them.</div></div>
 
+<h3 id="pins-pico">Pins on a Pico W</h3>
 <div class="table"><table>
   <thead><tr><th>Channel</th><th>Reset</th><th>Power button</th><th>Supply</th><th>Recovery strap</th></tr></thead>
   <tbody>
@@ -78,6 +79,19 @@ Never connect them straight to a relay coil, a supply rail or a target pin. Put 
     <tr><td>UART1</td><td>GP10 · pin 14</td><td>GP11 · pin 15</td><td>GP12 · pin 16</td><td>GP13 · pin 17</td></tr>
   </tbody>
 </table></div>
+
+<h3 id="pins-s3">Pins on an ESP32-S3</h3>
+<div class="table"><table>
+  <thead><tr><th>Channel</th><th>Reset</th><th>Power button</th><th>Supply</th><th>Recovery strap</th></tr></thead>
+  <tbody>
+    <tr><td>UART0</td><td>GPIO4</td><td>GPIO5</td><td>GPIO6</td><td>GPIO7</td></tr>
+    <tr><td>UART1</td><td>GPIO8</td><td>GPIO9</td><td>GPIO10</td><td>GPIO11</td></tr>
+    <tr><td>UART2</td><td>GPIO12</td><td>GPIO1</td><td>GPIO2</td><td>GPIO21</td></tr>
+  </tbody>
+</table></div>
+<p>UART2 does not follow the order of the other two. The <a href="wiring.html#s3">wiring page</a> shows where the pins are. The apps print pins of both boards as <code>GP</code> and the number, so <code>GP21</code> is GPIO21.</p>
+
+<h3 id="levels">What each output does</h3>
 
 <div class="table"><table>
   <thead><tr><th>Output</th><th>When active</th><th>At rest</th><th>How long</th></tr></thead>
@@ -128,12 +142,12 @@ sample_ms = 3000</code></pre>
 </table></div>
 <p>Take the times from your board's documentation. The recipe only moves the lines. Your own tools must confirm that the board is in recovery and install the image.</p></li>
   <li><h3>Enable the outputs over USB</h3>
-<p>Enabling outputs is only possible over USB, with both channels idle and every output off. Preview first. This example is for a supply switch that is on when high and a strap that is active low.</p>
+<p>Enabling outputs is only possible over USB, with every channel idle and every output off. Preview first. This example is for a supply switch that is on when high and a strap that is active low.</p>
 <pre data-copy><code>tznprobe control configure linux-board --via usb --supply high --strap low --reset --button --preview</code></pre>
 <p>The preview prints the current settings, the settings that would replace them and a warning. Run it again without <code>--preview</code> to confirm at the prompt. The new settings replace everything set before for this channel, so always pass the full list. Leave out <code>--reset</code> or <code>--button</code> for lines you did not wire.</p>
 <p>In the desktop app: <b>Target control</b>, choose the target, <b>USB</b>, <b>Read state</b>, then set the lines under <b>Fixture settings</b> and choose <b>Review settings</b>.</p></li>
   <li><h3>Allow Wi-Fi control only if you need it</h3>
-<p>Add <code>--wireless</code> to the same full command. From then on, anyone holding this probe's <a href="wireless.html#keys"><code>control.key</code></a> can run every enabled output on this channel over Wi-Fi. Without it, the key still allows the older reset and button pulses, as before. The probe needs a pairing that has the fifth key, and the saved profile must hold its address: <code>--host</code> is not accepted for control.</p></li>
+<p>Add <code>--wireless</code> to the same full command. From then on, anyone holding this probe's <a href="wireless.html#keys"><code>control.key</code></a> can run every enabled output on this channel over Wi-Fi. Without it, the key still allows the older reset and button pulses, as before. The probe needs a pairing that has the control key, and the saved profile must hold its address: <code>--host</code> is not accepted for control.</p></li>
 </ol>
 
 <h2 id="actions">Run an action</h2>
@@ -179,7 +193,7 @@ sample_ms = 3000</code></pre>
 <figure><div class="frame"><img src="assets/img/control-flow.svg" width="960" height="300" alt="One action in five steps. Preview: the app reads the probe and shows target, pins and timing. Confirm: you approve that exact preview within two minutes. The probe checks that nothing changed since the preview and starts. The firmware runs the timing by itself. The app reads the outcome: completed, cancelled, rejected with exit code 3, or unknown with exit code 4. After unknown, read the status and do not run the action again."></div><figcaption><b>Preview, confirm, run, read the outcome.</b> If anything changed since the preview, the probe refuses.</figcaption></figure>
 
 <h3 id="app">In the desktop app</h3>
-<figure><div class="frame"><img src="assets/img/app-control.svg" width="960" height="490" alt="The Target control view of the desktop app. At the top, a target is chosen, the USB link is selected and a Read state button sits to the right. Below, a card lists four outputs, one per row: supply on GP4 shown as on, reset on GP2, power button on GP3 and recovery strap on GP5 shown as released. Each row has its own buttons, such as Switch on, Switch off and Cycle for the supply, and Run recipe, Hold and Release for the strap. A note says these are the levels the probe set and that it measures nothing."></div><figcaption><b>One row per output.</b> The state on the left is what the probe set, the buttons on the right open a review.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/app-control.svg" width="960" height="490" alt="The Target control view of the desktop app with a Pico W selected. At the top, a target is chosen, the USB link is selected and a Read state button sits to the right. Below, a card lists four outputs, one per row: supply on GP4 shown as on, reset on GP2, power button on GP3 and recovery strap on GP5 shown as released. Each row has its own buttons, such as Switch on, Switch off and Cycle for the supply, and Run recipe, Hold and Release for the strap. A note says these are the levels the probe set and that it measures nothing."></div><figcaption><b>One row per output.</b> The state on the left is what the probe set, the buttons on the right open a review.</figcaption></figure>
 <ol>
   <li>Choose the target and the link. The target description picks the probe and the UART.</li>
   <li><b>Read state</b> changes nothing. Do it first, and again whenever you are unsure.</li>
@@ -242,18 +256,18 @@ The probe may have done it, and may still be running a recipe after the app stop
 
 <h2 id="maintenance">Before you update or unplug the probe</h2>
 <ol>
-  <li>Stop <a href="workers.html">lab workers</a> and close serial sessions on both UARTs.</li>
+  <li>Stop <a href="workers.html">lab workers</a> and close serial sessions on every UART.</li>
   <li>Shut the target down cleanly and run <code>tznprobe power off NAME</code> for each channel.</li>
   <li>Check <code>tznprobe control status NAME</code>: nothing applied, <code>"leased": false</code>.</li>
   <li>Disconnect the fixture before a firmware update.</li>
 </ol>
-<p>While an output is active or reserved, the probe refuses firmware updates, restarts and the radio self-test, and the <a href="console.html#status">console status</a> shows <code>fixture_busy=1</code>. Holding the BOOTSEL button skips that check, so never use it with a target connected.</p>
+<p>While an output is active or reserved, the probe refuses firmware updates, restarts and the radio self-test, and the <a href="console.html#status">console status</a> shows <code>fixture_busy=1</code>. The BOOTSEL, BOOT and RST buttons skip that check, so never use them with a target connected.</p>
 <p>To remove the settings for a channel and release its pins:</p>
 <pre data-copy><code>tznprobe control clear linux-board --via usb</code></pre>
 <p>If a worker crashed and still holds the channel, wait 30 seconds for its reservation to lapse, or run <code>tznprobe control break-lease linux-board --via usb</code>. Breaking it also turns Wi-Fi control off until the probe restarts.</p>
 
 <h2 id="tested">What was tested</h2>
-<p>On Linux, with tznprobe 3.8.0 and firmware 2.3.0 on a Pico W with nothing wired to it: every command on this page over USB and Wi-Fi, a cancelled recipe, the 2 second cooldown, the Wi-Fi permission, a workflow with a physical step and clearing the settings. The project's synthetic tests cover lost and split replies. The desktop app's view was checked with 3.8.1 on the same board: reading the state, and switching the supply output on and off through the review. No relay, no supply, no target and no recovery or image install has been tested, and the pins have not been checked with an oscilloscope.</p>
+<p>On Linux, with tznprobe 3.8.0 and firmware 2.3.0 on a Pico W with nothing wired to it: every command on this page over USB and Wi-Fi, a cancelled recipe, the 2 second cooldown, the Wi-Fi permission, a workflow with a physical step and clearing the settings. The project's synthetic tests cover lost and split replies. The desktop app's view was checked with 3.8.1 on the same board: reading the state, and switching the supply output on and off through the review. With 4.0.0 and firmware 3.0.0, UART2 of an ESP32-S3 with nothing wired to it was configured over USB, ran a cold boot recipe, switched its supply output off and refused control over Wi-Fi without <code>--wireless</code>. No relay, no supply, no target and no recovery or image install has been tested on either board, and the pins have not been checked with an oscilloscope.</p>
 <p>Next: drive this from <a href="workers.html">labgrid, LAVA or HTTP</a>, or let a <a href="agents.html#control">coding agent</a> ask for an action. A <a href="carrier.html">carrier board</a> for the fixture is only a concept so far.</p>
         <nav class="pager" aria-label="Pages"><a class="prev" href="workflows.html"><small>Previous</small>Workflows and scripts</a><a class="next" href="workers.html"><small>Next</small>Lab workers and HTTP</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>

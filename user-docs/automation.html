@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -53,7 +53,7 @@
 <h1>Lab automation</h1>
 <p class="lede">A tunnel turns one UART into a local RFC 2217 address. labgrid, pySerial, Miniterm, gensio and any other RFC 2217 client can open it, and the same address works whether the probe is on USB or Wi-Fi.</p>
 
-<figure><div class="frame"><img src="assets/img/tunnel.svg" width="960" height="300" alt="labgrid, pySerial, Miniterm or gensio open the local address rfc2217://127.0.0.1:7000. The tznprobe tunnel command keeps running, serves one client at a time and opens the UART for each client. It reaches the Pico W over a USB cable or an encrypted Wi-Fi link."></div><figcaption><b>One address, either link.</b> Your test only ever sees the local address. The tunnel takes care of the cable or the encrypted Wi-Fi session.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/tunnel.svg" width="960" height="300" alt="labgrid, pySerial, Miniterm or gensio open the local address rfc2217://127.0.0.1:7000. The tznprobe tunnel command keeps running, serves one client at a time and opens the UART for each client. It reaches the probe, drawn as a Pico W, over a USB cable or an encrypted Wi-Fi link."></div><figcaption><b>One address, either link.</b> Your test only ever sees the local address. The tunnel takes care of the cable or the encrypted Wi-Fi session.</figcaption></figure>
 
 <div class="note"><span class="ico">i</span><div><strong>Looking for agents, workflows or boot analysis?</strong>
 This page is about handing a UART to another program. To let a coding agent work with the probe, see <a href="agents.html">Coding agents</a>. For checks that tznprobe runs itself, see <a href="workflows.html">Workflows and scripts</a>.</div></div>

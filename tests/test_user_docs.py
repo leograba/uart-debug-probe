@@ -6,6 +6,7 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parents[1] / "user-docs"
 PAGES = sorted(SITE.glob("*.html"))
+NOTICE = SITE.parent / "crates/tznprobe-firmware/FIRMWARE-EVALUATION.txt"
 
 
 class Page(HTMLParser):
@@ -69,3 +70,18 @@ def test_plain_index_for_agents_lists_every_page():
     index = (SITE / "llms.txt").read_text()
     links = re.findall(r"\]\(([^)]+)\)", index)
     assert sorted(links) == sorted(path.name for path in PAGES)
+
+
+def test_evaluation_notice_comes_before_any_firmware_installation():
+    # Not from SITE: the release build points it at a generated copy.
+    notice = NOTICE.read_text().strip()
+    page = (SITE / "get-started.html").read_text()
+    article = page[page.index("<article") :]
+    assert notice in article
+    start = article.index(notice)
+    assert start < article.index('href="https://pid.codes/1209/0001/"')
+    for step in ('id="need"', 'id="bootsel"', 'id="flash"', "tznprobe firmware flash"):
+        if step in article:
+            assert start < article.index(step), step
+    assert 'id="flash"' in article
+    assert notice in (SITE / "llms.txt").read_text()

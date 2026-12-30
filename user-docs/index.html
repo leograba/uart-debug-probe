@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>tznprobe</title>
-  <meta name="description" content="Two debug UARTs from one Raspberry Pi Pico W, over USB or Wi-Fi, recorded locally and ready for terminals, scripts, labgrid and coding agents.">
+  <meta name="description" content="Serial consoles, boot recordings and target control for embedded boards, over USB or Wi-Fi, ready for terminals, scripts, labgrid and coding agents.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="tznprobe">
   <meta property="og:title" content="tznprobe">
-  <meta property="og:description" content="Two debug UARTs from one Raspberry Pi Pico W, over USB or Wi-Fi, recorded locally and ready for terminals, scripts, labgrid and coding agents.">
+  <meta property="og:description" content="Serial consoles, boot recordings and target control for embedded boards, over USB or Wi-Fi, ready for terminals, scripts, labgrid and coding agents.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -44,15 +44,15 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main class="cover">
       <article>
 <header class="band"><div class="content hero">
-  <p class="eyebrow">tznprobe · Raspberry Pi Pico W</p>
-  <h1>Two debug UARTs from <span>one Pico W</span></h1>
-  <p class="lede">tznprobe turns a Raspberry Pi Pico W into two independent UART bridges, over USB or Wi-Fi, with a command-line tool and a desktop app for Linux, macOS and Windows. It records what your target prints, so you, your scripts and the coding agent you already use can work from the same evidence.</p>
+  <p class="eyebrow">tznprobe · For embedded development benches</p>
+  <h1>Find out why <span>the board did not boot</span></h1>
+  <p class="lede">tznprobe is a USB and Wi-Fi console and target controller for the boards on your bench. It opens each serial console, records what the target prints and can restart the target through a fixture you build. You, your scripts, labgrid and the coding agent you already use work from the same evidence. The probe is a small board you may already own.</p>
   <div class="actions">
     <!-- release-download -->
     <a class="button on-brand" href="get-started.html">Get started</a>
@@ -62,7 +62,7 @@
   <!-- release-download-note -->
         </div></header>
         <div class="content">
-<figure class="cover-figure"><div class="frame"><img src="assets/img/ways.svg" width="960" height="490" alt="Five ways in on the left: a terminal, coding agents such as Claude Code and Codex, asking a model, scripts and lab automation with workflows, labgrid and pySerial, and existing serial apps such as picocom, tio and Minicom. Each goes through one tznprobe command on your computer: terminal, agent mcp, ask, workflow or tunnel, and attach. The two AI paths ask you first. From tznprobe a USB cable or an encrypted Wi-Fi link reaches the Pico W and its two UARTs. What the target prints is recorded on your computer, and an agent or a model reads it only after you approve."></div><figcaption><b>Five ways in, two links.</b> Pick how you work, then pick USB or Wi-Fi for each session.</figcaption></figure>
+<figure class="cover-figure"><div class="frame"><img src="assets/img/ways.svg" width="960" height="490" alt="Five ways in on the left: a terminal, coding agents such as Claude Code and Codex, asking a model, scripts and lab automation with workflows, labgrid and pySerial, and existing serial apps such as picocom, tio and Minicom. Each goes through one tznprobe command on your computer: terminal, agent mcp, ask, workflow or tunnel, and attach. The two AI paths ask you first. From tznprobe a USB cable or an encrypted Wi-Fi link reaches the probe, drawn as a Pico W, and its two or three UARTs. What the target prints is recorded on your computer, and an agent or a model reads it only after you approve."></div><figcaption><b>Five ways in, two links.</b> Pick how you work, then pick USB or Wi-Fi for each session.</figcaption></figure>
 
 <h2 class="section" id="ways">Choose how you work</h2>
 <div class="grid">
@@ -74,14 +74,29 @@
   <a class="card" href="serial-apps.html"><p class="tag">By hand</p><h3>Existing serial apps</h3><p>Attach a virtual serial port and keep using picocom, tio, Minicom or your own tool.</p><span class="go">Attach a port →</span></a>
 </div>
 
-<h2 class="section" id="story">Why did today's image stop booting?</h2>
-<p class="lede">With a fixture on the bench, the probe can restart the target while it records, so the evidence starts at the first byte.</p>
+<h2 class="section" id="story">Two boards boot. Why does the third one stop?</h2>
+<p class="lede">An ESP32-S3 probe holds the consoles of all three. A Pico W holds two at a time. Record two known-good boots, then the one that fails, and look for the first stage that is missing.</p>
 <div class="grid">
-  <a class="card" href="control.html#story"><p class="tag">01 · Recover</p><h3>Put the board in recovery</h3><p>Review a timed supply and strap sequence, then approve it. Your board's own tool installs the image.</p><span class="go">See the walk-through →</span></a>
-  <a class="card" href="workflows.html#workflow"><p class="tag">02 · Record</p><h3>Catch the first byte</h3><p>A workflow opens the UART before it switches the supply on, so the boot is recorded even if the kernel never starts.</p><span class="go">Write a workflow →</span></a>
-  <a class="card" href="targets.html#compare"><p class="tag">03 · Compare</p><h3>Find the missing stage</h3><p>Compare with yesterday's good boot, or let your coding agent read both recordings with your approval.</p><span class="go">Compare boots →</span></a>
+  <a class="card" href="targets.html#three"><p class="tag">01 · Capture</p><h3>Record every boot</h3><p>Open the consoles, then power the boards. Each boot becomes a recording on your computer, with the time every block arrived.</p><span class="go">Record three boards →</span></a>
+  <a class="card" href="targets.html#compare"><p class="tag">02 · Compare</p><h3>Find the missing stage</h3><p>List the stages and faults of each boot side by side, or let your coding agent read the recordings with your approval.</p><span class="go">Compare boots →</span></a>
+  <a class="card" href="control.html#story"><p class="tag">03 · Act</p><h3>Restart it, or hold it in recovery</h3><p>With a protected fixture, the probe can switch the supply or hold the recovery strap while it keeps recording.</p><span class="go">See the walk-through →</span></a>
 </div>
-<p class="fine">Target control needs a protected fixture that you build, and has been run only on a probe with nothing wired. <a href="control.html#fixture">Read this first</a>.</p>
+<p class="fine">The probe captures, and moves power and recovery signals. Installing an image on the target and checking it stay with your board's own tools. Target control needs a <a href="control.html#fixture">protected fixture</a> and has been run only with nothing wired.</p>
+
+<h2 class="section" id="boards">Choose a probe board</h2>
+<p>Both boards use the same apps, commands and recordings. Pick by how many targets you have and which serial tools you use.</p>
+<div class="table"><table>
+  <thead><tr><th></th><th>Raspberry Pi Pico W</th><th>ESP32-S3 N16R8</th></tr></thead>
+  <tbody>
+    <tr><td>Targets at once</td><td>Two, UART0 and UART1</td><td>Three, UART0 to UART2</td></tr>
+    <tr><td>Board to get</td><td>The original Pico W with the RP2040</td><td>DevKitC-1 style, 16 MB flash and 8 MB PSRAM, with its own native USB connector</td></tr>
+    <tr><td>UARTs over USB</td><td>Plain serial ports. Any serial app can open them directly</td><td>Through tznprobe: terminal, tunnel or virtual port</td></tr>
+    <tr><td>Serial apps on Windows</td><td>No extra driver</td><td>Need a <a href="serial-apps.html#windows">virtual COM port pair driver</a>. The tznprobe terminal and tunnel do not</td></tr>
+    <tr><td>Recovery</td><td>BOOTSEL button and a USB drive</td><td>BOOT and RST buttons</td></tr>
+    <tr><td>Wi-Fi, recordings, agents, labgrid, target control</td><td>Yes</td><td>Yes</td></tr>
+  </tbody>
+</table></div>
+<p class="fine">Firmware 3.0.0 is for private bench evaluation on your own boards. <a href="get-started.html#evaluation">Read the notice</a> before you install it.</p>
 
 <h2 class="section" id="privacy">What stays on your computer</h2>
 <div class="grid">
@@ -93,8 +108,8 @@
 <h2 class="section">Set it up</h2>
 <div class="grid">
   <a class="card" href="install.html"><h3>1. Install tznprobe</h3><p>Download the desktop app or the command-line tool and verify it.</p><span class="go">Install →</span></a>
-  <a class="card" href="get-started.html"><h3>2. Set up the probe</h3><p>Let the app download the Pico W firmware and install it over USB.</p><span class="go">Flash →</span></a>
-  <a class="card" href="wiring.html"><h3>3. Wiring</h3><p>Three wires per target, the pinout and the voltage rules.</p><span class="go">Connect →</span></a>
+  <a class="card" href="get-started.html"><h3>2. Set up the probe</h3><p>Let the app download the firmware for your board and install it over USB.</p><span class="go">Flash →</span></a>
+  <a class="card" href="wiring.html"><h3>3. Wiring</h3><p>Three wires per target, the pinout of each board and the voltage rules.</p><span class="go">Connect →</span></a>
 </div>
 
 <h2 class="section">Go further</h2>

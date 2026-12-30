@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 2.3.x for the Raspberry Pi Pico W.<br>
+      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -154,7 +154,7 @@ What the target prints is recorded
 1. send "\r"
 2. wait up to 30 s for ready: "login:"
 Stops at a fault marker: "Kernel panic", "Oops:", "watchdog"</code></pre>
-    <p>A pulse step reads <code>PULSE reset on GP2</code>, with the pin. Text is shown quoted, with control characters escaped. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to cancel the remaining steps. A command already sent may still take effect.</p></li>
+    <p>A pulse step reads <code>PULSE reset on GP2</code>, with the pin of your board. Text is shown quoted, with control characters escaped. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to cancel the remaining steps. A command already sent may still take effect.</p></li>
 </ol>
 <p>The probe, UART and baud rate come from the target, at 8N1, so <code>--probe</code>, <code>--uart</code> and <code>--baud</code> are refused here. You can still choose the link with <code>--via usb</code> or <code>--via wifi</code> and skip recording with <code>--private</code>. A workflow needs the writer: close any terminal, tunnel, virtual port or scripted session on that UART first, and release it in labgrid.</p>
 
@@ -209,23 +209,24 @@ tznprobe: workflow stopped after 1 steps</code></pre></div>
 <p>A connected <a href="agents.html">coding agent</a> can propose a workflow as text with the <code>run_workflow</code> tool. The request shows the same numbered lines as the review. Read all of them, and look for a <code>PULSE</code> step. <b>Allow for 1 hour</b> lets that agent connection run the identical workflow again for up to one hour, pulses included, so prefer <b>Allow once</b> for anything that touches hardware.</p>
 
 <h2 id="pulse">Reset and power-button pulses</h2>
-<p>From firmware 2.2, the probe can pull one of four spare pins low for a moment, to press a reset or power button through a fixture you build. This is optional. Nothing happens on these pins unless a target description says a fixture is connected and you run a pulse.</p>
+<p>The probe can pull a spare pin low for a moment, to press a reset or power button through a fixture you build. This is optional. Each UART has one reset and one power-button pin. Nothing happens on these pins unless a target description says a fixture is connected and you run a pulse.</p>
 
 <div class="note danger"><span class="ico">!</span><div><strong>Use an isolated, protected fixture. This has not been tested on real hardware</strong>
 Never wire these pins straight to a board, and never power anything from them. Put them behind a fixture that isolates the target, limits the current, has its own pull-ups, starts up in a safe state and releases the line by itself after a fixed time, even if the probe hangs. A fault in the probe could hold a line low. A power-button press can shut equipment down. Disconnect the fixture before you update the probe's firmware. The project has checked that the probe accepts pulse requests, not the voltage, timing or effect on a target.</div></div>
 
-<figure><div class="frame"><img src="assets/img/fixture-pins.svg" width="960" height="320" alt="The Pico W with four fixture pins highlighted. For UART0: reset on GP2, pin 4, and power button on GP3, pin 5. For UART1: reset on GP10, pin 14, and power button on GP11, pin 15. Each line goes through an isolated fixture to the target's reset or power button input. The probe pulls a line low for about 100 milliseconds for reset or 250 milliseconds for the button, then releases it."></div><figcaption><b>Four optional lines.</b> At rest each pin is an input with no pull. During a pulse it is driven low, and it is never driven high.</figcaption></figure>
+<figure><div class="frame"><img src="assets/img/fixture-pins.svg" width="960" height="320" alt="The Pico W with four fixture pins highlighted. For UART0: reset on GP2, pin 4, and power button on GP3, pin 5. For UART1: reset on GP10, pin 14, and power button on GP11, pin 15. Each line goes through an isolated fixture to the target's reset or power button input. The probe pulls a line low for about 100 milliseconds for reset or 250 milliseconds for the button, then releases it."></div><figcaption><b>Four optional lines on a Pico W.</b> An ESP32-S3 has six. At rest each pin is an input with no pull. During a pulse it is driven low, and it is never driven high.</figcaption></figure>
 
 <div class="table"><table>
-  <thead><tr><th>Target on</th><th>Reset</th><th>Power button</th></tr></thead>
+  <thead><tr><th>Target on</th><th>Pico W reset</th><th>Pico W power button</th><th>ESP32-S3 reset</th><th>ESP32-S3 power button</th></tr></thead>
   <tbody>
-    <tr><td>UART0</td><td>GP2, pin 4</td><td>GP3, pin 5</td></tr>
-    <tr><td>UART1</td><td>GP10, pin 14</td><td>GP11, pin 15</td></tr>
+    <tr><td>UART0</td><td>GP2, pin 4</td><td>GP3, pin 5</td><td>GPIO4</td><td>GPIO5</td></tr>
+    <tr><td>UART1</td><td>GP10, pin 14</td><td>GP11, pin 15</td><td>GPIO8</td><td>GPIO9</td></tr>
+    <tr><td>UART2</td><td>None</td><td>None</td><td>GPIO12</td><td>GPIO1</td></tr>
   </tbody>
 </table></div>
 <ul>
   <li><b>Timing.</b> Reset is held low for about 100 ms and the power button for about 250 ms. After a pulse, the probe refuses another on any line for two seconds.</li>
-  <li><b>Not a power switch.</b> The probe cannot cut or supply target power.</li>
+  <li><b>Not a power switch.</b> A pulse cannot cut or supply target power. That needs <a href="control.html">target control</a> and a rated switch in your fixture.</li>
   <li><b>Independent of the UART.</b> A pulse alone opens no UART and disturbs no session, although the target it resets will of course stop talking.</li>
 </ul>
 
@@ -256,7 +257,7 @@ Never wire these pins straight to a board, and never power anything from them. P
 </table></div>
 
 <h2 id="tested">What has been tested</h2>
-<p>For this guide, on Linux with tznprobe 3.6.0 and 3.7.0 and firmware 2.2.0, scripted sessions ran over USB and Wi-Fi, and workflows with <code>send</code>, <code>expect</code> and <code>ready</code> ran over USB, on a probe in <a href="diagnostics.html#selftest">self-test</a>, including a failing run, and pulses were previewed but not sent. The project's own testing sent pulse requests over USB and Wi-Fi with nothing connected and saw them accepted. No fixture and no external target have been tested, so voltage, pulse width and the effect on a board remain unverified. The pytest example passed against a simulated probe.</p>
+<p>For this guide, on Linux with tznprobe 3.6.0 and 3.7.0 and firmware 2.2.0, scripted sessions ran over USB and Wi-Fi, and workflows with <code>send</code>, <code>expect</code> and <code>ready</code> ran over USB, on a probe in <a href="diagnostics.html#selftest">self-test</a>, including a failing run, and pulses were previewed but not sent. The project's own testing sent pulse requests over USB and Wi-Fi with nothing connected and saw them accepted. No fixture and no external target have been tested on either board, so voltage, pulse width and the effect on a board remain unverified. The pytest example passed against a simulated probe.</p>
 
         <nav class="pager" aria-label="Pages"><a class="prev" href="targets.html"><small>Previous</small>Targets and boot analysis</a><a class="next" href="control.html"><small>Next</small>Target control</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>
