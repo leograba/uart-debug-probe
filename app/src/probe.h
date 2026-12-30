@@ -50,3 +50,15 @@ void bridge_storage_end(void);
 
 void radio_wake_start(void);
 uint32_t radio_notifications(void);
+
+#if LINK_COUNT == 3
+int bridge_record(unsigned int index, bool enable);
+unsigned int bridge_recording(void);
+void bridge_scrub(unsigned int index);
+struct boundaries {
+	uint16_t at[16];
+	unsigned int count;
+};
+size_t bridge_drain(unsigned int index, uint8_t *bytes, size_t size, bool *lost, bool *gap,
+		    struct boundaries *out);
+#endif

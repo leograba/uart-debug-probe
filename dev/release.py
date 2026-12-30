@@ -415,7 +415,7 @@ def guide(tag, site, repo, strict=True, released=False):
     heading = (
         f'<h3 id="firmware-download">Pico W firmware {version} · RP2040</h3>' if extras else ""
     )
-    if esp is not None and version == "3.0.0":
+    if esp is not None and version in ("3.0.0", "3.1.0"):
         heading = (
             '<h3 id="firmware-download">Firmware downloads</h3>'
             f"<p><strong>{html.escape(firmware.EVALUATION)}</strong></p>"

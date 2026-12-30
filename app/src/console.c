@@ -42,6 +42,10 @@ static int status(const struct shell *sh, size_t argc, char **argv)
 	shell_print(sh, "tznprobe %s rev=%s image=%s pair=%u control=2 channels=%u",
 		    APP_VERSION_STRING, PROBE_REVISION, IMAGE_TYPE, PROFILE_VERSION + 1,
 		    LINK_COUNT);
+#if LINK_COUNT == 3
+	shell_print(sh, "capture=1");
+	shell_print(sh, "recording_mask=%u", bridge_recording());
+#endif
 	shell_print(sh, "watchdog_recovered=%d", probe_recovered());
 	unsigned int key = irq_lock();
 	bool busy = fixture_busy();

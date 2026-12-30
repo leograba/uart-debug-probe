@@ -21,6 +21,12 @@ struct link {
 	struct ring_buf monitor;
 	uint8_t copy[1024];
 	bool observing;
+#if LINK_COUNT == 3
+	struct ring_buf pending;
+	uint8_t staging[1024];
+	bool recording, lost, gap;
+	struct boundaries pending_gaps;
+#endif
 	uint32_t drops;
 	struct uart_config line;
 	struct counters stats;
@@ -39,6 +45,15 @@ static struct link links[LINK_COUNT] = {
 };
 static enum probe_mode current;
 static bool storing, pulsing;
+
+static bool listening(const struct link *link)
+{
+#if LINK_COUNT == 3
+	return link->observing || link->recording;
+#else
+	return link->observing;
+#endif
+}
 
 bool bridge_pulse_begin(void)
 {
@@ -66,7 +81,7 @@ bool bridge_storage_begin(void)
 	bool idle = !fixture_busy() && current == LIVE && !storing && !pulsing;
 	for (size_t i = 0; i < LINK_COUNT; i++) {
 		struct link *link = &links[i];
-		idle &= !link->io.dtr && !link->io.remote && !link->observing;
+		idle &= !link->io.dtr && !link->io.remote && !listening(link);
 	}
 	if (idle) {
 		storing = true;
@@ -135,7 +150,7 @@ static void physical_irq(const struct device *dev, void *context)
 	struct link *link = context;
 	board_uart_t *hw = link->hw;
 	ARG_UNUSED(dev);
-	if (!link->io.active && !link->observing) {
+	if (!link->io.active && !listening(link)) {
 		/* A late level IRQ must not retrigger forever after close. */
 		uart_irq_rx_disable(dev);
 		tx_irq(hw, false);
@@ -143,8 +158,22 @@ static void physical_irq(const struct device *dev, void *context)
 		return;
 	}
 	uint8_t bytes[UART_BATCH];
+#if LINK_COUNT == 3
+	uint32_t faults = link->stats.overflow + link->stats.framing + link->stats.errors;
+#endif
 	size_t n = receive_uart(dev, hw, bytes, sizeof(bytes), &link->stats);
+#if LINK_COUNT == 3
+	if (link->recording &&
+	    faults != link->stats.overflow + link->stats.framing + link->stats.errors) {
+		link->lost = true;
+	}
+#endif
 	if (n) {
+#if LINK_COUNT == 3
+		if (link->recording && !link->lost) {
+			link->lost = ring_buf_put(&link->pending, bytes, n) != n;
+		}
+#endif
 		if (link->io.active) {
 			link->stats.overflow += n - ring_buf_put(&link->io.to_host, bytes, n);
 		}
@@ -203,8 +232,28 @@ static void cdc_irq(const struct device *dev, void *context)
 	irq_unlock(key);
 }
 
+static void mark_gap(struct link *link)
+{
+#if LINK_COUNT == 3
+	if (link->recording) {
+		link->gap = true;
+		struct boundaries *g = &link->pending_gaps;
+		uint16_t offset = ring_buf_size_get(&link->pending);
+		if (g->count && g->at[g->count - 1] == offset) {
+			return;
+		}
+		if (g->count == ARRAY_SIZE(g->at)) {
+			link->lost = true;
+		} else {
+			g->at[g->count++] = offset;
+		}
+	}
+#endif
+}
+
 static void stop(struct link *link)
 {
+	mark_gap(link);
 	uart_irq_rx_disable(link->uart);
 #ifdef CONFIG_SOC_ESP32S3_PROCPU
 	uart_irq_err_disable(link->uart);
@@ -223,7 +272,7 @@ static void stop(struct link *link)
 
 static void listen_only(struct link *link)
 {
-	if (link->observing && !link->io.active) {
+	if (listening(link) && !link->io.active) {
 		flush_rx(link->hw);
 		uart_irq_rx_enable(link->uart);
 #ifdef CONFIG_SOC_ESP32S3_PROCPU
@@ -231,6 +280,75 @@ static void listen_only(struct link *link)
 #endif
 	}
 }
+
+#if LINK_COUNT == 3
+int bridge_record(unsigned int index, bool enable)
+{
+	struct link *link = &links[index];
+	unsigned int key = irq_lock();
+	if (enable && (storing || current == EXTERNAL)) {
+		irq_unlock(key);
+		return -EBUSY;
+	}
+	bool was_listening = listening(link);
+	link->recording = enable;
+	if (enable) {
+		ring_buf_init(&link->pending, sizeof(link->staging), link->staging);
+		link->lost = link->gap = false;
+		link->pending_gaps.count = 0;
+		if (!was_listening) {
+			listen_only(link);
+		}
+	} else if (was_listening && !link->observing && !link->io.active) {
+		uart_irq_rx_disable(link->uart);
+		uart_irq_err_disable(link->uart);
+	}
+	irq_unlock(key);
+	return 0;
+}
+
+unsigned int bridge_recording(void)
+{
+	unsigned int key = irq_lock();
+	unsigned int mask = 0;
+	for (unsigned int i = 0; i < LINK_COUNT; i++) {
+		if (links[i].recording) {
+			mask |= BIT(i);
+		}
+	}
+	irq_unlock(key);
+	return mask;
+}
+
+void bridge_scrub(unsigned int index)
+{
+	/* Only called after capture is stopped, under the recorder mutex. */
+	memset(links[index].staging, 0, sizeof(links[index].staging));
+}
+
+size_t bridge_drain(unsigned int index, uint8_t *bytes, size_t size, bool *lost, bool *gap,
+		    struct boundaries *out)
+{
+	struct link *link = &links[index];
+	unsigned int key = irq_lock();
+	size_t n = ring_buf_get(&link->pending, bytes, size);
+	*lost = link->lost;
+	*gap = link->gap;
+	struct boundaries *g = &link->pending_gaps;
+	out->count = 0;
+	unsigned int keep = 0;
+	for (unsigned int j = 0; j < g->count; j++) {
+		if (g->at[j] < n) {
+			out->at[out->count++] = g->at[j];
+		} else {
+			g->at[keep++] = g->at[j] - n;
+		}
+	}
+	g->count = keep;
+	irq_unlock(key);
+	return n;
+}
+#endif
 
 static int apply(struct link *link, bool force)
 {
@@ -399,6 +517,12 @@ int bridge_mode(enum probe_mode mode)
 			return -EBUSY;
 		}
 		for (size_t i = 0; i < LINK_COUNT; i++) {
+#if LINK_COUNT == 3
+			if (mode == EXTERNAL && links[i].recording) {
+				irq_unlock(key);
+				return -EBUSY;
+			}
+#endif
 			if ((links[i].io.remote || (!links[i].cdc && links[i].io.dtr)) &&
 			    mode != LIVE) {
 				irq_unlock(key);
@@ -485,9 +609,12 @@ int bridge_acquire(unsigned int index, bool observer)
 	int rc = -EBUSY;
 	if (!storing && current != EXTERNAL) {
 		if (observer && !link->observing) {
+			bool first = !listening(link);
 			ring_buf_reset(&link->monitor);
 			link->observing = true;
-			listen_only(link);
+			if (first) {
+				listen_only(link);
+			}
 			rc = 0;
 		} else if (!observer && transport_claim(&link->io)) {
 			link->line = diagnostic;
@@ -508,13 +635,14 @@ void bridge_release(unsigned int index, bool observer)
 	struct link *link = &links[index];
 	unsigned int key = irq_lock();
 	if (observer) {
-		if (link->observing && !link->io.active) {
+		bool prior = link->observing;
+		link->observing = false;
+		if (prior && !listening(link) && !link->io.active) {
 			uart_irq_rx_disable(link->uart);
 #ifdef CONFIG_SOC_ESP32S3_PROCPU
 			uart_irq_err_disable(link->uart);
 #endif
 		}
-		link->observing = false;
 		ring_buf_reset(&link->monitor);
 	} else if (link->io.remote) {
 		stop(link);
@@ -570,6 +698,7 @@ static uint32_t control_link(unsigned int index, uint8_t command, uint32_t value
 			if (value & 1) {
 				link->io.discarded += ring_buf_size_get(&link->io.to_host);
 				ring_buf_reset(&link->io.to_host);
+				mark_gap(link);
 				flush_rx(link->hw);
 			}
 			if (value & 2) {

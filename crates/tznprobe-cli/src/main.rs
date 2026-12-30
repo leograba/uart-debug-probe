@@ -1,5 +1,6 @@
 mod agent;
 mod ask;
+mod capture;
 mod control;
 mod firmware;
 mod history;
@@ -99,6 +100,9 @@ enum Action {
     /// Keep a UART open for scripted use
     #[command(subcommand)]
     Session(SessionCommand),
+    /// Manage volatile ESP32-S3 RX recording and triggers over USB
+    #[command(subcommand)]
+    Capture(capture::Command),
     /// Browse and manage local UART receive recordings
     #[command(subcommand)]
     History(history::Command),
@@ -243,6 +247,9 @@ fn run(args: &Args) -> Result<()> {
     }
     if let Action::Agent(cmd) = &args.action {
         return agent::run(cmd, args.json);
+    }
+    if let Action::Capture(cmd) = &args.action {
+        return capture::run(args, cmd);
     }
     if let Action::History(cmd) = &args.action {
         return history::run(cmd, args.json);

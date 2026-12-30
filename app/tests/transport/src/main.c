@@ -251,3 +251,46 @@ ZTEST(transport, test_workqueue_progress_and_starvation)
 	zassert_false(recovery_feed(&p, false));
 	zassert_false(recovery_feed(&p, true));
 }
+
+#include "capture.h"
+ZTEST(capture, test_overlap_wrap_freeze)
+{
+	uint8_t buf[5];
+	struct capture c = {.data = buf, .capacity = 5, .length = 3, .pattern = {'a', 'a', 'b'}};
+	const char *input = "xxxaaab!";
+	for (; *input; input++) {
+		capture_push(&c, *input);
+	}
+	zassert_true(c.matched && c.wrapped);
+	zassert_equal(c.used, 5);
+	for (int i = 0; i < 5; i++) {
+		zassert_equal(buf[capture_index(&c, i)], "xaaab"[i]);
+	}
+}
+ZTEST(capture, test_binary_and_no_trigger)
+{
+	uint8_t buf[4];
+	struct capture c = {.data = buf, .capacity = 4};
+	capture_push(&c, 0xff);
+	capture_push(&c, 0);
+	zassert_false(c.matched || c.wrapped);
+	c.length = 2;
+	c.pattern[0] = 0xff;
+	capture_push(&c, 0xff);
+	capture_push(&c, 0);
+	zassert_true(c.matched && !c.wrapped);
+}
+ZTEST_SUITE(capture, NULL, NULL, NULL, NULL, NULL);
+
+ZTEST(capture, test_discontinuous_suffix)
+{
+	uint8_t buf[64];
+	struct capture c = {.data = buf, .capacity = 64, .length = 2, .pattern = {'x', 'y'}};
+	capture_push(&c, 'x');
+	c.contiguous = 0;
+	capture_push(&c, 'y');
+	zassert_false(c.matched);
+	capture_push(&c, 'x');
+	capture_push(&c, 'y');
+	zassert_true(c.matched);
+}

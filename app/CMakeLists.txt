@@ -10,7 +10,7 @@ if(CONFIG_BOARD_TARGET STREQUAL "rpi_pico/rp2040/w")
 elseif(CONFIG_BOARD_TARGET STREQUAL "esp32s3_devkitc/esp32s3/procpu")
   target_include_directories(app PRIVATE platform/esp32s3)
   target_sources(app PRIVATE platform/esp32s3/main.c platform/esp32s3/indicator.c
-                             platform/esp32s3/outputs.c platform/esp32s3/mux.c)
+                             platform/esp32s3/outputs.c platform/esp32s3/mux.c src/capture.c)
 else()
   message(FATAL_ERROR "Unsupported controller: ${CONFIG_BOARD_TARGET}")
 endif()
