@@ -68,7 +68,7 @@
 
 <h2 id="pair">Pair over USB</h2>
 <div class="note warn"><span class="ico">!</span><div><strong>Pairing replaces everything</strong>
-It stores a new network and a new set of keys on the probe and restarts it: five keys for a Pico W and seven for an ESP32-S3. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
+It stores a new network and a new set of keys on the probe and restarts it: five keys for a Pico W, or four with firmware older than 2.2, and seven for an ESP32-S3. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
 <ol class="steps">
   <li><h3>Free the probe</h3>
     <p>Close every terminal, tunnel and virtual port on every UART, on USB and Wi-Fi, and turn diagnostics off. Pairing refuses to start otherwise, because it writes to flash while all UARTs are reserved.</p></li>
@@ -96,7 +96,7 @@ Saved bench</code></pre></div>
 </ol>
 
 <h3 id="control">The fixture control key</h3>
-<p>Pairing also creates <code>control.key</code>. Its holder can send <a href="workflows.html#pulse">reset and power-button pulses</a> on every UART over Wi-Fi, so treat it as the most sensitive key.</p>
+<p>Pairing with firmware 2.2 or later also creates <code>control.key</code>. Its holder can send <a href="workflows.html#pulse">reset and power-button pulses</a> on every UART over Wi-Fi, so treat it as the most sensitive key.</p>
 <ul>
   <li><b>An older Pico W pairing keeps working.</b> A pairing made with firmware older than 2.2 has no control key. Updating the firmware preserves the four UART keys. Terminals, monitors and tunnels over Wi-Fi behave as before, and pulses over Wi-Fi are refused with <i>wireless control requires control.key from firmware 2.2 pairing</i>.</li>
   <li><b>Pulses over USB need no key.</b> If you only pulse from the computer the probe is plugged into, there is no reason to pair again.</li>
@@ -164,7 +164,7 @@ Anyone who has a key can use that role on your network, so protect the folder an
 <div class="note warn"><span class="ico">!</span><div><strong>Known issue on the Pico W: heavy USB traffic can stall Wi-Fi</strong>
 Under heavy traffic on both USB bridges, the wireless chip can stop responding while USB keeps working. The address may still be shown, but connections and the LED fail. After three failed checks, 15 seconds apart, <code>wifi status</code> reports <code>wifi=stalled</code>, and the console may repeat <code>Error - failed to allocate a packet buffer for IOVA</code>. Finish or save your work, then run <code>reboot</code> on the console. This interrupts both UARTs. Keep the BOOTSEL button within reach for <a href="troubleshooting.html#recover">manual recovery</a>.</div></div>
 <p>A Pico W that runs on power alone, with no computer on USB since it started, restarts itself once when it detects a stall. This ends open sessions. It allows another automatic restart only after 20 healthy checks in a row. Once a computer has configured USB, the restart is left to you.</p>
-<p>An ESP32-S3 has a different radio and neither this check nor the automatic restart. If its Wi-Fi stops, run <code>wifi reconnect</code>, then <code>reboot</code>. It keeps the radio awake and asks USB for up to 500 mA. That is a budget, not a measured current, so plug it into a port that can supply it.</p>
+<p>An ESP32-S3 has a different radio and neither this check nor the automatic restart. If its Wi-Fi stops, run <code>wifi reconnect</code>, then <code>reboot</code>. The ESP32-S3 firmware keeps the radio awake and asks USB for up to 500 mA. That is a budget, not a measured current, so plug it into a port that can supply it.</p>
 
 <h3 id="forget">Turn Wi-Fi off, remove a pairing or change keys</h3>
 <ul>
@@ -183,7 +183,7 @@ Under heavy traffic on both USB bridges, the wireless chip can stop responding w
 <h2 id="led">Optional status light</h2>
 <p>The LED is off by default. Run <code>wifi led-on</code> on the console to show the connection state until the next reboot, and <code>wifi led-off</code> to stop. The <a href="diagnostics.html#led">jumper test pattern</a> always takes priority.</p>
 <figure><div class="frame"><img src="assets/img/wifi-led.svg" width="960" height="330" alt="Four LED timing rows over five seconds. Joining: one 0.4 second flash each second. Retrying: two 0.1 second flashes every two seconds. Online and idle: one very short flash every five seconds. Online and in use: one very short flash each second."></div><figcaption><b>Wi-Fi patterns.</b> Slower means quieter: an idle, connected probe flashes once every five seconds.</figcaption></figure>
-<p>The timing is the same on both boards. An ESP32-S3 also uses color: blue while joining, red while retrying, dim blue when idle and green in use.</p>
+<p>The timing is the same on both boards. An ESP32-S3 also uses color: blue while joining, red while retrying, dim blue when idle and green in use. The colors come from the firmware source and have not been checked by eye.</p>
 <div class="table"><table><thead><tr><th>Pattern</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>One long flash each second</td><td>Joining or waiting for an address</td></tr>
 <tr><td>Two quick flashes every two seconds</td><td>Retrying after a failed attempt</td></tr>

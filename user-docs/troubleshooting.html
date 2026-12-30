@@ -223,7 +223,7 @@
   <li>Heavy traffic on both USB bridges of a Pico W can stall Wi-Fi until a reboot. Long-term radio reliability has not been established.</li>
   <li>Over Wi-Fi only transmit and receive are carried. Break and modem signals are not.</li>
   <li>Wireless keys are lab credentials. Anyone with the board can read them and the Wi-Fi passphrase from its flash.</li>
-  <li>Firmware 3.0.0 is for <a href="get-started.html#evaluation">private bench evaluation only</a>. The USB IDs of both boards, <code>2e8a:0004</code> and <code>1209:0001</code>, are not reserved for tznprobe. Another device could use the same numbers.</li>
+  <li>Firmware 3.0.0 is for <a href="get-started.html#evaluation">private bench evaluation only</a>. The USB IDs, <code>2e8a:0004</code> on a Pico W with any firmware version and <code>1209:0001</code> on an ESP32-S3, are not reserved for tznprobe. Another device could use the same numbers.</li>
   <li>On an ESP32-S3, other serial apps cannot open the UARTs directly over USB. They need a tunnel or a virtual port.</li>
   <li>The ESP32-S3 has been tested on Linux only, and its LED has not been checked by eye.</li>
   <li>A virtual serial port does not forward baud rate changes, break or modem lines, and drops output that its app does not read.</li>

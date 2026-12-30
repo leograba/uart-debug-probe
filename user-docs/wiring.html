@@ -84,7 +84,7 @@
 </table></div>
 <div class="note warn"><span class="ico">!</span><div><strong>The pins labelled TX and RX are not UART0</strong>
 They belong to the board's COM connector. tznprobe's UART0 is on GPIO17 and GPIO18.</div></div>
-<p>The last four columns drive a <a href="control.html#fixture">protected fixture</a>. Leave those pins unconnected unless you have built one, and never wire them straight to a target.</p>
+<p>The last four columns drive a <a href="control.html#fixture">protected fixture</a>. Leave those pins unconnected unless you have built one, and never wire them straight to a target. Most of them <a href="control.html#pins-s3">pulse low for a moment at power-up</a>.</p>
 
 <h2 id="crossover">Cross transmit and receive</h2>
 <p>A UART line has one talker and one listener. The probe's transmit pin goes to the target's receive pin, and the target's transmit pin comes back to the probe's receive pin. Ground connects straight across.</p>

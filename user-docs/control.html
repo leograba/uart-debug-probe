@@ -62,7 +62,7 @@
   <thead><tr><th>This</th><th>Is not this</th><th>Why it matters</th></tr></thead>
   <tbody>
     <tr><td><b>Supply</b>: a level that stays on or off and drives an external power switch</td><td><b>Power button</b>: a 250 ms press that the target may act on or ignore</td><td>Cutting the supply can corrupt storage. A button press asks the target to shut down by itself.</td></tr>
-    <tr><td><b>Target recovery</b>: a strap that puts <em>your board</em> into its loader or download mode</td><td><b>Probe recovery</b>: BOOTSEL on a Pico W, or BOOT and RST on an ESP32-S3, which put <em>the probe</em> into its own update mode</td><td>Target recovery never touches the probe's firmware, and the probe's own buttons never touch the target.</td></tr>
+    <tr><td><b>Target recovery</b>: a strap that puts <em>your board</em> into its loader or download mode</td><td><b>Probe recovery</b>: BOOTSEL on a Pico W, or BOOT and RST on an ESP32-S3, which put <em>the probe</em> into its own update mode</td><td>Target recovery never touches the probe's firmware, and the probe's buttons are no way to control the target. They restart the probe, which drops every output it was holding.</td></tr>
     <tr><td><b>Applied</b>: the level the probe's firmware set on a pin</td><td><b>Measured</b>: what actually reached the target</td><td>The probe measures nothing. <code>observed</code> is always <code>null</code>. Confirm voltage and boot with your own evidence, such as the console recording.</td></tr>
   </tbody>
 </table></div>
@@ -90,6 +90,8 @@ Never connect them straight to a relay coil, a supply rail or a target pin. Put 
   </tbody>
 </table></div>
 <p>UART2 does not follow the order of the other two. The <a href="wiring.html#s3">wiring page</a> shows where the pins are. The apps print pins of both boards as <code>GP</code> and the number, so <code>GP21</code> is GPIO21.</p>
+<div class="note warn"><span class="ico">!</span><div><strong>These pins pulse low when an ESP32-S3 powers up</strong>
+Espressif's <a href="https://documentation.espressif.com/esp32-s3_datasheet_en.pdf">datasheet</a> (table 2-2) lists a low pulse of about 60 µs on every pin in this table except GPIO21, before any firmware runs. Low is the active level for reset, the power button and a supply that is on when low. Your fixture must ignore it. This project has not measured it.</div></div>
 
 <h3 id="levels">What each output does</h3>
 

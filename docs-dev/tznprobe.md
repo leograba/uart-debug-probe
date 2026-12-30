@@ -526,3 +526,15 @@ the latest stable release is at least v4.0.0.
 
 Not run: a wired target, fixture or supply, the S3 on Windows or macOS, the
 S3 LED by eye, new pairing, and downloads from a published 4.0 release.
+
+Independent review: Claude Fable 5.2 (`claude-fable-5-2`), one pass, tools
+disabled, on the app fix, the publishing gate and the guide's safety text.
+No wrong pin and no gate defect. Addressed: probe buttons do interrupt the
+target, the S3 install is marked as tested on Linux only, the USB ID
+limit applies to every firmware version, version qualifiers for older Pico W
+pairings, unchecked LED colors. Its question about S3 power-up led to
+the datasheet's table 2-2: every S3 fixture pin except GPIO21 is driven low
+for about 60 us at power-up, now a warning in the guide and unmeasured
+here. Not a defect: `pin_names` cannot fail, `Controller::open` rejects a
+UART the board does not have. "Recovery mode" for the probe follows the
+apps' own labels, and the control page separates it from target recovery.
