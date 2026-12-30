@@ -412,8 +412,17 @@ def guide(tag, site, repo, strict=True, released=False):
         f"{link('tznprobe-gui', p)}{link('tznprobe', p)}</tr>"
         for p in platforms
     )
+    heading = (
+        f'<h3 id="firmware-download">Pico W firmware {version} · RP2040</h3>' if extras else ""
+    )
+    if esp is not None and version == "3.0.0":
+        heading = (
+            '<h3 id="firmware-download">Firmware downloads</h3>'
+            f"<p><strong>{html.escape(firmware.EVALUATION)}</strong></p>"
+            f"<h3>Pico W firmware {version} · RP2040</h3>"
+        )
     fw_links = (
-        f'<h3 id="firmware-download">Pico W firmware {version} · RP2040</h3>'
+        f"{heading}"
         "<p>Either app downloads and installs this for you. The files are here for "
         '<a href="get-started.html#offline">offline use</a>: '
         f'<a href="{url}/{extras[0]}">{extras[0]}</a> · '

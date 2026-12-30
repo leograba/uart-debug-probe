@@ -122,6 +122,12 @@ def test_release_set(tmp_path, monkeypatch):
     data = json.loads((tmp_path / "release.json").read_text())
     assert len(data["assets"]) == 13 and data["firmware"] == meta
     assert data["esp_firmware"] == esp
+    for published in (False, True):
+        site = tmp_path / f"dual-{published}"
+        release.guide(tag, site, "test/repo", released=published)
+        panel = (site / "index.html").read_text().split('id="firmware-download"', 1)[1]
+        assert panel.index(firmware.EVALUATION) < panel.index(firmware.FILES[0])
+        assert panel.index(firmware.EVALUATION) < panel.index(firmware.ESP_FILES[0])
     assert "bundled_firmware" not in data
     assert len((tmp_path / "SHA256SUMS").read_text().splitlines()) == 14
     image = tmp_path / firmware.FILES[0]
