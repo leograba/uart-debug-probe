@@ -1078,6 +1078,24 @@ def recording():
     return 960, 330, parts
 
 
+def capture():
+    parts = [box(30, 108, 130, 84, "Target", ("prints bytes",))]
+    parts.append(arrow("M168 150H212"))
+    parts.append(rect(220, 24, 330, 252, "panel", 12))
+    parts.append(text(385, 52, "ESP32-S3 probe", "b", "middle"))
+    parts.append(box(240, 70, 290, 84, "An open session", ("terminal, tunnel, workflow",)))
+    lines = ("newest 1 MiB of each UART", "in memory, until power is lost")
+    parts.append(box(240, 172, 290, 88, "Probe capture, once armed", lines))
+    parts.append(arrow("M558 112H642"))
+    parts.append(text(600, 100, "saved", "muted xs", "middle"))
+    lines = ("7 days or 1 GiB", "nothing when private")
+    parts.append(box(650, 70, 280, 84, "History on your computer", lines))
+    parts.append(arrow("M558 216H642", "muted", dash=True))
+    parts.append(text(600, 204, "export, USB", "muted xs", "middle"))
+    parts.append(box(650, 172, 280, 88, "A file you name", ("the bytes only,", "no arrival times")))
+    return 960, 300, parts
+
+
 def approval():
     parts = [box(30, 112, 150, 96, "Coding agent", ("Claude Code,", "Codex, others"))]
     parts.append(arrow("M188 160H232", both=True))
@@ -1511,6 +1529,7 @@ FIGURES = {
     "firmware": firmware,
     "ways": ways,
     "recording": recording,
+    "capture": capture,
     "approval": approval,
     "workflow": workflow,
     "fixture-pins": fixture_pins,

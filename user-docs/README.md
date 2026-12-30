@@ -95,6 +95,12 @@ Preview the result of the build, with a release manifest in `dist/`, using
   on each page what stays local and what a step shares, keep the limits
   of approvals and filtering visible, and never suggest retrying a write
   or a pulse.
+- Probe capture (`recordings.html#probe`) follows
+  `crates/tznprobe-cli/src/capture.rs`, `app/src/capture.c` and
+  [`docs-dev/onboard-capture.md`](../docs-dev/onboard-capture.md). Call it
+  "probe capture": "recording" is the history on the computer. Keep the
+  warning that a private session does not stop it. The example probe is
+  `bench-s3`.
 - Target control and lab workers follow `crates/tznprobe-core/src/control.rs`,
   `crates/tznprobe-cli/src/{control,serve,lab}.rs` and `app/src/fixture.c`.
   Keep supply apart from power button, target recovery apart from the

@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -77,7 +77,7 @@ Connected. Ctrl+] to exit.</code></pre></div>
     <tr><td><code>--verbose</code></td><td>Prints the probe, UART and link that were chosen.</td></tr>
   </tbody>
 </table></div>
-<p>The probe keeps nothing while no session is open. To catch a target's boot messages, open the terminal first and then power or reset the target.</p>
+<p>To catch a target's boot messages, open the terminal first and then power or reset the target. What a target prints while no session is open is lost, unless you armed a <a href="recordings.html#probe">probe capture</a> on an ESP32-S3.</p>
 
 <h2 id="history">Scroll back later</h2>
 <p>Everything a terminal received is in its recording, also after you close the window. Open <b>Recordings</b> in the desktop app, or list recordings and read the newest one from the command line:</p>

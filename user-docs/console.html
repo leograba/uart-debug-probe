@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -80,10 +80,11 @@
     <tr><td><code>wifi led-on</code> / <code>led-off</code></td><td>Shows or hides the <a href="wireless.html#led">Wi-Fi status patterns</a> on the LED until the next reboot.</td></tr>
     <tr><td><code>sessions</code></td><td>Lists the owner and monitor of each UART. See <a href="#sessions">reading sessions</a>.</td></tr>
     <tr><td><code>sessions close 0</code>, <code>1</code> or <code>2</code></td><td>Disconnects the wireless writer and monitor of that UART.</td></tr>
+    <tr><td><code>capture 2 start</code>, <code>status</code>, <code>stop</code>, <code>clear</code></td><td>Manages the <a href="recordings.html#probe">probe capture</a> of that UART. <code>start</code> takes a trigger in hexadecimal, for example <code>capture 2 start ff00</code>. Prefer <code>tznprobe capture</code>, which also exports. ESP32-S3 only, from 3.1.</td></tr>
     <tr><td><code>firmware</code></td><td>Prints one line that identifies the board, the image type, the version and the build. The apps compare it with the image they <a href="get-started.html#checks">just installed</a>. From 2.1.</td></tr>
-    <tr><td><code>bootsel</code></td><td>Restarts either board into recovery mode, ready for <a href="get-started.html#flash">new firmware</a>. From 2.1 it answers <code>busy</code> and does nothing while a UART, a monitor or a diagnostic is in use.</td></tr>
+    <tr><td><code>bootsel</code></td><td>Restarts either board into recovery mode, ready for <a href="get-started.html#flash">new firmware</a>. From 2.1 it answers <code>busy</code> and does nothing while a UART, a monitor or a diagnostic is in use, or while a probe capture is armed.</td></tr>
     <tr><td><code>pulse 0</code> to <code>3</code>, or <code>5</code></td><td>Pulls a <a href="workflows.html#pulse">fixture line</a> low for a moment: 0 and 1 are reset and power button for UART0, 2 and 3 for UART1, 4 and 5 for UART2 on an ESP32-S3. Answers <code>pulse result=0</code> when it started. Prefer <code>tznprobe workflow pulse</code>, which checks the target description first.</td></tr>
-    <tr><td><code>reboot</code></td><td>Restarts the installed firmware.</td></tr>
+    <tr><td><code>reboot</code></td><td>Restarts the installed firmware. Refused while the probe is busy, like <code>bootsel</code>. A frozen probe capture is erased.</td></tr>
   </tbody>
 </table></div>
 
@@ -105,6 +106,8 @@ UART1 dtr=0 active=0 baud=115200 format=8N1</code></pre></div>
     <tr><td><code>image</code></td><td><code>normal</code> for everyday use. <code>guarded</code> is a validation build that returns to recovery mode by itself, 60 seconds after start on a Pico W and 90 on an ESP32-S3.</td></tr>
     <tr><td><code>pair</code>, <code>control</code></td><td>Versions of the pairing and control protocols. The apps read them to decide what the probe supports.</td></tr>
     <tr><td><code>channels</code></td><td>How many UARTs the board has. From 3.0.</td></tr>
+    <tr><td><code>capture</code></td><td>1 if the probe can <a href="recordings.html#probe">capture on its own</a>. ESP32-S3 only, from 3.1.</td></tr>
+    <tr><td><code>recording_mask</code></td><td>Which UARTs have a probe capture armed. Add 1 for UART0, 2 for UART1 and 4 for UART2: 0 means none, 5 means UART0 and UART2. A frozen capture is not counted. ESP32-S3 only, from 3.1.</td></tr>
     <tr><td><code>watchdog_recovered</code></td><td>1 if the probe last restarted because its watchdog found it stuck.</td></tr>
     <tr><td><code>fixture_busy</code></td><td>1 while a <a href="control.html">target control</a> output is on, a timed step is pending or a worker holds a channel. Firmware updates, restarts and diagnostics are refused until it is 0.</td></tr>
     <tr><td><code>mode</code></td><td><code>live</code> forwards to the pins. <code>internal</code> and <code>external</code> are the two <a href="diagnostics.html">diagnostics</a>.</td></tr>

@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -80,6 +80,7 @@ selftest disabled</code></pre></li>
 
 <figure><div class="frame"><img src="assets/img/jumpers.svg" width="960" height="430" alt="A Pico W with one jumper wire joining pins 1 and 2, GP0 and GP1, and another joining pins 11 and 12, GP8 and GP9. The LED next to the USB connector is lit. A console shows the loopback on command followed by a success line for UART0 and UART1. Notes say no target may be attached and jumpers must be fitted with USB unplugged."></div><figcaption><b>Loopback jumpers on a Pico W.</b> Each jumper joins a UART's transmit pin to its own receive pin. The LED blinks while the test runs.</figcaption></figure>
 
+<p>On an ESP32-S3 the test does not start while a session is open or a <a href="recordings.html#probe">probe capture</a> is armed. The console answers <code>Mode change failed (-16)</code>.</p>
 <ol class="steps">
   <li><h3>Fit the jumpers with USB unplugged</h3>
     <p><b>Pico W:</b> join GP0 to GP1 (pins 1 and 2) and GP8 to GP9 (pins 11 and 12).</p>

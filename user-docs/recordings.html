@@ -44,17 +44,17 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
       <article class="content">
 <p class="eyebrow">Serial</p>
 <h1>Recordings</h1>
-<p class="lede">tznprobe keeps what your target prints, so you can scroll back to a boot that happened an hour ago, compare two boots, or let a coding agent read the evidence. Recordings stay on your computer until you decide to share one.</p>
+<p class="lede">tznprobe keeps what your target prints, so you can scroll back to a boot that happened an hour ago, compare two boots, or let a coding agent read the evidence. Recordings stay on your computer until you decide to share one. An ESP32-S3 can also <a href="#probe">capture on the probe itself</a>, while no computer is listening.</p>
 
 <div class="note warn"><span class="ico">!</span><div><strong>Recording is on by default, and targets print secrets</strong>
-Every session that can write to a UART saves the bytes it receives. A target can echo a password you type or print a key during boot. Before you open a sensitive session, tick <b>Private session</b> in the desktop app or add <code>--private</code> on the command line. Nothing from that session is saved.</div></div>
+Every session that can write to a UART saves the bytes it receives. A target can echo a password you type or print a key during boot. Before you open a sensitive session, tick <b>Private session</b> in the desktop app or add <code>--private</code> on the command line. Your computer then saves nothing from that session. On an ESP32-S3 a <a href="#probe">probe capture</a>, if someone armed one, still does.</div></div>
 
 <figure><div class="frame"><img src="assets/img/recording.svg" width="960" height="330" alt="Bytes from the target enter the probe and reach tznprobe on your computer. A writer session, which is a terminal, tunnel, virtual port, scripted session or workflow, saves received bytes to the local history, kept for 7 days or 1 GiB. Private sessions, read-only monitors and the management console save nothing. From the local history, bytes leave your computer only when you approve a coding agent's request or send a reviewed question to a model."></div><figcaption><b>Saved locally, shared only on request.</b> Recording and sharing are two separate steps. The second one always asks.</figcaption></figure>
 
@@ -149,6 +149,74 @@ tznprobe history logs ID --after 0 --search login --jsonl</code></pre>
 <div class="note"><span class="ico">i</span><div><strong>A gap is not silence</strong>
 When a recording is incomplete, has dropped bytes or changes generation, the target may have printed something you cannot see. Do not conclude that a message is missing from the target because it is missing from such a recording.</div></div>
 
+<h2 id="probe">Capture on the probe, without an open session</h2>
+<p>An ESP32-S3 can also hold what a target prints in its own memory. You arm a <b>probe capture</b> over USB, close everything, and the probe keeps listening. Use it for a fault that takes hours to appear, or for a boot nobody is watching. It is separate from the recordings above, and it is off until someone starts it.</p>
+<p>It needs an ESP32-S3 with firmware 3.1.0 and the tznprobe 4.1 command line. The desktop app has no view for it, and a Pico W cannot do it.</p>
+
+<figure><div class="frame"><img src="assets/img/capture.svg" width="960" height="300" alt="What the target prints reaches an ESP32-S3 probe and can take two separate paths. An open session, such as a terminal, saves it to the local history on your computer, kept for 7 days or 1 GiB, and saves nothing when private. A probe capture, once armed, keeps the newest 1 MiB of each UART in the probe's memory until power is lost. You export it over USB to a file you name."></div><figcaption><b>Two separate copies.</b> A private session switches off the upper path only.</figcaption></figure>
+
+<div class="table"><table>
+  <thead><tr><th></th><th>Recording</th><th>Probe capture</th></tr></thead>
+  <tbody>
+    <tr><td>Starts</td><td>By itself, with every session that is not private</td><td>Only with <code>capture start</code></td></tr>
+    <tr><td>Runs</td><td>While the session is open</td><td>With or without a session, while the probe has power</td></tr>
+    <tr><td>Kept</td><td>On your computer, for 7 days or 1 GiB</td><td>In the probe's memory, the newest 1 MiB of each UART, until you clear it or the probe restarts</td></tr>
+    <tr><td>Arrival times</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Works with boot analysis, Ask and coding agents</td><td>Yes</td><td>No: it exports a plain file</td></tr>
+    <tr><td>Boards and links</td><td>Both boards, USB or Wi-Fi</td><td>ESP32-S3, managed over USB only</td></tr>
+  </tbody>
+</table></div>
+
+<div class="note warn"><span class="ico">!</span><div><strong>A private session does not stop a probe capture</strong>
+An armed capture keeps everything the target prints on that UART, including the output of a colleague's session over Wi-Fi and of sessions opened with <code>--private</code>. Nobody sees a notice. Tell the people who share the probe before you start one, and clear it before you hand the probe over. Anyone who can plug into the probe's USB port can read a capture, without a key. To find out, run <code>capture status</code> for each UART. The probe's console shows the armed ones in <a href="console.html#status"><code>recording_mask</code></a>.</div></div>
+
+<h3 id="probe-run">Arm, wait, export</h3>
+<div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
+<pre><code><span class="p">$ </span>tznprobe --probe bench-s3 --uart 2 capture start --trigger 'end Kernel panic'
+armed id=1720394615 bytes=0 matched=0 wrapped=0 lost=0 gap=0
+<span class="c"># later, when the target has failed</span>
+<span class="p">$ </span>tznprobe --probe bench-s3 --uart 2 capture status
+frozen id=1720394615 bytes=48213 matched=1 wrapped=0 lost=0 gap=0
+<span class="p">$ </span>tznprobe --probe bench-s3 --uart 2 capture export panic.bin
+frozen id=1720394615 bytes=48213 matched=1 wrapped=0 lost=0 gap=0
+<span class="p">$ </span>tznprobe --probe bench-s3 --uart 2 capture clear
+empty id=1720394615 bytes=0 matched=0 wrapped=0 lost=0 gap=0</code></pre></div>
+<ol class="steps">
+  <li><h3>Set the baud rate first</h3><p>A capture uses the settings the UART already has: 115200 8N1 after the probe starts, then those of the last session. <code>capture start</code> ignores <code>--baud</code> and <code>--format</code>. For another rate, open a terminal with the right settings and close it again, then check <code>baud</code> in <a href="console.html#status"><code>status</code></a>.</p></li>
+  <li><h3>Arm it</h3><p>With <code>--trigger</code>, the capture freezes when that text arrives. Without it, the capture rolls on until you stop it. Each UART has its own capture. The trigger only watches: it sends nothing to the target and never resets it.</p></li>
+  <li><h3>Check that it is still armed</h3><p>Run <code>capture status</code> once the target is running. A receive error ends a capture early, and a target that is switched on or off can cause one.</p></li>
+  <li><h3>Stop and export</h3><p>A capture must be frozen before you can export it. If no trigger froze it, run <code>capture stop</code>. The export never replaces an existing file. A full 1 MiB takes about half a minute.</p></li>
+  <li><h3>Clear it</h3><p>Clearing erases the capture at once, with no question and no undo, even while it is armed. A new capture on that UART is refused until you do.</p></li>
+</ol>
+
+<div class="note warn"><span class="ico">!</span><div><strong>The trigger is the last thing you get</strong>
+A capture keeps what came before the trigger and stops at its last byte. With <code>--trigger 'Kernel panic'</code> the file ends at those words, and the call trace that follows is missing. Choose text that the target prints after the part you need, such as <code>end Kernel panic</code>.</div></div>
+<p>A trigger is 1 to 32 bytes of exact text, upper and lower case included. Color codes or a line break in the middle prevent a match. It stays in your shell history, so do not use a password as a trigger. For bytes that are not text, use the probe's <a href="console.html#commands">console</a>, which takes them in hexadecimal: <code>capture 2 start ff00</code>.</p>
+
+<h3 id="probe-status">Read the status before you trust the file</h3>
+<p>The exported file holds only the received bytes. Whether something is missing is in the status, so save it alongside with <code>--json</code> before you clear:</p>
+<pre data-copy><code>tznprobe --probe bench-s3 --uart 2 --json capture status &gt; panic.json</code></pre>
+<div class="table"><table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>First word</td><td><code>armed</code>: running. <code>frozen</code>: stopped, ready to export. <code>empty</code>: nothing there.</td></tr>
+    <tr><td><code>id</code></td><td>A random number for this capture. It changes with each start.</td></tr>
+    <tr><td><code>bytes</code></td><td>How much is held, up to 1048576.</td></tr>
+    <tr><td><code>matched</code></td><td>1 if the trigger text froze it.</td></tr>
+    <tr><td><code>wrapped</code></td><td>1 if the buffer filled up and older bytes were replaced. At 115200 8N1, 1 MiB is about 90 seconds of continuous output.</td></tr>
+    <tr><td><code>lost</code></td><td>1 if the capture ended early, because of a receive error or because the probe could not keep up. Everything after that point is missing. Check the counters in <a href="console.html#stats"><code>stats</code></a>.</td></tr>
+    <tr><td><code>gap</code></td><td>1 if bytes may be missing somewhere inside. Opening or closing a session, changing its settings or losing the USB connection during a capture sets it. A trigger is not matched across such a point.</td></tr>
+  </tbody>
+</table></div>
+<p>If <code>wrapped</code>, <code>lost</code> or <code>gap</code> is 1, a line that is not in the file may still have been printed.</p>
+
+<h3 id="probe-power">What ends or erases a capture</h3>
+<ul>
+  <li><b>Power.</b> The capture is in memory, never in flash. If the USB cable is the probe's only supply, unplugging it erases everything. Some computers also cut USB power when they sleep. Closing tznprobe, or the terminal you armed it from, changes nothing.</li>
+  <li><b>A restart of the probe.</b> Installing firmware, pairing and <code>reboot</code> all restart it. While a capture is armed the probe refuses them, and answers that it is busy. It also refuses changes to the <a href="control.html">target control</a> outputs you have enabled. A frozen capture does not hold them back and is lost, so export it first.</li>
+  <li><b>You.</b> Nothing expires. A frozen capture stays until you clear it or the power goes.</li>
+</ul>
+
 <h2 id="share">Sharing a recording</h2>
 <p>Nothing on this page sends data anywhere. A recording leaves your computer in three ways, and each one is your action:</p>
 <ul>
@@ -156,10 +224,11 @@ When a recording is incomplete, has dropped bytes or changes generation, the tar
   <li>A <a href="agents.html">coding agent</a> asks to read it and you approve the request.</li>
   <li>You <a href="ask.html">ask a model</a> about it and send the excerpt after reviewing it.</li>
 </ul>
-<p>In the last two cases tznprobe hides lines that look like passwords, tokens or keys before sharing. The filter is a best effort and can miss a secret, so look before you send.</p>
+<p>In the last two cases tznprobe hides lines that look like passwords, tokens or keys before sharing. The filter is a best effort and can miss a secret, so look before you send. An exported probe capture is an ordinary file: no filter and no approval stands between it and whoever you give it to.</p>
 
 <h2 id="tested">What has been tested</h2>
 <p>On Linux, with tznprobe 3.6.0 and a probe in <a href="diagnostics.html#selftest">self-test</a>, every command on this page ran against recordings made over USB, including private sessions, pause, pin and delete. The retention limits are covered by the project's automated tests, not by a week-long run. Recordings of a real external target have yet to be tested.</p>
+<p>Probe capture ran on Linux with tznprobe 4.1.0 and an ESP32-S3 with firmware 3.1.0 in self-test: three captures at once, a trigger, a full buffer, a private session and the refusals described above. No target was wired. In particular, how a capture behaves when a real target is powered on, off or reset is untested.</p>
 
         <nav class="pager" aria-label="Pages"><a class="prev" href="usage.html"><small>Previous</small>Terminal</a><a class="next" href="serial-apps.html"><small>Next</small>Existing serial apps</a></nav>
         <footer>tznprobe user guide. tznprobe is an unofficial project. Developer notes live in <a href="https://github.com/leograba/uart-debug-probe/tree/main/docs-dev"><code>docs-dev/</code></a> in the repository.</footer>

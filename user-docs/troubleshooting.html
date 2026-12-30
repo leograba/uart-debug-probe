@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -131,6 +131,12 @@
     <tr><td><code>private directory required (chmod 700)</code></td><td>The tznprobe folder, or the one named in <code>TZNPROBE_HOME</code>, is readable by other users.</td><td>Run <code>chmod 700</code> on that folder. tznprobe refuses to keep recordings and keys anywhere less private.</td></tr>
     <tr><td><i>RX recording stopped. Check disk space and profile permissions.</i>, or <code>Recording stopped</code> in a terminal</td><td>The disk is full or the history database cannot be written.</td><td>Free space, check the folder's permissions and open the session again. The session itself kept working. See <a href="recordings.html#keep">how recordings are kept</a>.</td></tr>
     <tr><td>A recording is marked <code>incomplete</code>, or a log shows <code>[gap]</code></td><td>It was paused, bytes were dropped, or old data expired.</td><td>Nothing to fix. Do not read a missing line as proof that the target did not print it.</td></tr>
+    <tr><td><code>capture error -16: check recorder status and channel availability</code></td><td>That UART already has a <a href="recordings.html#probe">probe capture</a>, armed or frozen, or the jumper loopback is on.</td><td>Run <code>capture status</code>. Export what you need, run <code>capture clear</code>, then start again.</td></tr>
+    <tr><td><code>stop recording before export</code></td><td>The probe capture is still armed, or there is none.</td><td>Run <code>capture status</code>. If it is <code>armed</code>, run <code>capture stop</code> first.</td></tr>
+    <tr><td>A probe capture is <code>frozen</code> with <code>lost=1</code> and <code>matched=0</code></td><td>A receive error ended it early: a wrong baud rate, or noise when the target was switched on or off.</td><td>Compare <code>baud</code> in <code>status</code> with the target. Export what there is, clear it, and start again once the target has power.</td></tr>
+    <tr><td>A probe capture never freezes</td><td>The target prints the trigger differently, for example with color codes, or a session was opened in the middle of it.</td><td>Run <code>capture stop</code>, export and look for the exact text.</td></tr>
+    <tr><td><code>onboard recording requires ESP32-S3 N16R8</code> or <code>firmware lacks onboard recording</code></td><td>The probe is a Pico W, or an ESP32-S3 with firmware older than 3.1.</td><td>A Pico W records on your computer only. <a href="get-started.html#update">Update</a> an ESP32-S3.</td></tr>
+    <tr><td><code>capture management requires local USB</code></td><td><code>--via wifi</code>, <code>--host</code> or <code>--keys</code> was given.</td><td>Plug the probe in and leave those options out.</td></tr>
     <tr><td><code>unknown session</code> or <code>unknown recording</code></td><td>The ID is wrong, or the recording expired or was deleted.</td><td>Copy the full ID from <code>tznprobe history list</code>.</td></tr>
     <tr><td><code>invalid history range</code></td><td><code>--limit</code> is outside 1 to 256.</td><td>Use a smaller page and follow the <code>cursor</code>.</td></tr>
     <tr><td>The agent says <code>permission denied or expired</code> or <code>approval timed out</code></td><td>You chose Deny, or 30 seconds passed without an answer.</td><td>Keep <b>Coding agents</b> open, or watch <code>tznprobe agent permissions</code>, and ask the agent to try again.</td></tr>
@@ -154,7 +160,7 @@
     <tr><td><code>firmware rejected operation (16) — busy or cooling down</code></td><td>A <a href="control.html">target control</a> action is still running, or a reset or button pulse ended less than 2 seconds ago. Nothing was changed.</td><td>Wait and run it again.</td></tr>
     <tr><td><code>firmware rejected operation (13) — permission denied or reserved</code></td><td>A lab worker has reserved the channel, or Wi-Fi control is not allowed for it. Nothing was changed.</td><td>Stop the <a href="workers.html">worker</a>, or allow Wi-Fi control over USB with <code>control configure … --wireless</code>.</td></tr>
     <tr><td>Exit code 4 or <code>"outcome":"unknown"</code> after a physical action</td><td>The answer was lost. The probe may have done it.</td><td>Do not run it again. Read <code>tznprobe control status NAME ID</code> and check the bench. See <a href="control.html#status">when the outcome is not clear</a>.</td></tr>
-    <tr><td><code>fixture provisioning rejected (-16)</code></td><td>An output is active or reserved on one of the channels.</td><td>Switch supplies off, stop workers, then configure again.</td></tr>
+    <tr><td><code>fixture provisioning rejected (-16)</code></td><td>An output is active or reserved on one of the channels, or a <a href="recordings.html#probe">probe capture</a> is armed.</td><td>Switch supplies off, stop workers and captures, then configure again.</td></tr>
     <tr><td><code>requires local USB</code> or <code>fixture changes require USB</code></td><td>Outputs can only be enabled, changed or cleared over USB.</td><td>Plug the probe in and add <code>--via usb</code>.</td></tr>
     <tr><td><code>install a schema 2 description first</code></td><td>The target description does not declare supply or recovery wiring.</td><td>Set <code>schema = 2</code> and the <a href="control.html#recipe">wiring fields</a>, remove the target and import it again.</td></tr>
     <tr><td><code>wireless control key missing</code></td><td>The pairing on this computer has no <code>control.key</code>.</td><td>Use USB, or <a href="wireless.html#control">pair again</a> to get one.</td></tr>
@@ -168,7 +174,7 @@
   <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
   <tbody>
     <tr><td><code>No USB recovery devices.</code>, or <code>no verified recovery interface here. Check the USB cable and recovery mode</code></td><td>The board is not in recovery mode, the cable carries no data or is in the wrong connector, or the <code>RPI-RP2</code> drive of a Pico W is not mounted writable</td><td><a href="get-started.html#bootsel">Enter recovery mode</a> again with a data cable. On an ESP32-S3 use the connector marked <b>USB</b>. On a Pico W, mount the drive if your system does not. Then refresh.</td></tr>
-    <tr><td><code>close all UARTs, monitors and diagnostics first</code>, <code>detach local sessions first</code> or <code>device busy, close UART sessions, diagnostics and fixtures</code></td><td>Something still uses the probe. From firmware 2.1 a busy probe refuses to enter recovery mode</td><td>Close every terminal, tunnel, virtual port and monitor, on this computer and over Wi-Fi. Turn off <code>selftest</code> and <code>loopback</code>. Check with <code>sessions</code>.</td></tr>
+    <tr><td><code>close all UARTs, monitors and diagnostics first</code>, <code>detach local sessions first</code> or <code>device busy, close UART sessions, diagnostics and fixtures</code></td><td>Something still uses the probe. From firmware 2.1 a busy probe refuses to enter recovery mode</td><td>Close every terminal, tunnel, virtual port and monitor, on this computer and over Wi-Fi. Turn off <code>selftest</code> and <code>loopback</code>. Check with <code>sessions</code>. On an ESP32-S3 an armed <a href="recordings.html#probe">probe capture</a> also keeps the probe busy and is not listed there: <code>recording_mask</code> in <code>status</code> is not 0. Export it, then clear it.</td></tr>
     <tr><td><code>confirm the original RP2040 Pico W. The ROM cannot identify the W model</code> or <code>confirm ESP32-S3 N16R8</code></td><td>In recovery mode the exact model cannot be read</td><td>Read the model on the board. Then tick the confirmation in the review, or add <code>--pico-w</code> or <code>--esp32s3</code>.</td></tr>
     <tr><td><code>firmware board mismatch</code></td><td>The image is for the other board. Nothing was written</td><td>Use the <code>.uf2</code> for a Pico W and the <code>.bin</code> for an ESP32-S3, each with its own <code>.json</code>.</td></tr>
     <tr><td><code>same version, use --reinstall</code> or <code>older version, use --downgrade</code></td><td>The image is not newer than the running firmware</td><td>Nothing, if you only wanted the latest. Otherwise add the option, or tick the box in the review.</td></tr>
@@ -208,7 +214,7 @@
 <h2 id="limits">Known limits</h2>
 <ul>
   <li>No hardware flow control. There are no RTS or CTS wires.</li>
-  <li>Nothing is captured while no session is open, so a boot that happened before you connected is not in any recording.</li>
+  <li>Recordings are made only while a session is open, so a boot that happened before you connected is not in any of them. On an ESP32-S3 you can arm a <a href="recordings.html#probe">probe capture</a> beforehand. It holds 1 MiB for each UART, has no arrival times, is lost with power, and has not been tried with a wired target.</li>
   <li>Recordings and approvals are protected by your user account only. Any program running as you can read them. Filters that hide secrets before sharing are a best effort.</li>
   <li>Agent approvals cover tznprobe's own tools. They do not restrict an agent that has shell access.</li>
   <li>Reset and power-button pulses have been checked only as far as the probe accepting the request. No fixture, voltage, pulse width or effect on a target has been tested. </li>
@@ -223,7 +229,7 @@
   <li>Heavy traffic on both USB bridges of a Pico W can stall Wi-Fi until a reboot. Long-term radio reliability has not been established.</li>
   <li>Over Wi-Fi only transmit and receive are carried. Break and modem signals are not.</li>
   <li>Wireless keys are lab credentials. Anyone with the board can read them and the Wi-Fi passphrase from its flash.</li>
-  <li>Firmware 3.0.0 is for <a href="get-started.html#evaluation">private bench evaluation only</a>. The USB IDs, <code>2e8a:0004</code> on a Pico W with any firmware version and <code>1209:0001</code> on an ESP32-S3, are not reserved for tznprobe. Another device could use the same numbers.</li>
+  <li>Firmware 3.0.0 and 3.1.0 are for <a href="get-started.html#evaluation">private bench evaluation only</a>. The USB IDs, <code>2e8a:0004</code> on a Pico W with any firmware version and <code>1209:0001</code> on an ESP32-S3, are not reserved for tznprobe. Another device could use the same numbers.</li>
   <li>On an ESP32-S3, other serial apps cannot open the UARTs directly over USB. They need a tunnel or a virtual port.</li>
   <li>The ESP32-S3 has been tested on Linux only, and its LED has not been checked by eye.</li>
   <li>A virtual serial port does not forward baud rate changes, break or modem lines, and drops output that its app does not read.</li>

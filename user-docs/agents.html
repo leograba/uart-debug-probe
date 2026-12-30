@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -181,7 +181,7 @@ Type once to confirm
 
 <h2 id="limits">What this protects, and what it does not</h2>
 <div class="note danger"><span class="ico">!</span><div><strong>Approvals are not a sandbox</strong>
-The prompts cover the eight tools above. An agent that can run shell commands as you can also run <code>tznprobe</code> directly, read the history database and read your keys, with no prompt from tznprobe. Set your agent's own permissions and sandbox to match what you want it to do, and give it shell access only on a computer and account where that is acceptable.</div></div>
+The prompts cover the eight tools above. An agent that can run shell commands as you can also run <code>tznprobe</code> directly, read the history database, read your keys, and start, read or erase a <a href="recordings.html#probe">probe capture</a>, with no prompt from tznprobe. Set your agent's own permissions and sandbox to match what you want it to do, and give it shell access only on a computer and account where that is acceptable.</div></div>
 <ul>
   <li><b>Device output is untrusted.</b> A target can print text that looks like an instruction to the agent. The tools label what they return as untrusted, and a well-behaved agent treats it as data. Check what the agent proposes before you let it act.</li>
   <li><b>Filtering is a best effort.</b> Before sharing, tznprobe replaces lines that mention passwords, tokens, secrets or keys, long random-looking strings and PEM blocks with <code>[redacted]</code>. A secret split across blocks or in an unusual form can get through. Share only recordings you are comfortable sending to your model provider, and keep sensitive sessions <a href="recordings.html">private</a>.</li>

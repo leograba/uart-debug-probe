@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -55,7 +55,7 @@
 
 <div class="note danger" id="evaluation"><span class="ico">!</span><div><strong>Read this before you install any firmware</strong>
 Private bench evaluation only. Both firmware 3.0.0 images supplied with tznprobe 4.0 use non-unique USB IDs. Use only on your own test boards. Do not manufacture, sell or redistribute devices with this firmware installed.</div></div>
-<p>This covers both boards. The ESP32-S3 firmware uses <a href="https://pid.codes/1209/0001/">1209:0001</a>, a test ID that pid.codes shares among all experiments. The Pico W firmware uses 2E8A:0004, the ID of the older PicoProbe. Older Pico W firmware uses the same ID. Neither is reserved for tznprobe, so another device can show the same numbers. No approval by pid.codes or a chip vendor is implied.</p>
+<p>This covers both boards. The same limits apply to firmware 3.1.0, which comes with tznprobe 4.1. The ESP32-S3 firmware uses <a href="https://pid.codes/1209/0001/">1209:0001</a>, a test ID that pid.codes shares among all experiments. The Pico W firmware uses 2E8A:0004, the ID of the older PicoProbe. Older Pico W firmware uses the same ID. Neither is reserved for tznprobe, so another device can show the same numbers. No approval by pid.codes or a chip vendor is implied.</p>
 
 <figure><div class="frame"><img src="assets/img/overview.svg" width="960" height="450" alt="A Pico W in the middle. Three wires run from its top-left pins to Target A and three more from its middle-left pins to Target B. One USB cable runs to a laptop that lists three serial ports: console, UART0 and UART1."></div><figcaption><b>What you are building,</b> shown with a Pico W. Each target needs three wires, and Wi-Fi can replace the USB cable later. An ESP32-S3 takes a third target.</figcaption></figure>
 
@@ -173,6 +173,7 @@ Firmware 3.0.0 needs tznprobe 4.0. A 3.x app does not offer it, and calls 2.3.0 
     <tr><td>Disconnect all targets</td><td>The UART pins are not driven while the board restarts.</td></tr>
     <tr><td>Switch off every <a href="control.html#maintenance">target control</a> output and stop lab workers</td><td>The probe refuses to restart while an output is on or a channel is reserved, because a restart would drop the target's supply.</td></tr>
     <tr><td>Close terminals, tunnels, virtual ports and monitors, and turn off <a href="diagnostics.html">diagnostics</a></td><td>A busy probe refuses to restart into recovery mode. Every USB and Wi-Fi session would drop anyway.</td></tr>
+    <tr><td>On an ESP32-S3, export and clear any <a href="recordings.html#probe">probe capture</a></td><td>An armed capture keeps the probe busy, so the update is refused. A frozen one is erased by the restart, without a warning.</td></tr>
   </tbody>
 </table></div>
 <p>Your Wi-Fi pairing survives an update, including the step from 2.3.0 to 3.0.0 on a Pico W: the keys are stored in a part of the flash that the installer never writes. Keep your saved profile as it is.</p>

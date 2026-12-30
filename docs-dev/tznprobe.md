@@ -548,3 +548,34 @@ and firmware revision checks across 15 files. The live guide linked all 13
 manifest entries and displayed the evaluation warning. The released Linux
 x86-64 CLI downloaded a byte-identical image for each connected probe.
 This verifies downloads, not a physical target or native Windows/macOS USB.
+
+## Guide round for the 4.1 probe capture
+
+The guide calls the on-device recorder "probe capture" and keeps
+"recording" for the history on the host. `pages.yml` now needs v4.1.0.
+
+Checked on Linux with the unwired bench S3, firmware 3.1.0 (4807d52),
+CLI 4.1.0 and internal loopback, UART C:
+
+- A `--private` terminal's bytes landed in an armed capture. The export
+  ended at the last trigger byte and the text after it was absent.
+- `capture start --baud 57600` was accepted and ignored. The UART kept
+  9600 baud from the previous, closed terminal.
+- While armed, `reboot` answered busy, `loopback on` failed with -16, and
+  start and export were refused. Start was also refused while frozen.
+  An existing file was not overwritten and `--via wifi` was refused.
+- 262,295 bytes sent at 115200 baud came back identical in the export,
+  which took 7.1 s. A full buffer is estimated from that at half a minute.
+- Two attempts to fill the buffer faster failed: terminals at 921600 and
+  460800 baud exited early, the second with `USB backpressure timeout`.
+  Not investigated, and the capture status was not read in those runs.
+
+All channels were cleared and returned to 115200 baud and live mode.
+
+Open points from reading the code, not tested:
+
+- A break, framing or parity error freezes a capture with `lost=1`.
+  A target that is power cycled may pull RX low and end an armed capture
+  before its boot is recorded. Check this with a wired target first.
+- The host's busy message does not name an armed capture. `sessions` does
+  not show it either.

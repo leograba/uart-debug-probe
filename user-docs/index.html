@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main class="cover">
@@ -92,15 +92,16 @@
     <tr><td>Board to get</td><td>The original Pico W with the RP2040</td><td>DevKitC-1 style, 16 MB flash and 8 MB PSRAM, with its own native USB connector</td></tr>
     <tr><td>UARTs over USB</td><td>Plain serial ports. Any serial app can open them directly</td><td>Through tznprobe: terminal, tunnel or virtual port</td></tr>
     <tr><td>Serial apps on Windows</td><td>No extra driver</td><td>Need a <a href="serial-apps.html#windows">virtual COM port pair driver</a>. The tznprobe terminal and tunnel do not</td></tr>
+    <tr><td>Capture on the probe while no computer is listening</td><td>No</td><td>Yes, the <a href="recordings.html#probe">newest 1 MiB of each UART</a>, once you arm it</td></tr>
     <tr><td>Recovery</td><td>BOOTSEL button and a USB drive</td><td>BOOT and RST buttons</td></tr>
     <tr><td>Wi-Fi, recordings, agents, labgrid, target control</td><td>Yes</td><td>Yes</td></tr>
   </tbody>
 </table></div>
-<p class="fine">Firmware 3.0.0 is for private bench evaluation on your own boards. <a href="get-started.html#evaluation">Read the notice</a> before you install it.</p>
+<p class="fine">Firmware 3.0.0 and 3.1.0 are for private bench evaluation on your own boards. <a href="get-started.html#evaluation">Read the notice</a> before you install it.</p>
 
 <h2 class="section" id="privacy">What stays on your computer</h2>
 <div class="grid">
-  <a class="card" href="recordings.html"><h3>Recording is local</h3><p>Sessions save what the target prints for seven days or 1 GiB, on your computer only. Mark a session private to save nothing.</p><span class="go">Recordings →</span></a>
+  <a class="card" href="recordings.html"><h3>Recording is local</h3><p>Sessions save what the target prints for seven days or 1 GiB, on your computer only. A private session is not saved there.</p><span class="go">Recordings →</span></a>
   <a class="card" href="agents.html#approve"><h3>Sharing asks first</h3><p>An agent's request to read a recording or touch a UART waits for your answer. A question to a model is shown to you before it is sent.</p><span class="go">Approvals →</span></a>
   <a class="card" href="agents.html#limits"><h3>Know the limits</h3><p>Approvals cover tznprobe's own tools. An agent with a shell needs its own sandbox, and filters can miss a secret.</p><span class="go">Read the limits →</span></a>
 </div>

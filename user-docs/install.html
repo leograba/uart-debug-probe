@@ -44,7 +44,7 @@
           <li><a href="carrier.html">Carrier concept</a></li>
         </ol>
       </nav>
-      <p class="meta">Firmware 2.0.x through 3.0.x for the Pico W, 3.0.x for the ESP32-S3.<br>
+      <p class="meta">Firmware 2.0.x through 3.1.x for the Pico W, 3.0.x and 3.1.x for the ESP32-S3.<br>
         <a href="https://github.com/leograba/uart-debug-probe">Source on GitHub</a></p>
     </header>
     <main>
@@ -66,7 +66,7 @@
 </table></div>
 <p>An archive holds the program, named <code>tznprobe</code> or <code>tznprobe-gui</code> (<code>.exe</code> on Windows, <code>tznprobe.app</code> for the macOS desktop app), and <code>THIRD-PARTY.txt</code> with the licenses of the bundled components. The Linux command-line archive adds the optional <a href="serial-apps.html#dev-links"><code>tznprobe-dev-links</code></a> script.</p>
 <div class="note"><span class="ico">i</span><div><strong>You do not need to download the firmware</strong>
-Either app fetches the firmware for your <a href="index.html#boards">Pico W or ESP32-S3</a>, checks it and installs it, as described in <a href="get-started.html">Set up the probe</a>. Firmware 3.0.0 is for <a href="get-started.html#evaluation">private bench evaluation only</a>. The release also lists the firmware files for <a href="get-started.html#offline">offline use</a>. A Pico W that still runs firmware 2.x, even one that calls itself UART Debug Probe, works with the current apps.</div></div>
+Either app fetches the firmware for your <a href="index.html#boards">Pico W or ESP32-S3</a>, checks it and installs it, as described in <a href="get-started.html">Set up the probe</a>. Firmware 3.0.0 and 3.1.0 are for <a href="get-started.html#evaluation">private bench evaluation only</a>. The release also lists the firmware files for <a href="get-started.html#offline">offline use</a>. A Pico W that still runs firmware 2.x, even one that calls itself UART Debug Probe, works with the current apps.</div></div>
 
 <h2 id="verify">Verify what you downloaded</h2>
 <p>Download <code>SHA256SUMS</code> from the same release into the same folder and compare the checksums before you run anything.</p>
@@ -134,6 +134,7 @@ A saved profile is never changed afterwards, and pairing saves its own. If you w
     <tr><td><code>tznprobe tunnel</code></td><td>Serves a UART to <a href="automation.html">labgrid, pySerial and other RFC 2217 clients</a>.</td></tr>
     <tr><td><code>tznprobe attach</code>, <code>detach</code></td><td>Create and remove a <a href="serial-apps.html">virtual serial port</a>.</td></tr>
     <tr><td><code>tznprobe history</code></td><td>Lists, reads, pins and deletes <a href="recordings.html">recordings</a>.</td></tr>
+    <tr><td><code>tznprobe capture</code></td><td><a href="recordings.html#probe">Captures on an ESP32-S3 probe</a> while no session is open. Over USB.</td></tr>
     <tr><td><code>tznprobe session</code></td><td>Keeps a UART open for <a href="workflows.html#session">scripts</a>.</td></tr>
     <tr><td><code>tznprobe target</code></td><td>Describes a board and <a href="targets.html">analyzes its boots</a>.</td></tr>
     <tr><td><code>tznprobe workflow</code></td><td>Runs a <a href="workflows.html#workflow">repeatable check</a> or a fixture pulse.</td></tr>
