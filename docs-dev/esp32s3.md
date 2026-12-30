@@ -71,7 +71,28 @@ offset zero. Preserve the storage partition beginning at 0x3b0000.
 
 **Private lab builds only.** The temporary [1209:0001](https://pid.codes/1209/0001/)
 identifier is shared with other experiments. Do not redistribute devices
-with it. A production allocation is required for release.
+with it. Release requires an allocation or documented permission to use
+a shared identity for the exact implementation.
+
+### Shared USB identity review
+
+The [Espressif FAQ](https://docs.espressif.com/projects/esp-faq/en/latest/esp-faq-en-master.pdf)
+ties default TinyUSB PIDs to TinyUSB. Both CDC functions here use Zephyr
+USBD. Matching the class codes alone does not establish eligibility.
+The [fixed Serial/JTAG controller](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/usb-serial-jtag-console.html)
+has only one CDC port. Using it would require separating management and
+target frames on one stream and distinguishing running firmware from ROM
+before opening a recovery session. Never copy the ROM ID into OTG descriptors.
+
+For a shared ID, validate the product on every OS. Windows discovery in
+`tznprobe-transport` currently treats a replacement S3 pair as dedicated.
+Before switching, test rejection of unrelated devices with matching IDs,
+serial lengths and interface counts, including during firmware selection.
+
+The [Raspberry Pi registry](https://github.com/raspberrypi/usb-pid)
+lists 2E8A:0004 for historical PicoProbe. Preserve legacy discovery.
+No general permission for the current three-CDC layout was identified
+in the SDK UART entries. Review the Pico identity independently.
 
 The console is interface 0. Interface 2 carries framed traffic for all
 three channels. The native host worker owns interface 2 and each client
