@@ -56,7 +56,7 @@
 <h2 id="describe">Describe your target</h2>
 <p>A target description is a small text file. It names a probe and a UART, and lists the pieces of text to look for. It is only data: it cannot run a command, change the line settings or grant any permission.</p>
 <ol class="steps">
-  <li><h3>Start from the example</h3>
+  <li><h3 id="describe-example">Start from the example</h3>
 <pre data-copy><code>tznprobe target example &gt; board.toml</code></pre>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>board.toml</span></div>
 <pre><code>schema = 1
@@ -73,7 +73,7 @@ boot = ["U-Boot 20"]
 stages = ["Starting kernel", "Linux version"]
 ready = ["login:"]
 faults = ["Kernel panic", "Oops:", "watchdog"]</code></pre></div></li>
-  <li><h3>Edit it for your board</h3>
+  <li><h3 id="describe-edit">Edit it for your board</h3>
 <div class="table"><table>
   <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
   <tbody>
@@ -91,7 +91,7 @@ faults = ["Kernel panic", "Oops:", "watchdog"]</code></pre></div></li>
   </tbody>
 </table></div>
     <p>Markers are matched exactly, byte for byte, including case. Use up to 32 different markers of 4 to 256 bytes each. Pick a boot marker that appears exactly once per boot, and leave out anything that changes, such as a build date.</p></li>
-  <li><h3>Check and install it</h3>
+  <li><h3 id="describe-install">Check and install it</h3>
 <pre data-copy><code>tznprobe target validate board.toml
 tznprobe target import board.toml</code></pre>
     <p>Both print the description as JSON when it is valid. <code>import</code> stores a copy in your tznprobe profile. Later edits to <code>board.toml</code> change nothing until you remove the target and import it again.</p></li>
@@ -164,15 +164,15 @@ When a <a href="agents.html">coding agent</a> analyzes a recording, it receives 
 <h2 id="three">Two good boards, one that fails</h2>
 <p>With an ESP32-S3 probe you can keep three consoles open at once. With a Pico W, record two boards, then the third.</p>
 <ol class="steps">
-  <li><h3>Describe each board</h3><p>Write one description per board with the same markers and its own <code>name</code> and <code>uart</code>, for example <code>good-a</code> on 0, <code>good-b</code> on 1 and <code>suspect</code> on 2, and import all three. On a Pico W, give <code>suspect</code> UART 0 or 1 and connect it in place of a good board once that one is recorded.</p></li>
-  <li><h3>Open the consoles, then power the boards</h3><p>Open one <a href="usage.html#open">terminal</a> per UART first. A recording only holds what arrives while a session is open.</p></li>
-  <li><h3>Analyze each recording</h3>
+  <li><h3 id="three-describe">Describe each board</h3><p>Write one description per board with the same markers and its own <code>name</code> and <code>uart</code>, for example <code>good-a</code> on 0, <code>good-b</code> on 1 and <code>suspect</code> on 2, and import all three. On a Pico W, give <code>suspect</code> UART 0 or 1 and connect it in place of a good board once that one is recorded.</p></li>
+  <li><h3 id="three-open">Open the consoles, then power the boards</h3><p>Open one <a href="usage.html#open">terminal</a> per UART first. A recording only holds what arrives while a session is open.</p></li>
+  <li><h3 id="three-analyze">Analyze each recording</h3>
 <pre data-copy><code>tznprobe history list
 tznprobe target analyze good-a ID_A
 tznprobe target analyze good-b ID_B
 tznprobe target analyze suspect ID_C</code></pre>
 <p>Two good boots show which stages always appear and how much their timing varies. Look for the first stage the suspect never reached, then read the recording from there.</p></li>
-  <li><h3>Compare on the same UART</h3><p><code>compare</code> accepts two recordings of one description only. To use it, move the suspect to the UART of a good board, record a boot there and compare it with that board's recording. This also rules out the wire and the UART.</p></li>
+  <li><h3 id="three-compare">Compare on the same UART</h3><p><code>compare</code> accepts two recordings of one description only. To use it, move the suspect to the UART of a good board, record a boot there and compare it with that board's recording. This also rules out the wire and the UART.</p></li>
 </ol>
 <p>A <a href="agents.html">coding agent</a> can read all three recordings and point at the difference. It asks you before it reads each one. A missing line proves nothing if the recording is marked incomplete.</p>
 

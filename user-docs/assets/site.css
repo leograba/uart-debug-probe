@@ -137,6 +137,7 @@
   --grid-gutter: 1.5rem;
   --layout-measure: 45rem;
   --layout-sidenav-width: 15rem;
+  --layout-toc-width: 13rem;
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light dark;
@@ -268,6 +269,33 @@ main { padding: var(--space-layout-md) clamp(1rem, 5vw, var(--space-page-padding
   main { padding-top: var(--space-layout-sm); }
 }
 
+/* On this page: section links on the right, added by site.js. The column is
+   reserved before the script runs, so the text does not move. The cover and
+   narrower windows go without. */
+.toc { display: none; }
+@media (min-width: 1280px) and (scripting: enabled) {
+  .shell:has(> main:not(.cover)) { grid-template-columns: var(--layout-sidenav-width) minmax(0, 1fr) var(--layout-toc-width); }
+  .shell:has(> main:not(.cover)) main {
+    /* Give way to the tables first: 2rem at 1280px, the usual 4rem from 1440px */
+    padding-left: clamp(2rem, 20vw - 14rem, var(--space-page-padding)); padding-right: var(--space-component-lg);
+  }
+  .toc {
+    display: block; position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto;
+    padding: var(--space-layout-md) var(--space-component-md) var(--space-component-lg) 0;
+    font-size: .875rem; line-height: 1.25rem;
+  }
+  .toc p { margin: 0 0 var(--space-component-xs); padding-left: var(--space-component-md); font-weight: 600; }
+  .toc ul { list-style: none; margin: 0; padding: 0; border-left: var(--border-width-1) solid var(--color-border-default); }
+  .toc a {
+    display: block; margin-left: -1px; padding: .375rem var(--space-component-xs) .375rem var(--space-component-md);
+    border-left: 2px solid transparent; color: var(--color-text-secondary); text-decoration: none;
+  }
+  .toc .sub a { padding-left: var(--space-component-xl); }
+  .toc a:hover { color: var(--color-text-primary); background: var(--color-state-hover); }
+  .toc a[aria-current] { color: var(--color-text-brand); border-left-color: var(--color-text-brand); font-weight: 500; }
+  .toc a:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+}
+
 /* Type. One H1 per page; sizes step down below 1200px and 768px. */
 h1, h2, h3 { font-weight: 700; margin: 0; }
 h1 { font-size: 2.25rem; line-height: 3rem; letter-spacing: -.01em; margin-bottom: var(--space-component-sm); text-wrap: balance; } /* heading-3 */
@@ -339,6 +367,24 @@ pre .hi { font-weight: 500; }
 .term .bar i { width: .5rem; height: .5rem; border-radius: var(--radius-pill); background: var(--color-border-default); }
 .term .bar span { margin-left: var(--space-component-2xs); }
 .term pre { margin: 0; border-radius: 0; }
+/* Heading links, added by site.js. The icon turns into a check once copied. */
+.anchor {
+  display: inline-flex; vertical-align: middle; width: 1.5rem; height: 1.5rem; margin-left: var(--space-component-2xs);
+  border-radius: var(--radius-sm); color: var(--color-text-secondary); opacity: 0;
+}
+.anchor::before {
+  content: ""; width: 1.125rem; height: 1.125rem; margin: auto; background: currentColor;
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}
+.anchor.copied::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E");
+}
+:is(h2, h3):hover > .anchor, .anchor:focus-visible, .anchor.copied { opacity: 1; }
+.anchor:hover, .anchor.copied { color: var(--color-text-link); background: var(--color-state-hover); }
+@media (hover: none) { .anchor { opacity: 1; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 .copy {
   position: absolute; top: var(--space-component-xs); right: var(--space-component-xs);
   min-height: 1.75rem; padding: 0 var(--space-component-sm); border-radius: var(--radius-control);
@@ -491,6 +537,6 @@ footer {
   html { scroll-behavior: auto; }
 }
 @media print {
-  .side, .pager, .copy { display: none; }
-  .shell { display: block; }
+  .side, .toc, .pager, .copy, .anchor { display: none; }
+  .shell, .shell:has(> main:not(.cover)) { display: block; }
 }

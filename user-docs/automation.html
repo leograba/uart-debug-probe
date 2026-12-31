@@ -82,11 +82,11 @@ The tunnel listens on <code>127.0.0.1</code> only, but any program or user on th
 <h2 id="labgrid">labgrid</h2>
 <p>In labgrid, the tunnel is a <code>NetworkSerialPort</code> resource and the standard <code>SerialDriver</code> binds to it. No exporter and no tznprobe-specific driver are needed on the computer that runs the tunnel.</p>
 <ol class="steps">
-  <li><h3>Install labgrid</h3>
+  <li><h3 id="labgrid-install">Install labgrid</h3>
     <p>Use a Python virtual environment. tznprobe itself does not need Python.</p>
 <pre data-copy><code><span class="p">$ </span>python3 -m venv venv
 <span class="p">$ </span>venv/bin/pip install labgrid</code></pre></li>
-  <li><h3>Describe the target</h3>
+  <li><h3 id="labgrid-describe">Describe the target</h3>
     <p>Save this as <code>lab.yaml</code>. The port is the one you gave to <code>--local</code>.</p>
 <pre data-copy><code>targets:
   main:
@@ -98,13 +98,13 @@ The tunnel listens on <code>127.0.0.1</code> only, but any program or user on th
         protocol: rfc2217
     drivers:
       SerialDriver: {}</code></pre></li>
-  <li><h3>Use the console in a test</h3>
+  <li><h3 id="labgrid-test">Use the console in a test</h3>
     <p>Save this as <code>test_console.py</code>. It sends a newline and expects the target to answer.</p>
 <pre data-copy><code>def test_console_answers(target):
     console = target.get_driver("SerialDriver")
     console.write(b"\n")
     assert console.read(size=1, timeout=5)</code></pre></li>
-  <li><h3>Run it with the tunnel open</h3>
+  <li><h3 id="labgrid-run">Run it with the tunnel open</h3>
 <pre data-copy><code><span class="p">$ </span>venv/bin/pytest --lg-env lab.yaml test_console.py</code></pre></li>
 </ol>
 <p>For two targets, start a tunnel for each UART and add a second target to the file with the other port. Higher-level labgrid drivers that sit on a console, such as the shell and U-Boot drivers, bind to this <code>SerialDriver</code> like to any other.</p>

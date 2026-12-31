@@ -105,7 +105,7 @@ tznprobe: expect timed out
 <p>A workflow is a short file of steps for one <a href="targets.html">installed target</a>. tznprobe opens that target's UART, runs the steps in order, stops at the first failure and prints one report. A workflow cannot loop, branch, run a program on your computer or use what the target printed in a later step.</p>
 <figure><div class="frame"><img src="assets/img/workflow.svg" width="960" height="300" alt="A workflow as a row of steps. First you review a preview that names the probe, UART, link and every step. Then the run opens the UART, optionally pulses the reset line once, sends text, and waits for a marker within a time limit. Any fault marker from the target description stops the run. The run ends with one report: steps completed, bytes received, the recording ID and the failed step, if any."></div><figcaption><b>Review, run, report.</b> The fault markers of the target description are watched during every wait.</figcaption></figure>
 <ol class="steps">
-  <li><h3>Write the steps</h3>
+  <li><h3 id="workflow-write">Write the steps</h3>
 <pre data-copy><code>tznprobe workflow example &gt; check.toml</code></pre>
     <p>The example waits up to 30 seconds for the target's ready marker. A fuller one:</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>check.toml</span></div>
@@ -138,7 +138,7 @@ seconds = 30</code></pre></div>
   </tbody>
 </table></div>
     <p>A workflow has 1 to 32 steps, and its waits add up to 300 seconds at most.</p></li>
-  <li><h3>Preview it</h3>
+  <li><h3 id="workflow-preview">Preview it</h3>
     <p>The preview resolves the target and shows what would happen. It opens nothing.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session, wrapped</span></div>
 <pre><code><span class="p">$ </span>tznprobe workflow run check.toml --preview
@@ -146,7 +146,7 @@ seconds = 30</code></pre></div>
  "plan":{"target":"linux-board","steps":[{"action":"send","text":"\r"}, … ]},
  "ready":["login:"],"faults":["Kernel panic","Oops:","watchdog"]}</code></pre></div>
     <p>Check the probe, the UART and the link, and that <code>gpio</code> is <code>null</code> unless you mean to pulse a line.</p></li>
-  <li><h3>Run it</h3>
+  <li><h3 id="workflow-run">Run it</h3>
 <pre data-copy><code>tznprobe workflow run check.toml</code></pre>
     <p>tznprobe shows the same facts as plain lines and waits for you to type <code>run</code>:</p>
 <pre><code>Target linux-board on probe bench, UART0 over USB, 115200 baud
@@ -232,14 +232,14 @@ Never wire these pins straight to a board, and never power anything from them. P
 
 <h3 id="pulse-enable">Enable and send a pulse</h3>
 <ol class="steps">
-  <li><h3>Declare the fixture</h3>
+  <li><h3 id="pulse-declare">Declare the fixture</h3>
     <p>Once your fixture is wired and checked, set <code>reset_connected = true</code> or <code>power_button_connected = true</code> in the <a href="targets.html#describe">target description</a>, then remove and import the target again. Without it, pulses are refused with <i>confirm the connected fixture in the installed target description</i>.</p></li>
-  <li><h3>Preview</h3>
+  <li><h3 id="pulse-preview">Preview</h3>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
 <pre><code><span class="p">$ </span>tznprobe workflow pulse linux-board reset --preview
 {"gpio":2,"probe":"bench","uart":0,"via":"Usb","baud":115200,"record_rx":false,"plan":{"target":"linux-board","steps":[{"action":"reset"}]},"ready":["login:"],"faults":["Kernel panic","Oops:","watchdog"]}</code></pre></div>
     <p><code>gpio</code> is the pin that will be pulled low.</p></li>
-  <li><h3>Send it</h3>
+  <li><h3 id="pulse-send">Send it</h3>
 <pre data-copy><code>tznprobe workflow pulse linux-board reset</code></pre>
     <p>Type <code>run</code> to confirm. The other button is <code>power-button</code>. In a workflow file, the same actions are the steps <code>reset</code> and <code>power_button</code>.</p></li>
 </ol>

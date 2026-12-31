@@ -70,14 +70,14 @@
 
 <h2 id="labgrid">labgrid on the worker</h2>
 <ol class="steps">
-  <li><h3>Check the target against the probe</h3>
+  <li><h3 id="labgrid-check">Check the target against the probe</h3>
 <pre><code><span class="p">$ </span>tznprobe labgrid doctor linux-board --via usb
 {"target":"linux-board","uart":0,"baud":115200,"via":"Usb","leased":false,"supply":true,"reset":true,"recovery":true}</code></pre>
 <p>This reads the probe and reports which outputs are enabled and whether something has reserved the channel.</p></li>
-  <li><h3>Generate the configuration</h3>
+  <li><h3 id="labgrid-generate">Generate the configuration</h3>
 <pre data-copy><code>tznprobe labgrid export linux-board --via usb &gt; lab.yaml</code></pre>
 <p>The export is built from the saved description without touching the probe. It is JSON, which labgrid reads as YAML. It holds a serial port on <code>127.0.0.1:2217</code> and, if the supply is wired, an <code>ExternalPowerDriver</code> whose commands are <code>tznprobe power on|off|cycle linux-board --via usb --yes</code>. Change the serial port with <code>--serial-port</code>.</p></li>
-  <li><h3>Keep the serial tunnel open</h3>
+  <li><h3 id="labgrid-tunnel">Keep the serial tunnel open</h3>
 <pre data-copy><code>tznprobe tunnel --probe bench --uart 0 --baud 115200 --via usb --local 2217</code></pre>
 <p>Use the probe, UART and speed of the target. See <a href="automation.html#labgrid">labgrid over RFC 2217</a> for the tunnel itself.</p></li>
 </ol>

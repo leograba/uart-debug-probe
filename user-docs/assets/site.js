@@ -70,3 +70,95 @@ for (const block of document.querySelectorAll("pre[data-copy]")) {
   });
   block.append(button);
 }
+
+// Section links. Every heading that is not inside a card has an id in the page.
+const headings = [...document.querySelectorAll("main :is(h2, h3)[id]")];
+
+// "On this page", beside the text in wide windows. Steps are left out: they
+// are read in order, and their own links are enough. The cover has no list.
+const listed = headings.filter((heading) => !heading.closest(".steps"));
+const main = document.querySelector("main:not(.cover)");
+if (main && listed.length) {
+  const toc = document.createElement("aside");
+  toc.className = "toc";
+  toc.innerHTML = '<nav aria-labelledby="toc-title"><p id="toc-title">On this page</p><ul></ul></nav>';
+  const links = listed.map((heading) => {
+    const item = document.createElement("li");
+    if (heading.tagName === "H3") item.className = "sub";
+    const link = document.createElement("a");
+    link.href = `#${heading.id}`;
+    link.textContent = heading.textContent;
+    item.append(link);
+    toc.querySelector("ul").append(item);
+    return link;
+  });
+  main.after(toc);
+
+  // Mark the last section whose heading has passed the top of the window.
+  const line = 80;
+  let current;
+  const mark = () => {
+    const top = (heading) => heading.getBoundingClientRect().top;
+    let index = listed.findLastIndex((heading) => top(heading) <= line);
+    const root = document.documentElement;
+    if (scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 2) {
+      // The end of the page: the last sections cannot reach the top. Prefer
+      // the one that was asked for.
+      const asked = listed.findIndex((heading) => `#${heading.id}` === location.hash);
+      index = asked > index ? asked : listed.length - 1;
+    }
+    if (links[index] === current) return;
+    current?.removeAttribute("aria-current");
+    current = links[index];
+    if (!current) return;
+    current.setAttribute("aria-current", "true");
+    // Keep it in view in a long list, without moving the page.
+    const box = toc.getBoundingClientRect();
+    const row = current.getBoundingClientRect();
+    if (row.top < box.top) toc.scrollTop -= box.top - row.top + line;
+    else if (row.bottom > box.bottom) toc.scrollTop += row.bottom - box.bottom + line;
+  };
+  let waiting = false;
+  const update = () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => {
+      waiting = false;
+      mark();
+    });
+  };
+  for (const event of ["scroll", "resize", "hashchange", "load"]) addEventListener(event, update);
+  update();
+}
+
+// A link to copy after each heading. It is a normal link too: following it
+// puts the same address in the address bar, even when copying is not allowed.
+const notice = document.createElement("div");
+notice.className = "sr-only";
+notice.setAttribute("role", "status");
+document.body.append(notice);
+for (const heading of headings) {
+  const link = document.createElement("a");
+  link.className = "anchor";
+  link.href = `#${heading.id}`;
+  link.title = "Copy link";
+  link.setAttribute("aria-label", `Copy link to ${heading.textContent}`);
+  let timer;
+  link.addEventListener("click", async (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    try {
+      await navigator.clipboard.writeText(link.href);
+    } catch {
+      notice.textContent = "Not copied. The link is in the address bar.";
+      return;
+    }
+    notice.textContent = "Link copied";
+    link.classList.add("copied");
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      link.classList.remove("copied");
+      notice.textContent = "";
+    }, 1600);
+  });
+  heading.append(link);
+}

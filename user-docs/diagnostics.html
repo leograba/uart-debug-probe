@@ -64,12 +64,12 @@ Diagnostics transmit test data on every UART. Unplug every target before you sta
 <h2 id="selftest">Self-test: internal loopback</h2>
 <p>The self-test joins each UART's transmitter to its own receiver inside the chip. Whatever you send on a UART comes straight back, through the same USB path and queues used in normal operation. No wires are needed.</p>
 <ol class="steps">
-  <li><h3>Turn it on from the console</h3>
+  <li><h3 id="selftest-on">Turn it on from the console</h3>
 <pre><code><span class="p">uart:~$ </span>selftest on
 selftest enabled</code></pre></li>
-  <li><h3>Type into a UART</h3>
+  <li><h3 id="selftest-type">Type into a UART</h3>
     <p>Open one of the UARTs in another terminal, for example with <code>tznprobe terminal --uart 0</code>. Every character you type should be echoed back.</p></li>
-  <li><h3>Turn it off</h3>
+  <li><h3 id="selftest-off">Turn it off</h3>
 <pre><code><span class="p">uart:~$ </span>selftest off
 selftest disabled</code></pre></li>
 </ol>
@@ -82,16 +82,16 @@ selftest disabled</code></pre></li>
 
 <p>On an ESP32-S3 the test does not start while a session is open or a <a href="recordings.html#probe">probe capture</a> is armed. The console answers <code>Mode change failed (-16)</code>.</p>
 <ol class="steps">
-  <li><h3>Fit the jumpers with USB unplugged</h3>
+  <li><h3 id="loopback-fit">Fit the jumpers with USB unplugged</h3>
     <p><b>Pico W:</b> join GP0 to GP1 (pins 1 and 2) and GP8 to GP9 (pins 11 and 12).</p>
     <p><b>ESP32-S3:</b> join GPIO17 to GPIO18, GPIO15 to GPIO16 and GPIO13 to GPIO14. The <a href="wiring.html#s3">pinout</a> shows where they are.</p></li>
-  <li><h3>Reconnect and start the test</h3>
+  <li><h3 id="loopback-start">Reconnect and start the test</h3>
 <pre><code><span class="p">uart:~$ </span>loopback on
 loopback enabled
 UART0: UART Debug Probe Loopback
 UART1: UART Debug Probe Loopback</code></pre>
     <p>The message keeps the firmware's earlier name, UART Debug Probe. The result lines, one per UART, repeat every five seconds, and the LED starts its <a href="#led">blink pattern</a>.</p></li>
-  <li><h3>Stop and remove the jumpers</h3>
+  <li><h3 id="loopback-stop">Stop and remove the jumpers</h3>
 <pre><code><span class="p">uart:~$ </span>loopback off
 loopback disabled</code></pre></li>
 </ol>

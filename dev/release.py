@@ -419,7 +419,7 @@ def guide(tag, site, repo, strict=True, released=False):
         heading = (
             '<h3 id="firmware-download">Firmware downloads</h3>'
             f"<p><strong>{html.escape(firmware.EVALUATION)}</strong></p>"
-            f"<h3>Pico W firmware {version} · RP2040</h3>"
+            f'<h3 id="firmware-pico">Pico W firmware {version} · RP2040</h3>'
         )
     fw_links = (
         f"{heading}"
@@ -435,12 +435,12 @@ def guide(tag, site, repo, strict=True, released=False):
     )
     if esp is not None:
         fw_links += (
-            f"<h3>ESP32-S3 N16R8 firmware {version}</h3>"
+            f'<h3 id="firmware-s3">ESP32-S3 N16R8 firmware {version}</h3>'
             f'<p>Use the native USB connector. <a href="{url}/{binary}">{binary}</a> · '
             f'<a href="{url}/{side}">metadata</a> · <a href="{url}/{extras[2]}">notices</a></p>'
         )
     downloads = (
-        f'<section class="content" id="release-downloads"><h2>Downloads · {tag}</h2>'
+        f'<section class="content" id="release-downloads"><h2 id="downloads">Downloads · {tag}</h2>'
         '<div class="table"><table><thead><tr><th>Platform</th><th>Desktop app</th>'
         f"<th>Command line</th></tr></thead><tbody>{rows}</tbody></table></div>"
         f"{fw_links}"

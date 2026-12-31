@@ -194,9 +194,9 @@
 <h2 id="isolate">Probe or wiring?</h2>
 <p>When a target stays silent, split the problem in three checks. Disconnect the target for the first two.</p>
 <ol class="steps">
-  <li><h3>Run the self-test</h3><p><code>selftest on</code>, then type into a terminal on that UART. An echo proves USB and the firmware. <a href="diagnostics.html#selftest">Details</a>.</p></li>
-  <li><h3>Run the jumper loopback</h3><p>Fit the jumpers and run <code>loopback on</code>. A pass proves the pins. <a href="diagnostics.html#loopback">Details</a>.</p></li>
-  <li><h3>Suspect the link to the target</h3><p>If both pass, the probe is working. Recheck the crossover, the ground wire, the <a href="wiring.html#voltage">voltage level</a> and the target's baud rate.</p></li>
+  <li><h3 id="isolate-selftest">Run the self-test</h3><p><code>selftest on</code>, then type into a terminal on that UART. An echo proves USB and the firmware. <a href="diagnostics.html#selftest">Details</a>.</p></li>
+  <li><h3 id="isolate-loopback">Run the jumper loopback</h3><p>Fit the jumpers and run <code>loopback on</code>. A pass proves the pins. <a href="diagnostics.html#loopback">Details</a>.</p></li>
+  <li><h3 id="isolate-target">Suspect the link to the target</h3><p>If both pass, the probe is working. Recheck the crossover, the ground wire, the <a href="wiring.html#voltage">voltage level</a> and the target's baud rate.</p></li>
 </ol>
 
 <h2 id="recover">Recover an unresponsive probe</h2>

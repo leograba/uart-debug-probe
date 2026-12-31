@@ -109,7 +109,7 @@ Espressif's <a href="https://documentation.espressif.com/esp32-s3_datasheet_en.p
 
 <h2 id="recipe">Set it up</h2>
 <ol class="steps">
-  <li><h3>Describe the wiring</h3>
+  <li><h3 id="recipe-wiring">Describe the wiring</h3>
 <p>Start from a <a href="targets.html#describe">target description</a>. Set <code>schema = 2</code>, say which lines are wired, and optionally name one recovery recipe.</p>
 <pre data-copy><code>schema = 2
 name = "linux-board"
@@ -133,7 +133,7 @@ setup_ms = 100
 sample_ms = 3000</code></pre>
 <pre data-copy><code>tznprobe target import board.toml</code></pre>
 <p>Descriptions with <code>schema = 1</code> keep working and only allow the <a href="workflows.html#pulse">reset and button pulses</a> of firmware 2.2.</p></li>
-  <li><h3>Pick a recovery recipe, if your board has one</h3>
+  <li><h3 id="recipe-recovery">Pick a recovery recipe, if your board has one</h3>
 <figure><div class="frame"><img src="assets/img/recovery-recipe.svg" width="960" height="330" alt="Two timelines. Cold boot: the supply goes off for the discharge time, the recovery strap is asserted, after the setup time the supply comes on, and after the sample time the strap is released with the supply left on. Reset: the strap is asserted, after the setup time reset is pulsed for 100 milliseconds, and after the sample time the strap is released. The probe's firmware runs each timeline by itself once started."></div><figcaption><b>Two recipes.</b> The firmware runs the whole sequence, so a slow or lost connection cannot stretch a step.</figcaption></figure>
 <div class="table"><table>
   <thead><tr><th><code>method</code></th><th>What the probe does</th><th>Needs</th><th>Limits</th></tr></thead>
@@ -143,12 +143,12 @@ sample_ms = 3000</code></pre>
   </tbody>
 </table></div>
 <p>Take the times from your board's documentation. The recipe only moves the lines. Your own tools must confirm that the board is in recovery and install the image.</p></li>
-  <li><h3>Enable the outputs over USB</h3>
+  <li><h3 id="recipe-enable">Enable the outputs over USB</h3>
 <p>Enabling outputs is only possible over USB, with every channel idle and every output off. Preview first. This example is for a supply switch that is on when high and a strap that is active low.</p>
 <pre data-copy><code>tznprobe control configure linux-board --via usb --supply high --strap low --reset --button --preview</code></pre>
 <p>The preview prints the current settings, the settings that would replace them and a warning. Run it again without <code>--preview</code> to confirm at the prompt. The new settings replace everything set before for this channel, so always pass the full list. Leave out <code>--reset</code> or <code>--button</code> for lines you did not wire.</p>
 <p>In the desktop app: <b>Target control</b>, choose the target, <b>USB</b>, <b>Read state</b>, then set the lines under <b>Fixture settings</b> and choose <b>Review settings</b>.</p></li>
-  <li><h3>Allow Wi-Fi control only if you need it</h3>
+  <li><h3 id="recipe-wifi">Allow Wi-Fi control only if you need it</h3>
 <p>Add <code>--wireless</code> to the same full command. From then on, anyone holding this probe's <a href="wireless.html#keys"><code>control.key</code></a> can run every enabled output on this channel over Wi-Fi. Without it, the key still allows the older reset and button pulses, as before. The probe needs a pairing that has the control key, and the saved profile must hold its address: <code>--host</code> is not accepted for control.</p></li>
 </ol>
 
@@ -207,7 +207,7 @@ sample_ms = 3000</code></pre>
 <h2 id="story">Recover, record, compare</h2>
 <p>A worked example for "yesterday's image booted and today's does not". Two <a href="workflows.html#workflow">workflows</a> carry one physical action each and record the console from before the action until the wait ends.</p>
 <ol class="steps">
-  <li><h3>Put the board into recovery</h3>
+  <li><h3 id="story-recovery">Put the board into recovery</h3>
 <pre data-copy><code>target = "linux-board"
 
 [[steps]]
@@ -220,9 +220,9 @@ seconds = 20</code></pre>
 <pre data-copy><code>tznprobe workflow run recover.toml --preview
 tznprobe workflow run recover.toml</code></pre>
 <p>The preview shows the physical action with the same fields as above. If your loader prints nothing on this UART, the wait ends with <code>marker timeout</code>. That is expected: the recipe has still run, and the report says so under <code>control</code>.</p></li>
-  <li><h3>Install the image with your board's own tool</h3>
+  <li><h3 id="story-install">Install the image with your board's own tool</h3>
 <p>tznprobe does not install anything on the target. Use the loader or flashing tool your board vendor provides, and let it tell you whether recovery mode was reached.</p></li>
-  <li><h3>Record the boot from the first byte</h3>
+  <li><h3 id="story-record">Record the boot from the first byte</h3>
 <pre data-copy><code>target = "linux-board"
 
 [[steps]]
@@ -233,7 +233,7 @@ operation = { action = "cycle", discharge_ms = 1000 }
 action = "ready"
 seconds = 60</code></pre>
 <p>The UART is open before the supply comes back, so the recording starts with the first thing the boot ROM prints. The report names the recording.</p></li>
-  <li><h3>Compare with a good boot</h3>
+  <li><h3 id="story-compare">Compare with a good boot</h3>
 <pre data-copy><code>tznprobe target compare linux-board GOOD_ID NEW_ID</code></pre>
 <p><a href="targets.html#compare">Compare</a> lists the stage that went missing or slowed down. A <a href="agents.html">coding agent</a> can read both recordings and do the same with your approval, or <a href="ask.html">ask a model</a> about the new one.</p></li>
 </ol>

@@ -65,7 +65,7 @@ Preview the result of the build, with a release manifest in `dist/`, using
 | Path | Contents |
 | --- | --- |
 | `index.html` and the other pages | Hand-edited HTML. Each page repeats the same sidebar. `index.html` is the cover. |
-| `assets/site.css`, `assets/site.js` | Styles, the optional copy button and the cover's download button targeting. Pages read fine without JavaScript. |
+| `assets/site.css`, `assets/site.js` | Styles, the optional copy buttons, the "On this page" list, the links to copy beside headings and the cover's download button targeting. Pages read fine without JavaScript. |
 | `llms.txt` | The index for agents: one line per page and the rules an agent should follow. Update it when a page is added or its scope changes. |
 | `assets/img/*.svg` | Generated illustrations. Do not edit them by hand. |
 | `tools/illustrations.py` | Draws every illustration with one palette and one outline per board. |
@@ -116,6 +116,11 @@ Preview the result of the build, with a release manifest in `dist/`, using
   groups: Set up, Serial, AI, Automate, Reference. When adding or renaming
   a page, update the sidebar in every page, the pager links and `llms.txt`. `./probe test` fails on broken links, missing anchors,
   missing images and sidebars that differ.
+- Give every `h2` and `h3` an `id`, except in a card, which is a link
+  already. Start a step's id with its section's, such as `labgrid-install`.
+  Readers copy these links, so keep an id when the heading's text changes.
+  `assets/site.js` builds the "On this page" list from them, without the
+  steps. `./probe test` fails on a missing or repeated id.
 - To change a figure, edit `tools/illustrations.py` and regenerate. Check
   the result in light and dark mode. Colors follow `prefers-color-scheme`,
   and `assets/site.css` uses the same palette.

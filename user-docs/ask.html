@@ -74,10 +74,10 @@ A recording can contain secrets, and with an online provider the excerpt goes to
 
 <h2 id="cli">From the command line</h2>
 <ol class="steps">
-  <li><h3>Find the recording</h3>
+  <li><h3 id="cli-find">Find the recording</h3>
 <pre data-copy><code>tznprobe history list</code></pre>
     <p>Copy the ID of the recording you want to ask about. You can also ask a question with no recording.</p></li>
-  <li><h3>Preview the request</h3>
+  <li><h3 id="cli-preview">Preview the request</h3>
     <p><code>--preview</code> builds the request and prints it. It sends nothing.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
 <pre><code><span class="p">$ </span>tznprobe ask "Which boot stage failed?" --provider ollama --model MODEL \
@@ -93,7 +93,7 @@ A recording can contain secrets, and with an online provider the excerpt goes to
   "clipped": true
 }</code></pre></div>
     <p>Check <code>destination</code>, then read <code>prompt</code>: it is the whole excerpt. <code>access</code> says which credential will be used.</p></li>
-  <li><h3>Send it</h3>
+  <li><h3 id="cli-send">Send it</h3>
     <p>Run the same command without <code>--preview</code>. tznprobe prints the request again and waits for you to type <code>send</code>. The answer is printed when it arrives, within 90 seconds.</p>
 <pre data-copy><code>tznprobe ask "Which boot stage failed?" --provider ollama --model MODEL --recording ID</code></pre></li>
 </ol>

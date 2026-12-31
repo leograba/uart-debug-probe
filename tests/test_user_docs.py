@@ -13,14 +13,20 @@ NOTICE = SITE.parent / "crates/tznprobe-firmware/FIRMWARE-EVALUATION.txt"
 class Page(HTMLParser):
     def __init__(self, path):
         super().__init__()
-        self.ids, self.links, self.files, self.nav, self.alts = set(), [], [], [], []
-        self.in_nav = False
+        self.ids, self.links, self.files, self.nav, self.alts = [], [], [], [], []
+        self.unlinkable = []  # section headings without an id
+        self.in_nav = self.in_card = False
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if "id" in attrs:
-            self.ids.add(attrs["id"])
+            self.ids.append(attrs["id"])
+        if tag == "a":
+            self.in_card = "card" in (attrs.get("class") or "").split()
+        # A card is a link already, so its heading cannot hold another one.
+        if tag in ("h2", "h3") and not self.in_card and "id" not in attrs:
+            self.unlinkable.append(self.getpos()[0])
         if tag == "ol" and not self.nav:
             self.in_nav = True
         if tag == "a" and "href" in attrs:
@@ -36,6 +42,16 @@ class Page(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "ol":
             self.in_nav = False
+        if tag == "a":
+            self.in_card = False
+
+
+def test_every_section_heading_has_a_permanent_unique_anchor():
+    for path in PAGES:
+        page = Page(path)
+        assert not page.unlinkable, f"{path.name}: headings without an id at {page.unlinkable}"
+        repeated = {name for name in page.ids if page.ids.count(name) > 1}
+        assert not repeated, f"{path.name}: {repeated}"
 
 
 def test_pages_share_navigation_and_resolve_local_references():

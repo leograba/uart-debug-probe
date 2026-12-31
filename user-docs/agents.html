@@ -68,7 +68,7 @@
 
 <h2 id="connect">Connect your agent</h2>
 <ol class="steps">
-  <li><h3>Preview the registration</h3>
+  <li><h3 id="connect-preview">Preview the registration</h3>
     <p>Name your agent: <code>claude</code>, <code>codex</code>, <code>hermes</code>, <code>pi</code>, <code>command-code</code> or <code>cline</code>. Without <code>--apply</code> nothing changes. The command prints what it would run.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session, shortened</span></div>
 <pre><code><span class="p">$ </span>tznprobe agent setup claude
@@ -80,11 +80,11 @@
   "applied": false,
   "notice": "May replace a user-level tznprobe entry. Restart the agent after applying. …"
 }</code></pre></div></li>
-  <li><h3>Apply it</h3>
+  <li><h3 id="connect-apply">Apply it</h3>
     <p>This runs your agent's own command to add a server named <code>tznprobe</code> to your user-level configuration, replacing an entry of that name if there is one.</p>
 <pre data-copy><code>tznprobe agent setup claude --apply</code></pre>
     <p>In the desktop app, choose <b>Coding agents</b> in the sidebar. Under <b>Connect an agent</b>, pick the agent and press <b>Register with</b> and its name. <b>Remove registration…</b> undoes it after you confirm.</p></li>
-  <li><h3>Restart the agent and try it</h3>
+  <li><h3 id="connect-try">Restart the agent and try it</h3>
     <p>Start a new agent session and ask in your own words, for example:</p>
 <pre><code>List my tznprobe recordings and tell me whether the latest boot reached the login prompt.</code></pre>
     <p>The agent lists the recordings at once. When it asks to read one, a request appears for you to <a href="#approve">approve</a>.</p></li>

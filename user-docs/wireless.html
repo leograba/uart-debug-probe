@@ -70,16 +70,16 @@
 <div class="note warn"><span class="ico">!</span><div><strong>Pairing replaces everything</strong>
 It stores a new network and a new set of keys on the probe and restarts it: five keys for a Pico W, or four with firmware older than 2.2, and seven for an ESP32-S3. Keys from an earlier pairing stop working on every computer. Pair a new probe, or pair again on purpose to change the network or the keys. To add a computer to an existing pairing, <a href="#import">import the keys</a>.</div></div>
 <ol class="steps">
-  <li><h3>Free the probe</h3>
+  <li><h3 id="pair-free">Free the probe</h3>
     <p>Close every terminal, tunnel and virtual port on every UART, on USB and Wi-Fi, and turn diagnostics off. Pairing refuses to start otherwise, because it writes to flash while all UARTs are reserved.</p></li>
-  <li><h3>Pair and name the probe</h3>
+  <li><h3 id="pair-name">Pair and name the probe</h3>
     <p>Give the probe's USB serial number from <code>tznprobe list</code>, a new name and your network name. The passphrase is asked for and not shown. It is never a command-line argument.</p>
 <div class="term"><div class="bar"><i></i><i></i><i></i><span>Example session</span></div>
 <pre><code><span class="p">$ </span>tznprobe pair --probe 0123456789abcdef --alias bench --ssid "Example SSID"
 New Wi-Fi passphrase (replaces pairing and reboots):
 Saved bench</code></pre></div>
     <p>The command sends the pairing, restarts the probe and waits up to about 40 seconds for it to join the network. It saves the name only after the probe reports that it is online.</p></li>
-  <li><h3>Try it without the cable</h3>
+  <li><h3 id="pair-try">Try it without the cable</h3>
 <pre data-copy><code><span class="p">$ </span>tznprobe list
 <span class="o">bench  USB /dev/ttyACM0 /dev/ttyACM1 /dev/ttyACM2  Wi-Fi probe-example.local  UART0 -  UART1 -</span>
 <span class="p">$ </span>tznprobe terminal --probe bench --uart 0 --via wifi</code></pre>
@@ -105,7 +105,7 @@ Saved bench</code></pre></div>
 </ul>
 <h2 id="import">Use an existing pairing</h2>
 <p>Importing copies keys into a tznprobe profile. It changes nothing on the probe and needs no new pairing.</p>
-<h3>From the project's developer tools</h3>
+<h3 id="import-developer">From the project's developer tools</h3>
 <p>If you paired earlier with <code>./probe pair</code>, the keys are in <code>.probe/private/</code> inside the project folder. With the probe on USB, import them. tznprobe reads the probe's <code>.local</code> name from the board, and the original folder stays untouched.</p>
 <pre data-copy><code><span class="p">$ </span>tznprobe import --probe 0123456789abcdef --keys .probe/private --alias bench</code></pre>
 <h3 id="share">On another computer</h3>
